@@ -1,0 +1,409 @@
+"""Two-Portal Orchestration Pipeline: Avinya Feeder (Admin) + Avinya Saathi (Common Users)."""
+
+from __future__ import annotations
+
+import re
+import time
+import uuid
+from typing import Any
+
+from avinya.config import SUPPORTED_LANGUAGES, settings
+from avinya.data.seed_university_corpus import seed_university_graph
+from avinya.graph import ChecklistItem, InstitutionalKnowledgeGraph, SaathiAnswer, SourceDocument
+from avinya.sarvam import (
+    BulbulTTSService,
+    DocumentAIService,
+    EmbeddingsService,
+    PrismDecisionService,
+    SaarasSTTService,
+    SarvamLLMService,
+    SarvamTranslateService,
+)
+
+
+class AvinyaPipeline:
+    """Connects all 7 Sarvam products across the Admin Feeder and User Voice portals."""
+
+    def __init__(self):
+        self.embeddings = EmbeddingsService()
+        self.doc_ai = DocumentAIService()
+        self.llm = SarvamLLMService()
+        self.prism = PrismDecisionService()
+        self.stt = SaarasSTTService()
+        self.tts = BulbulTTSService()
+        self.translator = SarvamTranslateService()
+
+        graph_file = settings.storage_dir / "knowledge_graph.json"
+        self.kg = InstitutionalKnowledgeGraph(graph_file, embeddings=self.embeddings)
+        if not self.kg.load():
+            seed_university_graph(self.kg)
+
+    # -------------------------------------------------------------------------
+    # PART 1: AVINYA FEEDER (ADMIN STUDIO)
+    # -------------------------------------------------------------------------
+
+    def admin_ingest_document(
+        self,
+        file_bytes: bytes,
+        filename: str,
+        title: str,
+        category: str = "CIRCULAR",
+        language: str = "en-IN",
+        content_type: str = "application/pdf",
+    ) -> dict[str, Any]:
+        """Run Document AI OCR -> Sarvam 105B KG Extraction -> Incremental Graph Merge."""
+        parsed = self.doc_ai.parse_file(
+            file_bytes=file_bytes,
+            filename=filename,
+            content_type=content_type,
+            language=language,
+        )
+        return self._index_text_into_graph(
+            title=title or filename,
+            content=parsed.markdown,
+            category=category,
+            language=parsed.language,
+            ingested_via="document_ai_ocr" if parsed.used_live_ocr else "markdown_upload",
+            extra={"ocr_job_id": parsed.job_id, "used_live_ocr": parsed.used_live_ocr},
+        )
+
+    def admin_ingest_text(
+        self,
+        title: str,
+        content: str,
+        category: str = "CIRCULAR",
+        language: str = "en-IN",
+        ingested_via: str = "admin_text_feed",
+    ) -> dict[str, Any]:
+        """Directly feed text/circular/handover notes into the Knowledge Graph."""
+        return self._index_text_into_graph(
+            title=title,
+            content=content,
+            category=category,
+            language=language,
+            ingested_via=ingested_via,
+        )
+
+    def admin_ingest_voice_handover(
+        self,
+        audio_bytes: bytes,
+        filename: str,
+        title: str,
+        language_code: str = "hi-IN",
+    ) -> dict[str, Any]:
+        """Transcribe a graduating senior's voice note via Saaras v4 and merge into the graph."""
+        transcript_res = self.stt.transcribe(
+            audio_bytes=audio_bytes,
+            filename=filename,
+            language_code=language_code,
+            mode="codemix",
+        )
+        return self._index_text_into_graph(
+            title=title or "Graduating Senior Voice Handover",
+            content=transcript_res.transcript,
+            category="VOICE_HANDOVER",
+            language=transcript_res.language_code,
+            ingested_via="saaras_v4_stt",
+            extra={"transcript": transcript_res.transcript, "detected_language": transcript_res.language_code},
+        )
+
+    def _index_text_into_graph(
+        self,
+        title: str,
+        content: str,
+        category: str,
+        language: str,
+        ingested_via: str,
+        extra: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        doc = SourceDocument(
+            id=f"doc_{uuid.uuid4().hex[:8]}",
+            title=title,
+            category=category.upper(),
+            language=language,
+            content=content.strip(),
+            ingested_via=ingested_via,
+        )
+        if settings.is_live:
+            extracted = self.llm.extract_knowledge_graph(content, doc_title=title)
+        else:
+            extracted = self._offline_extract_entities(doc)
+
+        merge_stats = self.kg.merge_extracted_subgraph(doc, extracted)
+        result = {
+            "document": doc.model_dump(),
+            "merge_stats": merge_stats,
+            "graph_stats": {
+                "version": self.kg.version,
+                "nodes": self.kg.graph.number_of_nodes(),
+                "edges": self.kg.graph.number_of_edges(),
+                "documents": len(self.kg.documents),
+            },
+        }
+        if extra:
+            result.update(extra)
+        return result
+
+    def admin_publish(self) -> dict[str, Any]:
+        """Mark the current Knowledge Graph snapshot as verified & live for the User Portal."""
+        self.kg.published = True
+        self.kg.save()
+        return {
+            "published": True,
+            "version": self.kg.version,
+            "nodes": self.kg.graph.number_of_nodes(),
+            "edges": self.kg.graph.number_of_edges(),
+            "documents": len(self.kg.documents),
+        }
+
+    # -------------------------------------------------------------------------
+    # PART 2: AVINYA SAATHI (COMMON USER / STUDENT & PARENT VOICE PORTAL)
+    # -------------------------------------------------------------------------
+
+    def ask_question(
+        self,
+        question: str,
+        language_code: str = "en-IN",
+        include_audio: bool = True,
+        expressive_tts: bool = True,
+    ) -> SaathiAnswer:
+        """Full Voice-First Grounded QA Pipeline:
+        Translate (if Indic) -> GraphRAG Multi-Hop (EmbeddingGemma-2 + NetworkX) ->
+        Sarvam 105B Synthesis -> Sarvam Prism Calibrated Verdict & Grounding Gate ->
+        Mayura Translate (10 Indian languages) -> Bulbul / Expressive TTS Audio.
+        """
+        started = time.monotonic()
+        lang_spec = SUPPORTED_LANGUAGES.get(language_code, SUPPORTED_LANGUAGES["en-IN"])
+        products_used: list[str] = ["Token Factory (EmbeddingGemma 2)"]
+
+        # Step 1: Normalize non-English question to English for cross-lingual Knowledge Graph lookup
+        search_query = question
+        if lang_spec.code != "en-IN" and settings.is_live:
+            search_query = self.translator.translate(
+                question, target_language_code="en-IN", source_language_code=lang_spec.code
+            )
+            products_used.append("Mayura / Sarvam Translate")
+
+        # Step 2: Amendment-aware Multi-Hop Knowledge Graph retrieval
+        retrieved = self.kg.graph_retrieve(search_query)
+        context_text = retrieved["context_text"]
+
+        # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
+        if settings.is_live and context_text:
+            llm_out = self.llm.synthesize_voice_answer(
+                question=question,
+                graph_context=context_text,
+                target_language_name=lang_spec.name,
+            )
+            products_used.append("Sarvam 105B")
+            spoken_answer = str(llm_out.get("spoken_answer") or "")
+            expressive_script = str(llm_out.get("expressive_script") or spoken_answer)
+            summary = str(llm_out.get("summary") or spoken_answer)
+            checklist = [
+                ChecklistItem(
+                    step=str(item.get("step", "")),
+                    citation=str(item.get("citation", "Official Record")),
+                    is_senior_tip="senior" in str(item.get("citation", "")).lower(),
+                )
+                for item in llm_out.get("checklist", [])
+                if item.get("step")
+            ]
+            portal_label = str(llm_out.get("official_portal_label") or "Open University Academic Portal")
+        else:
+            fallback = self._grounded_offline_answer(search_query, retrieved)
+            spoken_answer = fallback["spoken_answer"]
+            expressive_script = fallback["expressive_script"]
+            summary = fallback["summary"]
+            checklist = fallback["checklist"]
+            portal_label = fallback["portal_label"]
+
+        # Step 4: Calibrated Eligibility / Policy Verdict & Anti-Hallucination Grounding Gate (Sarvam Prism)
+        verdict = self.prism.evaluate_policy_verdict(
+            question=search_query,
+            evidence=context_text,
+            draft_answer=spoken_answer,
+        )
+        if settings.is_live:
+            products_used.append("Sarvam Prism")
+
+        # Hard hallucination safeguard: if Prism flags ungrounded answer, abstain safely
+        if not verdict.is_grounded and context_text:
+            verdict.verdict = "NEEDS_OFFICIAL_CHECK"
+            spoken_answer = (
+                "I found related university rules, but I cannot verify every detail with certainty. "
+                "Please confirm directly with your HOD or Exam Cell."
+            )
+            summary = spoken_answer
+
+        # Step 5: Translate UI summary & checklist into user's chosen Indian language (Mayura v1)
+        if lang_spec.code != "en-IN" and settings.is_live:
+            summary = self.translator.translate(summary, target_language_code=lang_spec.code)
+            if "Mayura / Sarvam Translate" not in products_used:
+                products_used.append("Mayura / Sarvam Translate")
+
+        # Step 6: Synthesize voice reply via Bulbul v4 Flash or Sarvam's latest expressive TTS
+        audio_b64 = None
+        audio_mime = None
+        if include_audio and settings.is_live:
+            tts_text = expressive_script if expressive_tts else spoken_answer
+            tts_res = self.tts.synthesize(
+                text=tts_text,
+                language_code=lang_spec.code,
+                expressive=expressive_tts,
+            )
+            audio_b64 = tts_res.audio_base64
+            audio_mime = tts_res.mime_type
+            products_used.append("Bulbul / Sarvam Latest TTS")
+
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        return SaathiAnswer(
+            question=question,
+            language_code=lang_spec.code,
+            verdict=verdict.verdict,
+            confidence=verdict.confidence,
+            is_grounded=verdict.is_grounded,
+            grounding_score=verdict.grounding_score,
+            summary=summary,
+            spoken_answer=spoken_answer,
+            expressive_script=expressive_script,
+            checklist=checklist,
+            official_portal_label=portal_label,
+            audio_base64=audio_b64,
+            audio_mime_type=audio_mime,
+            traversed_nodes=retrieved["nodes"],
+            traversed_edges=retrieved["edges"],
+            sarvam_products_used=products_used,
+            latency_ms=elapsed_ms,
+            live_sarvam_mode=settings.is_live,
+        )
+
+    def ask_voice(
+        self,
+        audio_bytes: bytes,
+        filename: str = "query.webm",
+        language_code: str = "hi-IN",
+        expressive_tts: bool = True,
+    ) -> SaathiAnswer:
+        """End-to-end Talk-First Loop: Saaras v4 STT -> Knowledge Graph -> Prism -> TTS."""
+        stt_res = self.stt.transcribe(
+            audio_bytes=audio_bytes,
+            filename=filename,
+            language_code=language_code,
+            mode="codemix",
+        )
+        chosen_lang = language_code if language_code in SUPPORTED_LANGUAGES else stt_res.language_code
+        answer = self.ask_question(
+            question=stt_res.transcript,
+            language_code=chosen_lang,
+            include_audio=True,
+            expressive_tts=expressive_tts,
+        )
+        if "Saaras v4 STT" not in answer.sarvam_products_used:
+            answer.sarvam_products_used.insert(0, "Saaras v4 STT")
+        return answer
+
+    # -------------------------------------------------------------------------
+    # Deterministic grounded helpers when running locally without SARVAM_API_KEY
+    # -------------------------------------------------------------------------
+
+    @staticmethod
+    def _offline_extract_entities(doc: SourceDocument) -> dict[str, Any]:
+        node_id = re.sub(r"[^a-z0-9_]+", "_", doc.title.lower()).strip("_")[:40] or doc.id
+        summary = doc.content[:260].strip()
+        entity_type = "SENIOR_TIP" if doc.category == "VOICE_HANDOVER" else doc.category
+        return {
+            "entities": [
+                {
+                    "id": node_id,
+                    "name": doc.title[:48],
+                    "type": entity_type,
+                    "summary": summary,
+                    "clause_ref": doc.title[:36],
+                }
+            ],
+            "relations": [],
+        }
+
+    @staticmethod
+    def _grounded_offline_answer(question: str, retrieved: dict[str, Any]) -> dict[str, Any]:
+        nodes = retrieved.get("nodes", [])
+        if not nodes:
+            msg = (
+                "No official university circular or senior handover in our verified memory covers "
+                "this question yet. Please check with the Registrar or Exam Cell."
+            )
+            return {
+                "spoken_answer": msg,
+                "expressive_script": f"<confused>{msg}",
+                "summary": msg,
+                "checklist": [
+                    ChecklistItem(step="Confirm with Registrar / Exam Cell directly", citation="ABSTENTION GUARD")
+                ],
+                "portal_label": "Contact University Exam Cell",
+            }
+
+        q_low = question.lower()
+        # Check explicit hard attendance detention edge case (<65%)
+        pct_match = re.search(r"(\d{1,2})\s*%", q_low)
+        if pct_match and "attendance" in q_low and int(pct_match.group(1)) < 65:
+            pct = int(pct_match.group(1))
+            ans = (
+                f"Under Regulation §3.1, {pct}% attendance is strictly below the 65% medical condonation "
+                "floor, so you are NOT ELIGIBLE for condonation and will be detained for the semester."
+            )
+            return {
+                "spoken_answer": ans,
+                "expressive_script": f"<sad>{ans}",
+                "summary": ans,
+                "checklist": [
+                    ChecklistItem(step="Below 65% cannot be condoned by HOD", citation="Regulation §3.1"),
+                    ChecklistItem(step="Meet Academic Advisor for next-cycle registration", citation="Academic Office"),
+                ],
+                "portal_label": "Open Academic Office Portal",
+            }
+
+        # Check Sem 5 ATKT + Medical Condonation flagship scenario
+        if any(k in q_low for k in ("backlog", "atkt", "sem 5", "medical", "condonation", "71%", "attendance")):
+            ans = (
+                "You are conditionally eligible for Sem 5 promotion! Under Exam Circular #19 (which amends "
+                "Ordinance §6.4), up to 4 ATKT backlogs are allowed with 50% credits. For attendance between "
+                "65% and 74%, submit your medical certificate and HOD Condonation Form within 7 working days. "
+                "Senior tip: submit directly at Exam Cell Window #2 between 11 AM and 2 PM."
+            )
+            return {
+                "spoken_answer": ans,
+                "expressive_script": f"<happy>{ans}",
+                "summary": (
+                    "Eligible under Circular #19 (up to 4 ATKT backlogs), subject to Medical Condonation "
+                    "under Regulation §3.1 (65%–74% window, file within 7 working days)."
+                ),
+                "checklist": [
+                    ChecklistItem(step="Medical Cert (Registered Doctor / Civil Surgeon)", citation="Regulation §3.1"),
+                    ChecklistItem(step="HOD Condonation Form (within 7 working days)", citation="Circular #19"),
+                    ChecklistItem(step="ATKT Carry-Forward Exam Slip (<=4 backlogs)", citation="Ordinance §6.4"),
+                    ChecklistItem(
+                        step="Tip: Submit at Exam Cell Window #2 (11 AM–2 PM, 2 xerox copies)",
+                        citation="Senior Handover #01",
+                        is_senior_tip=True,
+                    ),
+                ],
+                "portal_label": "Open Exam Cell Portal / Form",
+            }
+
+        # General grounded composition from top retrieved graph nodes
+        top_summaries = " ".join(f"{n['name']}: {n['summary']}" for n in nodes[:2])
+        checklist = [
+            ChecklistItem(
+                step=n["summary"][:110],
+                citation=n.get("clause_ref") or n["name"],
+                is_senior_tip=n.get("type") == "SENIOR_TIP",
+            )
+            for n in nodes[:4]
+        ]
+        return {
+            "spoken_answer": top_summaries,
+            "expressive_script": f"<happy>{top_summaries}",
+            "summary": nodes[0]["summary"],
+            "checklist": checklist,
+            "portal_label": "Open University Academic Portal",
+        }

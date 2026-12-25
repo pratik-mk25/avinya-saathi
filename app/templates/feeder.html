@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya Feeder — Admin OCR &amp; Knowledge Graph Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ux4g-strip mono">
+    <div>PART 1 · AVINYA FEEDER STUDIO (ADMIN ONLY · REGISTRAR · DEAN · CLUB LEAD)</div>
+    <div class="a11y-controls">
+      <span>SARVAM DOCUMENT AI + LIGHTRAG + 105B</span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#1B1C4B"/>
+        <rect x="7" y="2" width="2" height="3" fill="#FFB053"/>
+        <rect x="4" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="10" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="6" y="5" width="4" height="5" fill="#FBFAFA"/>
+        <rect x="7" y="6" width="2" height="3" fill="#3133A3"/>
+        <rect x="5" y="11" width="6" height="2" fill="#FFB053"/>
+      </svg>
+      <span class="brand-title">AVINYA FEEDER</span>
+      <span class="tag-pill admin mono">ADMIN STUDIO</span>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn btn-green mono" onclick="publishGraph()">PUBLISH TO STUDENT PORTAL →</button>
+      <a href="/" class="portal-link mono">← Student Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Document AI OCR + Voice Handover Ingestion -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title mono">01 · Feed Ordinances, Scans &amp; Handovers</span>
+        <span class="chip mono">DOCUMENT AI + SAARAS</span>
+      </div>
+
+      <!-- Document Upload Form -->
+      <form class="card" onsubmit="uploadDocument(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo);">
+          UPLOAD PDF / SCANNED CIRCULAR / MARKDOWN (DOCUMENT AI OCR)
+        </div>
+        <input id="docTitle" class="text-input" type="text" placeholder="Title (e.g. Exam Circular #24 — 2026 Grading Amendment)" required />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <select id="docCategory" class="select-input">
+            <option value="CIRCULAR">Amendment Circular</option>
+            <option value="ORDINANCE">Academic Ordinance</option>
+            <option value="LAB_SOP">Club / Lab SOP</option>
+          </select>
+          <select id="docLanguage" class="select-input">
+            {% for lang in languages %}
+              <option value="{{ lang.code }}">{{ lang.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <input id="docFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" required />
+        <button type="submit" class="btn btn-indigo mono">RUN DOCUMENT AI OCR &amp; INDEX →</button>
+      </form>
+
+      <!-- Quick Circular / Rule Paste Form -->
+      <form class="card" onsubmit="ingestText(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--saffron);">
+          QUICK FEED: PASTE CIRCULAR OR SENIOR HANDOVER NOTE
+        </div>
+        <input id="textTitle" class="text-input" type="text" placeholder="Rule / Handover Title" required />
+        <textarea id="textContent" class="textarea" rows="3" placeholder="Paste circular text or graduating senior tip..." required></textarea>
+        <button type="submit" class="btn btn-primary mono">EXTRACT ENTITIES INTO GRAPH →</button>
+      </form>
+
+      <!-- Voice Handover Recorder -->
+      <div class="card" style="background: var(--amber-soft); border-color: var(--saffron); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <div class="mono" style="font-size:0.8rem; font-weight:900; color:var(--indigo-deep);">
+            + RECORD GRADUATING SENIOR VOICE HANDOVER
+          </div>
+          <div id="handoverStatus" style="font-size:0.8rem; color:var(--muted); font-weight:600;">
+            Record spoken tribal tips in Hindi/Marathi/English → Saaras v4 STT → Permanent Graph Node
+          </div>
+        </div>
+        <button id="handoverRecBtn" class="btn btn-primary mono" onclick="toggleHandoverRec()">RECORD</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Knowledge Graph Inspector & Source Archive -->
+    <section class="panel accent">
+      <div class="panel-header">
+        <span class="panel-title mono">02 · Live Knowledge Graph</span>
+        <span id="graphCounters" class="chip mono">
+          {{ snapshot.node_count }} NODES · {{ snapshot.edge_count }} EDGES · v{{ snapshot.version }}
+        </span>
+      </div>
+
+      <div id="adminFeedback" class="mono" style="font-size:0.8rem; font-weight:800; color:var(--green); display:none;"></div>
+
+      <div class="graph-canvas">
+        <svg id="kgSvg" width="100%" height="340" viewBox="0 0 640 340"></svg>
+      </div>
+
+      <div>
+        <div class="mono" style="font-size:0.75rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
+          INDEXED SOURCE DOCUMENTS &amp; SENIOR HANDOVERS
+        </div>
+        <div id="docList" class="doc-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let handoverRecorder = null;
+    let handoverChunks = [];
+    let recordingHandover = false;
+
+    function showFeedback(msg) {
+      const el = document.getElementById("adminFeedback");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    async function refreshGraph() {
+      const res = await fetch("/api/admin/graph");
+      const data = await res.json();
+      document.getElementById("graphCounters").textContent =
+        `${data.node_count} NODES · ${data.edge_count} EDGES · v${data.version}`;
+      renderGraphSvg(data.nodes, data.edges);
+
+      const docList = document.getElementById("docList");
+      docList.innerHTML = "";
+      (data.documents || []).forEach(doc => {
+        const div = document.createElement("div");
+        div.className = "doc-row";
+        div.innerHTML = `<span>${doc.title}</span><span class="cite-tag mono">${doc.category}</span>`;
+        docList.appendChild(div);
+      });
+    }
+
+    function renderGraphSvg(nodes, edges) {
+      const svg = document.getElementById("kgSvg");
+      const W = 640, H = 340, cx = W / 2, cy = H / 2;
+      const pos = {};
+      nodes.forEach((n, idx) => {
+        if (idx === 0) { pos[n.id] = { x: cx, y: cy }; return; }
+        const angle = ((idx - 1) / Math.max(1, nodes.length - 1)) * Math.PI * 2;
+        const rx = 225, ry = 122;
+        pos[n.id] = { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+      });
+
+      const colors = {
+        CIRCULAR: "#E96C2F",
+        ORDINANCE: "#3133A3",
+        RULE: "#1B1C4B",
+        CONDITION: "#FFB053",
+        SENIOR_TIP: "#1E7B4C",
+        CLUB_PROJECT: "#8196F8",
+      };
+
+      let html = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#E96C2F"/></marker></defs>`;
+      edges.forEach(e => {
+        const a = pos[e.source], b = pos[e.target];
+        if (!a || !b) return;
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        html += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#E96C2F" stroke-width="2" marker-end="url(#arr)"/>`;
+        html += `<rect x="${mx - 28}" y="${my - 9}" width="56" height="16" rx="3" fill="#FFF1E0" stroke="#E96C2F" stroke-width="1"/>`;
+        html += `<text x="${mx}" y="${my + 3}" text-anchor="middle" font-family="monospace" font-size="8.5" font-weight="800" fill="#E96C2F">${e.relation}</text>`;
+      });
+
+      nodes.forEach(n => {
+        const p = pos[n.id];
+        const col = colors[n.type] || "#3133A3";
+        const label = (n.name || n.id).slice(0, 20);
+        html += `<g transform="translate(${p.x - 62}, ${p.y - 18})">`;
+        html += `<rect width="124" height="36" rx="7" fill="#FFFFFF" stroke="${col}" stroke-width="2.5"/>`;
+        html += `<text x="62" y="14" text-anchor="middle" font-family="monospace" font-size="8" font-weight="800" fill="${col}">${n.type}</text>`;
+        html += `<text x="62" y="28" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="800" fill="#1B1C4B">${label}</text>`;
+        html += `</g>`;
+      });
+      svg.innerHTML = html;
+    }
+
+    async function uploadDocument(e) {
+      e.preventDefault();
+      showFeedback("Running Sarvam Document AI OCR & extracting Knowledge Graph...");
+      const fd = new FormData();
+      fd.append("file", document.getElementById("docFile").files[0]);
+      fd.append("title", document.getElementById("docTitle").value);
+      fd.append("category", document.getElementById("docCategory").value);
+      fd.append("language", document.getElementById("docLanguage").value);
+      const res = await fetch("/api/admin/ingest/document", { method: "POST", body: fd });
+      const data = await res.json();
+      showFeedback(res.ok ? `Indexed ${data.document.title} (+${data.merge_stats.nodes_added} nodes)` : (data.error || "Upload failed"));
+      await refreshGraph();
+    }
+
+    async function ingestText(e) {
+      e.preventDefault();
+      const res = await fetch("/api/admin/ingest/text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("textTitle").value,
+          content: document.getElementById("textContent").value,
+          category: "CIRCULAR",
+        }),
+      });
+      const data = await res.json();
+      showFeedback(res.ok ? `Added ${data.document.title} to Knowledge Graph!` : (data.error || "Failed"));
+      document.getElementById("textTitle").value = "";
+      document.getElementById("textContent").value = "";
+      await refreshGraph();
+    }
+
+    async function toggleHandoverRec() {
+      const btn = document.getElementById("handoverRecBtn");
+      const status = document.getElementById("handoverStatus");
+      if (!recordingHandover) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          handoverChunks = [];
+          handoverRecorder = new MediaRecorder(stream);
+          handoverRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) handoverChunks.push(ev.data); };
+          handoverRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(handoverChunks, { type: "audio/webm" });
+            const fd = new FormData();
+            fd.append("audio", blob, "senior_handover.webm");
+            fd.append("title", "Senior Voice Handover");
+            fd.append("language_code", "hi-IN");
+            const res = await fetch("/api/admin/ingest/voice", { method: "POST", body: fd });
+            const data = await res.json();
+            status.textContent = res.ok ? `Saved voice handover: "${data.transcript}"` : (data.error || "Requires SARVAM_API_KEY");
+            await refreshGraph();
+          };
+          handoverRecorder.start();
+          recordingHandover = true;
+          btn.textContent = "STOP";
+          status.textContent = "Recording graduating senior tip...";
+        } catch {
+          status.textContent = "Mic unavailable — use the Quick Feed box above.";
+        }
+      } else {
+        handoverRecorder.stop();
+        recordingHandover = false;
+        btn.textContent = "RECORD";
+      }
+    }
+
+    async function publishGraph() {
+      const res = await fetch("/api/admin/publish", { method: "POST" });
+      const data = await res.json();
+      showFeedback(`Published Graph v${data.version} (${data.nodes} nodes, ${data.edges} edges) live to Avinya Saathi!`);
+    }
+
+    refreshGraph();
+  </script>
+</body>
+</html>

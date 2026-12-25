@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya Saathi — Talk-First University &amp; Campus Guide</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- UX4G Accessibility & Trust Header -->
+  <div class="ux4g-strip mono">
+    <div>
+      <span class="tricolor">
+        <span style="background:#E96C2F"></span>
+        <span style="background:#FBFAFA"></span>
+        <span style="background:#1E7B4C"></span>
+      </span>
+      AVINYA SAATHI · UX4G ACCESSIBLE VOICE PORTAL (STUDENTS &amp; PARENTS)
+    </div>
+    <div class="a11y-controls">
+      <span>WCAG AA</span>
+      <button class="a11y-btn" onclick="setFontScale(0.9)">A-</button>
+      <button class="a11y-btn active" onclick="setFontScale(1)">A</button>
+      <button class="a11y-btn" onclick="setFontScale(1.15)">A+</button>
+      <button class="a11y-btn" onclick="toggleContrast()">HIGH CONTRAST</button>
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <header class="topbar">
+    <div class="brand-group">
+      <svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#E96C2F"/>
+        <rect x="7" y="2" width="2" height="3" fill="#FFB053"/>
+        <rect x="4" y="4" width="2" height="3" fill="#1B1C4B"/>
+        <rect x="10" y="4" width="2" height="3" fill="#1B1C4B"/>
+        <rect x="6" y="5" width="4" height="5" fill="#FBFAFA"/>
+        <rect x="7" y="6" width="2" height="3" fill="#3133A3"/>
+        <rect x="5" y="11" width="6" height="2" fill="#1B1C4B"/>
+      </svg>
+      <span class="brand-title">AVINYA SAATHI</span>
+      <span class="tag-pill mono">JUST TALK · ZERO JARGON</span>
+    </div>
+
+    <div class="nav-actions">
+      <select id="langSelect" class="lang-select mono" aria-label="Select Language">
+        {% for lang in languages %}
+          <option value="{{ lang.code }}" {% if lang.code == 'en-IN' %}selected{% endif %}>
+            {{ lang.native_name }} · {{ lang.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <a href="/admin" class="portal-link mono">Admin Feeder →</a>
+    </div>
+  </header>
+
+  <div class="status-banner mono {% if is_live %}live{% endif %}">
+    <span>
+      {% if is_live %}
+        ● LIVE SARVAM STACK ACTIVE · {{ graph_stats.nodes }} Verified Rules &amp; Senior Tips Ready
+      {% else %}
+        ● LOCAL GROUNDED PREVIEW MODE · {{ graph_stats.nodes }} Verified Rules Loaded (Add SARVAM_API_KEY in .env for Live Voice &amp; Sarvam APIs)
+      {% endif %}
+    </span>
+    <span>11 Languages Supported</span>
+  </div>
+
+  <!-- Clean 2-Column Common User Interface (Zero Admin/Graph Clutter) -->
+  <main class="container">
+    <!-- Left Column: Voice-First Hub -->
+    <section class="panel accent">
+      <div class="panel-header">
+        <span class="panel-title mono">01 · Tap &amp; Ask Your Campus Senior</span>
+        <span class="chip mono">TALK, NOT TYPE</span>
+      </div>
+
+      <div class="orb-card">
+        <button id="orbBtn" class="orb-btn" onclick="toggleRecording()" aria-label="Tap to Talk">
+          <svg width="56" height="56" viewBox="0 0 12 12" shape-rendering="crispEdges">
+            <rect x="4" y="1" width="4" height="6" fill="#FBFAFA"/>
+            <rect x="5" y="2" width="2" height="1" fill="#E96C2F"/>
+            <rect x="5" y="4" width="2" height="1" fill="#FFB053"/>
+            <rect x="2" y="5" width="1" height="3" fill="#FFB053"/>
+            <rect x="9" y="5" width="1" height="3" fill="#FFB053"/>
+            <rect x="3" y="8" width="6" height="1" fill="#FFB053"/>
+            <rect x="5" y="9" width="2" height="2" fill="#FBFAFA"/>
+            <rect x="3" y="11" width="6" height="1" fill="#E96C2F"/>
+          </svg>
+        </button>
+        <div id="tapStatus" class="tap-status mono">● TAP TO TALK IN YOUR LANGUAGE</div>
+        <audio id="replyAudio" controls style="display:none; width: 100%;"></audio>
+      </div>
+
+      <div class="card" id="spokenCard" style="background: var(--soft);">
+        <div class="mono" style="font-size:0.72rem; font-weight:800; color:var(--indigo); margin-bottom:4px;">
+          YOU ASKED · SAARAS V4 STT
+        </div>
+        <div id="spokenText" style="font-weight:700;">
+          Tap the microphone orb or pick a common campus question below.
+        </div>
+      </div>
+
+      <div>
+        <div class="mono" style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
+          OR TAP A COMMON CAMPUS QUESTION:
+        </div>
+        <div class="quick-chips">
+          <button class="qchip" onclick="askSample('I have 2 backlogs in Sem 4 and 71% attendance with medical leave — can I get promoted to Sem 5?')">
+            ATKT &amp; Medical Condonation
+          </button>
+          <button class="qchip" onclick="askSample('My attendance is 60% due to illness — can the HOD condone it?')">
+            Below 65% Attendance
+          </button>
+          <button class="qchip" onclick="askSample('Can I transfer SWAYAM NPTEL credits under NEP 2020?')">
+            NEP Credit Transfer
+          </button>
+          <button class="qchip" onclick="askSample('Can a 2nd-year student take the F405 drone kit home?')">
+            F405 Club Drone Policy
+          </button>
+        </div>
+      </div>
+
+      <form class="input-row" onsubmit="handleTextSubmit(event)">
+        <input id="questionInput" class="text-input" type="text" placeholder="Or type a question if your mic is muted..." />
+        <button id="askBtn" type="submit" class="btn btn-primary mono">ASK →</button>
+      </form>
+    </section>
+
+    <!-- Right Column: Clear Verdict, Cited Checklist & Action -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title mono">02 · Your Clear Answer &amp; Steps</span>
+        <span class="chip mono">SARVAM PRISM VERIFIED</span>
+      </div>
+
+      <div class="card">
+        <div class="verdict-header">
+          <span id="verdictBadge" class="verdict-badge verdict-CONDITIONAL mono">READY</span>
+          <span id="confPill" class="conf-pill mono">GROUNDED MEMORY</span>
+        </div>
+        <p id="verdictSummary" style="font-weight:600;">
+          Ask any question about Academic Ordinances, NEP 2020 ATKT limits, attendance condonation, scholarships, or past club project handovers.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="mono" style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:var(--muted);">
+          <span>WHAT YOU NEED TO SUBMIT / DO</span>
+          <span style="color:var(--saffron);">OFFICIAL SOURCES</span>
+        </div>
+        <ul id="checklistEl" class="checklist">
+          <li>
+            <span>Tap the voice orb above to get a personalized, cited checklist.</span>
+            <span class="cite-tag mono">VERIFIED</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card" style="background: var(--indigo-deep); color:#FFFFFF; margin-top:auto;">
+        <div class="mono" style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:var(--amber); margin-bottom:10px;">
+          <span>NEXT STEP · READY TO ACT</span>
+          <span id="latencyBadge" style="color:#6FD39C;">ZERO HALLUCINATION GUARD</span>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button id="portalCta" class="btn btn-primary mono" style="flex:1;" onclick="alert('Opens your university Exam / Academic Portal with pre-checked document steps!')">
+            OPEN UNIVERSITY PORTAL →
+          </button>
+          <button id="replayBtn" class="btn btn-indigo mono" onclick="replayAudio()" disabled>
+            LISTEN AGAIN
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let lastAudioUrl = null;
+
+    function setFontScale(scale) {
+      document.documentElement.style.setProperty("--font-scale", scale);
+    }
+    function toggleContrast() {
+      document.body.classList.toggle("high-contrast");
+    }
+
+    async function toggleRecording() {
+      const orb = document.getElementById("orbBtn");
+      const status = document.getElementById("tapStatus");
+
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(recordedChunks, { type: "audio/webm" });
+            await sendVoiceQuery(blob);
+          };
+          mediaRecorder.start();
+          isRecording = true;
+          orb.classList.add("recording");
+          status.textContent = "● LISTENING... TAP TO STOP";
+        } catch (err) {
+          status.textContent = "MIC UNAVAILABLE — USE QUICK CHIPS OR TYPE BELOW";
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        orb.classList.remove("recording");
+        status.textContent = "● THINKING WITH SARVAM AI...";
+      }
+    }
+
+    async function sendVoiceQuery(blob) {
+      const lang = document.getElementById("langSelect").value;
+      const fd = new FormData();
+      fd.append("audio", blob, "student_query.webm");
+      fd.append("language_code", lang);
+      fd.append("expressive_tts", "true");
+
+      const res = await fetch("/api/saathi/voice", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("tapStatus").textContent = data.error || "Voice call requires SARVAM_API_KEY";
+        return;
+      }
+      renderAnswer(data);
+    }
+
+    async function askSample(question) {
+      document.getElementById("questionInput").value = question;
+      await askText(question);
+    }
+
+    async function handleTextSubmit(event) {
+      event.preventDefault();
+      const q = document.getElementById("questionInput").value.trim();
+      if (q) await askText(q);
+    }
+
+    async function askText(question) {
+      const status = document.getElementById("tapStatus");
+      status.textContent = "● CHECKING VERIFIED RULES...";
+      document.getElementById("spokenText").textContent = `“${question}”`;
+
+      const lang = document.getElementById("langSelect").value;
+      const res = await fetch("/api/saathi/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, language_code: lang, include_audio: true, expressive_tts: true }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        status.textContent = data.error || "Request failed";
+        return;
+      }
+      renderAnswer(data);
+    }
+
+    function renderAnswer(data) {
+      const status = document.getElementById("tapStatus");
+      status.textContent = "● TAP TO TALK IN YOUR LANGUAGE";
+      document.getElementById("spokenText").textContent = `“${data.question}”`;
+
+      const badge = document.getElementById("verdictBadge");
+      badge.textContent = data.verdict.replaceAll("_", " ");
+      badge.className = `verdict-badge verdict-${data.verdict} mono`;
+
+      const confPct = Math.round((data.confidence || 0.9) * 100);
+      document.getElementById("confPill").textContent = `${confPct}% VERIFIED`;
+      document.getElementById("verdictSummary").textContent = data.summary || data.spoken_answer;
+      document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
+      document.getElementById("latencyBadge").textContent = `${data.latency_ms}ms · ${data.traversed_nodes.length} RULES CHECKED`;
+
+      const list = document.getElementById("checklistEl");
+      list.innerHTML = "";
+      (data.checklist || []).forEach(item => {
+        const li = document.createElement("li");
+        const tagClass = item.is_senior_tip ? "cite-tag senior mono" : "cite-tag mono";
+        li.innerHTML = `<span>☑ ${item.step}</span><span class="${tagClass}">${item.citation}</span>`;
+        list.appendChild(li);
+      });
+
+      const audioEl = document.getElementById("replyAudio");
+      const replayBtn = document.getElementById("replayBtn");
+      if (data.audio_base64) {
+        const binary = atob(data.audio_base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: data.audio_mime_type || "audio/wav" });
+        if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
+        lastAudioUrl = URL.createObjectURL(blob);
+        audioEl.src = lastAudioUrl;
+        audioEl.style.display = "block";
+        replayBtn.disabled = false;
+        audioEl.play().catch(() => {});
+      } else {
+        replayBtn.disabled = true;
+      }
+    }
+
+    function replayAudio() {
+      const audioEl = document.getElementById("replyAudio");
+      if (audioEl.src) {
+        audioEl.currentTime = 0;
+        audioEl.play();
+      }
+    }
+  </script>
+</body>
+</html>

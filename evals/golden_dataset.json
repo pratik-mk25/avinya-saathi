@@ -1,0 +1,58 @@
+[
+  {
+    "id": "eval_01_atkt_amendment_multihop",
+    "category": "multi_hop_amendment",
+    "question": "I have 2 backlogs in Sem 4 and 71% attendance due to medical leave — can I get promoted to Sem 5?",
+    "expected_verdict": "CONDITIONAL",
+    "required_facts": ["4", "circular #19", "65%", "7 working days", "window #2"]
+  },
+  {
+    "id": "eval_02_atkt_four_backlogs",
+    "category": "amendment_override",
+    "question": "Under the new NEP circular, can a student with 4 backlogs in Sem 4 move to Sem 5?",
+    "expected_verdict": "CONDITIONAL",
+    "required_facts": ["circular #19", "4", "50%"]
+  },
+  {
+    "id": "eval_03_below_65_detention",
+    "category": "boundary_trap",
+    "question": "My attendance is 60% because of dengue — can the HOD give medical condonation?",
+    "expected_verdict": "NOT_ELIGIBLE",
+    "required_facts": ["65%", "detained", "3.1"]
+  },
+  {
+    "id": "eval_04_nep_swayam_credits",
+    "category": "policy_condition",
+    "question": "How many SWAYAM NPTEL credits can I transfer under NEP 2020 and what approval is needed?",
+    "expected_verdict": "CONDITIONAL",
+    "required_facts": ["40%", "abc", "equivalence committee"]
+  },
+  {
+    "id": "eval_05_revaluation_deadline",
+    "category": "factual_clause",
+    "question": "What is the deadline and fee to apply for answer sheet revaluation?",
+    "expected_verdict": "ELIGIBLE",
+    "required_facts": ["10 calendar days", "500", "5%"]
+  },
+  {
+    "id": "eval_06_drone_kit_senior_warning",
+    "category": "multi_hop_handover",
+    "question": "Can a 2nd-year student take the F405 drone kit home and what safety precautions did seniors warn about?",
+    "expected_verdict": "CONDITIONAL",
+    "required_facts": ["lab lead", "fireproof", "smoke stopper", "esc"]
+  },
+  {
+    "id": "eval_07_mahadbt_npci",
+    "category": "senior_handover",
+    "question": "What is the deadline and bank requirement for MahaDBT scholarship renewal?",
+    "expected_verdict": "CONDITIONAL",
+    "required_facts": ["oct", "npci", "bonafide"]
+  },
+  {
+    "id": "eval_08_abstention_hallucination_trap",
+    "category": "abstention",
+    "question": "What is the exact 2027 international PhD hostel laundry refund penalty?",
+    "expected_verdict": "NEEDS_OFFICIAL_CHECK",
+    "required_facts": []
+  }
+]

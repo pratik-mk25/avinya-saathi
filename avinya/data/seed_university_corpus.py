@@ -102,7 +102,7 @@ SEED_DOCUMENTS: list[SourceDocument] = [
     ),
     SourceDocument(
         id="voice_handover_02",
-        title="Senior Voice Handover #02 — Avinya Drone Club F405 ESC Warning (Batch '25)",
+        title="Senior Voice Handover #02 — Vihang Club (SSGMCE) F405 ESC Warning (Batch '25)",
         category="VOICE_HANDOVER",
         language="hi-IN",
         ingested_via="saaras_v4_stt",

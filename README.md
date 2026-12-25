@@ -1,20 +1,26 @@
-# AVINYA — Voice-First Permanent Member for Indian Universities
+# AVINYA — One Sovereign Voice Pipeline for Every Indian Campus & Club
 
-> **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Team Avinya**  
-> **Admin feeds Ordinances, Scanned Circulars & Graduating Senior Handovers once → Students & Parents simply TALK in 10 Indian languages.**
+> **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Team Avinya · Track: `Beta Testers`**  
+> **Admin feeds PDFs, Web Portals & Graduating Senior Handovers once → Students, Parents & Club Members simply TALK in 10 Indian languages.**
 
 ![Avinya Two-Portal Voice Architecture](docs/architecture-wireframe.png)
 
 ---
 
 ## Why Avinya?
-Every year at Indian universities, colleges, and student clubs:
+Every year across Indian universities, colleges, and student technical clubs:
 1. **Institutional amnesia:** Graduating seniors leave with years of project lessons, lab warnings, and campus know-how.
-2. **Dense, amended PDFs:** Students and non-English-speaking parents struggle to navigate 200-page Academic Ordinances, NEP 2020 credit rules, and scanned ATKT/attendance circulars where new amendments override old clauses.
+2. **Dense, amended PDFs:** Students and non-English-speaking parents struggle to navigate 100+ page Academic Ordinances, NEP 2020 credit rules, and scanned ATKT/attendance circulars where new amendments override old clauses.
 
-**Avinya solves this with a clean Two-Portal Architecture:**
-- **Part 1 — `AVINYA FEEDER` (`/admin`, Admin Studio):** Registrars, Deans, Faculty, and Club Leads drop scanned PDFs/circulars (**Sarvam Document AI OCR**) or record graduating senior voice handovers (**Saaras v4 STT**) → auto-extracts an amendment-aware **Knowledge Graph** (**LightRAG-inspired NetworkX + Sarvam 105B + EmbeddingGemma 2**) → 1-click **Publish**.
-- **Part 2 — `AVINYA SAATHI` (`/`, Common User Portal):** A zero-clutter, **UX4G-accessible** (`A- / A / A+`, High Contrast, WCAG AA) voice portal for students and parents. **Talk, don't fill forms** in 10 Indian languages + English → hear a natural, expressive spoken reply (**Bulbul v4 Flash / Sarvam's latest TTS model**) paired with a calibrated **Sarvam Prism** Eligibility Verdict and a cited step-by-step action checklist.
+**Avinya solves this with One Reusable Pipeline → Many Strictly Isolated Voice Portals:**
+- **Showcase Hub (`/hub`):** Demonstrates how **one 4-step Sarvam pipeline** spawns **5 live independent portals** with zero cross-institute leakage:
+  1. **SSGMCE Shegaon (SGBAU)** (`/?workspace=ssgmce_shegaon`) + Shared **UGC (NEP 2020)**
+  2. **IIT Madras (B.Tech 2024)** (`/?workspace=iit_madras`) + Shared **UGC (NEP 2020)**
+  3. **Vihang Club — SSGMCE Shegaon** (`/?workspace=vihang_club`, [`ssgmce.ac.in/vihang/#/`](https://www.ssgmce.ac.in/vihang/#/)) + Shared **DGCA & Drone Federation of India**
+  4. **Campus Robotics Club** (`/?workspace=robotics_club`) + Shared **IEEE RAS & ISO 10218**
+  5. **Campus Motorsports Club (SAE)** (`/?workspace=motorsports_club`) + Shared **SAE India & MoRTH AIS-156**
+- **Part 1 — `AVINYA FEEDER` (`/admin`, Admin Studio):** Registrars, Deans, Faculty, and Club Leads create isolated workspaces, link shared regulatory bodies, drop scanned PDFs/circulars (**Sarvam Document AI OCR**), 1-click scrape public university pages (**ethical Portal Web Scraper** respecting `robots.txt`), or record graduating senior voice handovers (**Saaras v4 STT**) into an amendment-aware **Knowledge Graph** (**Sarvam 105B + EmbeddingGemma 2**).
+- **Part 2 — `AVINYA SAATHI` (`/?workspace=<id>`, Common User Portal):** A zero-clutter, **UX4G-accessible** (`A- / A / A+`, High Contrast, WCAG AA) voice portal for students, parents, and club members. **Talk, don't fill forms** in 10 Indian languages + English → hear natural expressive speech (**Bulbul v4 Flash / Sarvam's latest TTS model** with our Roman-numeral pre-TTS normalizer) paired with a calibrated **Sarvam Prism** Eligibility Verdict and a cited step-by-step action checklist.
 
 ---
 
@@ -68,31 +74,37 @@ cp .env.example .env
 # Optional (Beta Testers): set SARVAM_EXPRESSIVE_TTS_MODEL in .env to enable Sarvam's latest expressive TTS model
 ```
 
-### 3. Run the Two-Portal Server
+### 3. Run the Multi-Portal Server
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8055
 ```
-- **Student & Parent Voice Portal (`Avinya Saathi`):** http://localhost:8000/
-- **Admin Studio (`Avinya Feeder`):** http://localhost:8000/admin
-- **Interactive OpenAPI Docs:** http://localhost:8000/docs
+- **Pipeline Showcase Hub (5 Live Isolated Portals):** http://localhost:8055/hub
+- **Student & Parent Voice Portal (`Avinya Saathi`):** http://localhost:8055/?workspace=ssgmce_shegaon (or `iit_madras`, `vihang_club`, `robotics_club`, `motorsports_club`)
+- **Admin Studio (`Avinya Feeder`):** http://localhost:8055/admin
+- **Interactive OpenAPI Docs:** http://localhost:8055/docs
 
-*(Works even before adding `SARVAM_API_KEY` in a grounded local preview mode using the seeded Indian University Knowledge Graph; add your key in `.env` to activate live Sarvam API calls across all 7 products.)*
+*(Works even before adding `SARVAM_API_KEY` in a grounded local preview mode using the pre-built 354-node Knowledge Graph; add your key in `.env` to activate live Sarvam API calls across all 7 products.)*
 
 ---
 
-## Behind-the-Scenes Evaluation & Anti-Hallucination Loop
-Evals are kept **off the user-facing UI** and run as our engineering optimization harness (`evals/run_evals.py`) to systematically tune OCR chunking, graph traversal depth, and **Sarvam Prism** hallucination guards:
+## Live Sarvam Benchmarks & Beta Testers Engineering Highlights
+Evals stay **off the user-facing UI** and run behind the scenes (`evals/run_live_evals.py` & `evals/stress_test_beta_tts.py`) to systematically optimize our 7-product Sarvam pipeline:
+
+| Benchmark Metric | Result | Notes |
+| :--- | :--- | :--- |
+| **Real Official Pages OCR'd** | **127 pages (559,280 chars)** | UGC NEP 2020 (32p), IIT Madras B.Tech Ordinance 2024 (21p), SGBAU/SSGMCE Marathi+English B.E. Gazettes (74p) via **Document AI Parse** in ~32s |
+| **Knowledge Graph Scale** | **354 nodes · 210 edges · 252 docs** | Strictly tenant-isolated across 5 independent workspaces + 4 shared regulatory bodies |
+| **Avinya v2 Hybrid GraphRAG vs Naive RAG** | **+25.0 pp Recall Gain** | `100%` recall on all 7/7 answerable real-corpus questions (*UGC Exit Credits: 1.00 vs 0.00*, *IITM Honours: 1.00 vs 0.25*) |
+| **Sarvam Prism Grounding Faithfulness** | **97.3% Faithfulness (2.7% risk)** | Real-time calibrated multi-question verification (`choice` + `noul`) with strict out-of-scope abstention |
+| **Sarvam 105B Extraction Speedup** | **11× faster (`9.2s → 0.83s`)** | Solved `reasoning_tokens` saturation on JSON extraction via `reasoning_effort="none"` + `response_format="json_object"` |
+| **Roman-Numeral Pre-TTS Speech Normalizer** | **`Sem IV` → `"Semester fourth"`** | Fixes raw TTS letter-spelling (`"V-I-I"` → `"seventh"`) in Indian ordinances without corrupting acronyms (`IITM`, `ATKT`, `5V`) |
+| **6-Language Expressive TTS Stress Harness** | **1,794 ms avg (0 warnings 5/6 langs)** | Tested EN/MR/HI/TA/TE/BN vs. `bulbul:v4-flash` (1,384 ms) and documented real feedback for Sarvam's product team |
 
 ```bash
 python3 -m evals.run_evals
-pytest -v
+python3 -m evals.run_live_evals
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. pytest -v
 ```
-
-Benchmarking **Avinya Amendment-Aware GraphRAG** vs. **Naive Vector RAG** on `evals/golden_dataset.json` tests:
-- Multi-hop amendment overrides (*Exam Circular #19 amending Ordinance §6.4 ATKT cap from 3 → 4*)
-- Strict numeric boundary traps (*<65% attendance strictly detained under §3.1*)
-- Combined official policy + graduating senior voice handover tips (*Exam Cell Window #2, F405 smoke stopper*)
-- Out-of-scope abstention (*refuses to hallucinate unknown rules via `NEEDS_OFFICIAL_CHECK`*)
 
 ---
 
@@ -122,5 +134,6 @@ avinya-saathi/
 ```
 
 ## Build Sprint Log
-- **Day 1 (Dec 25):** Two-Portal architecture (`Avinya Feeder` + `Avinya Saathi`), all 7 Sarvam API wrappers, amendment-aware Knowledge Graph, seeded Indian University NEP/ATKT/Senior Handover corpus, UX4G-accessible UI, and behind-the-scenes Eval harness.
-- **Days 2–4 (Dec 26–29):** Live real-university PDF ingestion benchmark with Sarvam Document AI, streaming voice latency optimization, expressive TTS stress-testing + feedback report, live deployment, and demo video.
+- **Day 1 (Dec 25):** Two-Portal architecture (`Avinya Feeder` + `Avinya Saathi`), all 7 Sarvam API wrappers, amendment-aware Knowledge Graph, UX4G-accessible UI, and behind-the-scenes Eval harness.
+- **Day 2 (Dec 26):** Full 127-page real official PDF OCR corpus (UGC + IIT Madras + SSGMCE/SGBAU), Avinya v2 Hybrid GraphRAG (`97.3%` Sarvam Prism Faithfulness, `+25.0 pp` recall), **1-Pipeline Showcase Hub (`/hub`)**, 5 strictly isolated composable workspaces including **Vihang Club (SSGMCE Shegaon, `ssgmce.ac.in/vihang/#/`)**, ethical 1-click Portal Web Scraper, **Roman-Numeral Pre-TTS Speech Normalizer**, 6-language expressive TTS benchmark, and 11/11 passing tests.
+- **Days 3–5 (Dec 27–29):** Public live deployment (+10 pts), 2-minute demo video (+10 pts) with live Before/After Roman-numeral audio showcase, and final submission.

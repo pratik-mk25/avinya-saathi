@@ -36,6 +36,8 @@ pipeline = AvinyaPipeline()
 class AskTextRequest(BaseModel):
     question: str
     language_code: str = "en-IN"
+    workspace_id: str = "ssgmce_shegaon"
+    institution: Optional[str] = None
     include_audio: bool = True
     expressive_tts: bool = True
 
@@ -44,7 +46,23 @@ class AdminTextFeedRequest(BaseModel):
     title: str
     content: str
     category: str = "CIRCULAR"
+    institution: str = "SSGMCE_SGBAU"
     language: str = "en-IN"
+
+
+class AdminScrapeRequest(BaseModel):
+    url: str
+    title: Optional[str] = None
+    category: str = "ORDINANCE"
+    institution: str = "SSGMCE_SGBAU"
+
+
+class CreateWorkspaceRequest(BaseModel):
+    name: str
+    kind: str = "CLUB"
+    tagline: str = ""
+    shared_parents: list[str] = []
+    portal_urls: list[str] = []
 
 
 # -----------------------------------------------------------------------------
@@ -52,13 +70,42 @@ class AdminTextFeedRequest(BaseModel):
 # -----------------------------------------------------------------------------
 
 
+@app.get("/hub", response_class=HTMLResponse)
+async def pipeline_showcase_hub(request: Request):
+    regulators = pipeline.workspaces.regulators
+    workspace_cards = []
+    for ws in pipeline.workspaces.workspaces.values():
+        own_snap = pipeline.kg.snapshot(allowed_namespaces={ws.own_namespace.upper()})
+        total_snap = pipeline.kg.snapshot(allowed_namespaces=ws.allowed_namespaces)
+        workspace_cards.append(
+            {
+                "id": ws.id,
+                "name": ws.name,
+                "kind": ws.kind,
+                "tagline": ws.tagline,
+                "own_nodes": own_snap["node_count"],
+                "total_nodes": total_snap["node_count"],
+                "parent_names": [regulators[p].name if p in regulators else p for p in ws.shared_parents],
+            }
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="hub.html",
+        context={"workspace_cards": workspace_cards},
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
-async def user_portal(request: Request):
+async def user_portal(request: Request, workspace: str = "ssgmce_shegaon"):
+    active_ws = pipeline.workspaces.get_workspace(workspace)
     return templates.TemplateResponse(
         request=request,
         name="saathi.html",
         context={
             "languages": list(SUPPORTED_LANGUAGES.values()),
+            "workspaces": [w.model_dump() for w in pipeline.workspaces.workspaces.values()],
+            "active_workspace_id": active_ws.id,
+            "regulators": {r.id: r.model_dump() for r in pipeline.workspaces.regulators.values()},
             "is_live": settings.is_live,
             "graph_stats": {
                 "nodes": pipeline.kg.graph.number_of_nodes(),
@@ -70,14 +117,18 @@ async def user_portal(request: Request):
 
 
 @app.get("/admin", response_class=HTMLResponse)
-async def admin_feeder_portal(request: Request):
+async def admin_feeder_portal(request: Request, workspace: str = "ssgmce_shegaon"):
+    active_ws = pipeline.workspaces.get_workspace(workspace)
     return templates.TemplateResponse(
         request=request,
         name="feeder.html",
         context={
             "languages": list(SUPPORTED_LANGUAGES.values()),
+            "workspaces": [w.model_dump() for w in pipeline.workspaces.workspaces.values()],
+            "active_workspace_id": active_ws.id,
+            "regulators": [r.model_dump() for r in pipeline.workspaces.regulators.values()],
             "is_live": settings.is_live,
-            "snapshot": pipeline.kg.snapshot(),
+            "snapshot": pipeline.kg.snapshot(allowed_namespaces=active_ws.allowed_namespaces),
         },
     )
 
@@ -119,6 +170,25 @@ async def list_languages():
 # -----------------------------------------------------------------------------
 
 
+@app.get("/api/workspaces")
+async def list_workspaces():
+    return pipeline.workspaces.to_dict()
+
+
+@app.post("/api/admin/workspaces")
+async def create_workspace(payload: CreateWorkspaceRequest):
+    if not payload.name.strip():
+        raise HTTPException(status_code=400, detail="Workspace name is required.")
+    ws = pipeline.workspaces.create_workspace(
+        name=payload.name,
+        kind=payload.kind,
+        tagline=payload.tagline,
+        shared_parents=payload.shared_parents,
+        portal_urls=payload.portal_urls,
+    )
+    return ws.model_dump()
+
+
 @app.post("/api/saathi/ask")
 async def saathi_ask_text(payload: AskTextRequest):
     if not payload.question.strip():
@@ -127,6 +197,8 @@ async def saathi_ask_text(payload: AskTextRequest):
         answer = pipeline.ask_question(
             question=payload.question.strip(),
             language_code=payload.language_code,
+            workspace_id=payload.workspace_id,
+            institution=payload.institution,
             include_audio=payload.include_audio,
             expressive_tts=payload.expressive_tts,
         )
@@ -139,6 +211,8 @@ async def saathi_ask_text(payload: AskTextRequest):
 async def saathi_ask_voice(
     audio: UploadFile = File(...),
     language_code: str = Form("hi-IN"),
+    workspace_id: str = Form("ssgmce_shegaon"),
+    institution: Optional[str] = Form(None),
     expressive_tts: bool = Form(True),
 ):
     audio_bytes = await audio.read()
@@ -149,6 +223,8 @@ async def saathi_ask_voice(
             audio_bytes=audio_bytes,
             filename=audio.filename or "voice.webm",
             language_code=language_code,
+            workspace_id=workspace_id,
+            institution=institution,
             expressive_tts=expressive_tts,
         )
         return answer.model_dump()
@@ -162,7 +238,13 @@ async def saathi_ask_voice(
 
 
 @app.get("/api/admin/graph")
-async def admin_get_graph():
+async def admin_get_graph(workspace_id: Optional[str] = None):
+    if workspace_id:
+        allowed = pipeline.workspaces.resolve_allowed_namespaces(workspace_id, include_shared_parents=True)
+        ws = pipeline.workspaces.get_workspace(workspace_id)
+        snap = pipeline.kg.snapshot(allowed_namespaces=allowed)
+        snap["workspace"] = ws.model_dump()
+        return snap
     return pipeline.kg.snapshot()
 
 
@@ -171,6 +253,7 @@ async def admin_ingest_document(
     file: UploadFile = File(...),
     title: Optional[str] = Form(None),
     category: str = Form("CIRCULAR"),
+    institution: str = Form("SSGMCE_SGBAU"),
     language: str = Form("en-IN"),
 ):
     raw_bytes = await file.read()
@@ -182,6 +265,7 @@ async def admin_ingest_document(
             filename=file.filename or "upload.pdf",
             title=title or file.filename or "Uploaded Ordinance",
             category=category,
+            institution=institution,
             language=language,
             content_type=file.content_type or "application/pdf",
         )
@@ -199,6 +283,7 @@ async def admin_ingest_text(payload: AdminTextFeedRequest):
             title=payload.title.strip() or "University Circular",
             content=payload.content.strip(),
             category=payload.category,
+            institution=payload.institution,
             language=payload.language,
         )
     except SarvamServiceError as exc:
@@ -209,6 +294,7 @@ async def admin_ingest_text(payload: AdminTextFeedRequest):
 async def admin_ingest_voice(
     audio: UploadFile = File(...),
     title: str = Form("Graduating Senior Voice Handover"),
+    institution: str = Form("SSGMCE_SGBAU"),
     language_code: str = Form("hi-IN"),
 ):
     audio_bytes = await audio.read()
@@ -219,7 +305,23 @@ async def admin_ingest_voice(
             audio_bytes=audio_bytes,
             filename=audio.filename or "handover.webm",
             title=title,
+            institution=institution,
             language_code=language_code,
+        )
+    except SarvamServiceError as exc:
+        return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
+
+
+@app.post("/api/admin/scrape")
+async def admin_scrape_portal(payload: AdminScrapeRequest):
+    if not payload.url.strip().startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Please enter a valid http(s) university portal URL.")
+    try:
+        return pipeline.admin_scrape_url(
+            url=payload.url.strip(),
+            title=payload.title,
+            category=payload.category,
+            institution=payload.institution,
         )
     except SarvamServiceError as exc:
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})

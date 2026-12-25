@@ -11,6 +11,7 @@ class GraphNode(BaseModel):
     id: str
     name: str
     type: str = "RULE"  # CIRCULAR | ORDINANCE | RULE | CONDITION | SENIOR_TIP | CLUB_PROJECT | REQUIREMENT
+    institution: str = "SSGMCE_SGBAU"  # UGC | IIT_MADRAS | SSGMCE_SGBAU
     summary: str
     clause_ref: str = ""
     source_doc_id: str = ""
@@ -28,6 +29,7 @@ class SourceDocument(BaseModel):
     id: str
     title: str
     category: str = "ORDINANCE"  # ORDINANCE | CIRCULAR | LAB_SOP | VOICE_HANDOVER
+    institution: str = "SSGMCE_SGBAU"  # UGC | IIT_MADRAS | SSGMCE_SGBAU
     language: str = "en-IN"
     content: str
     ingested_via: str = "document_ai_ocr"

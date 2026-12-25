@@ -22,7 +22,12 @@ class PolicyVerdict:
 class PrismDecisionService:
     """Uses Sarvam Prism (sarvam-prism) to compute calibrated probabilities without text parsing."""
 
-    VERDICT_OPTIONS = ["ELIGIBLE", "CONDITIONAL", "NOT_ELIGIBLE", "NEEDS_OFFICIAL_CHECK"]
+    VERDICT_CRITERIA = {
+        "ELIGIBLE": "Unconditionally allowed under the official evidence with no special approval or exception required",
+        "CONDITIONAL": "Allowed subject to conditions, forms, approvals, medical condonation, or specific prerequisites",
+        "NOT_ELIGIBLE": "Explicitly prohibited, disqualified, or detained under the official rules",
+        "NEEDS_OFFICIAL_CHECK": "The official evidence does not cover this question or cannot verify the claim",
+    }
 
     def evaluate_policy_verdict(
         self,
@@ -47,13 +52,8 @@ class PrismDecisionService:
             questions={
                 "policy_verdict": {
                     "type": "choice",
-                    "instructions": (
-                        "Based strictly on the official evidence, what is the status for the "
-                        "student's request? Choose ELIGIBLE if unconditionally allowed, CONDITIONAL "
-                        "if allowed with required forms/approvals/condonation, NOT_ELIGIBLE if "
-                        "prohibited by rule, or NEEDS_OFFICIAL_CHECK if evidence does not cover it."
-                    ),
-                    "options": self.VERDICT_OPTIONS,
+                    "instructions": "Based strictly on the official evidence, what is the status for the student's request?",
+                    "criteria": self.VERDICT_CRITERIA,
                 },
                 "is_grounded": {
                     "type": "noul",
@@ -61,6 +61,10 @@ class PrismDecisionService:
                         "Is every factual claim, number, and clause in the draft answer strictly "
                         "supported by the provided official Knowledge Graph evidence without hallucination?"
                     ),
+                    "criteria": {
+                        "true": "Every factual claim and number is directly supported by the official evidence",
+                        "false": "Contains unsupported, fabricated, or contradicted claims",
+                    },
                 },
                 "needs_escalation": {
                     "type": "noul",

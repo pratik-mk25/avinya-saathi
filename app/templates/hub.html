@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya — One Sovereign Pipeline, Any Institute or Club</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .hub-wrap { max-width: 1280px; margin: 20px auto 44px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+    .hero-box {
+      background: var(--indigo-deep);
+      color: #FBFAFA;
+      border: 3px solid #131313;
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 7px 7px 0 var(--saffron);
+    }
+    .hero-title { font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .hero-sub { color: #D5DAFF; font-size: 0.96rem; max-width: 860px; }
+
+    .pipe-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 900px) { .pipe-grid { grid-template-columns: 1fr 1fr; } }
+    .pstep {
+      background: #23246E;
+      border: 2px solid var(--periwinkle);
+      border-radius: 10px;
+      padding: 13px 14px;
+    }
+    .pstep.hi { border-color: var(--amber); background: #2D1F4B; }
+    .pstep-num { font-size: 0.7rem; font-weight: 900; color: var(--amber); letter-spacing: 0.06em; }
+    .pstep-name { font-size: 0.96rem; font-weight: 800; color: #FFFFFF; margin: 3px 0; }
+    .pstep-tech { font-size: 0.76rem; color: #D5DAFF; }
+
+    .ws-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+    }
+    .ws-card {
+      background: var(--surface);
+      border: 3px solid var(--indigo-deep);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 5px 5px 0 var(--indigo-deep);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ws-card.club { box-shadow: 5px 5px 0 var(--saffron); }
+    .ws-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .ws-name { font-size: 1.15rem; font-weight: 900; color: var(--indigo-deep); }
+    .ws-kind {
+      font-size: 0.7rem; font-weight: 900; padding: 3px 9px; border-radius: 5px;
+      border: 1.5px solid var(--indigo); background: var(--soft); color: var(--indigo);
+    }
+    .ws-kind.CLUB { border-color: var(--saffron); background: var(--amber-soft); color: var(--saffron); }
+    .ws-tag { font-size: 0.86rem; color: var(--muted); font-weight: 600; line-height: 1.4; }
+    .ws-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ws-pill {
+      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 5px;
+      background: var(--green-soft); border: 1.5px solid var(--green); color: var(--green);
+    }
+    .ws-pill.stat { background: var(--soft); border-color: var(--border); color: var(--indigo-deep); }
+    .ws-actions { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
+    .ws-actions a { text-decoration: none; text-align: center; flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="ux4g-strip mono">
+    <div>
+      <span class="tricolor">
+        <span style="background:#E96C2F"></span>
+        <span style="background:#FBFAFA"></span>
+        <span style="background:#1E7B4C"></span>
+      </span>
+      AVINYA PLATFORM · ONE REUSABLE SARVAM PIPELINE → MANY ISOLATED VOICE PORTALS
+    </div>
+    <div class="a11y-controls">
+      <span>7 SARVAM PRODUCTS · 11 LANGUAGES</span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#1B1C4B"/>
+        <rect x="7" y="2" width="2" height="3" fill="#FFB053"/>
+        <rect x="4" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="10" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="6" y="5" width="4" height="5" fill="#FBFAFA"/>
+        <rect x="7" y="6" width="2" height="3" fill="#3133A3"/>
+        <rect x="5" y="11" width="6" height="2" fill="#FFB053"/>
+      </svg>
+      <span class="brand-title">AVINYA PIPELINE HUB</span>
+      <span class="tag-pill mono">1 PIPELINE · ANY ORG</span>
+    </div>
+    <div class="nav-actions">
+      <a href="/admin" class="btn btn-indigo mono" style="text-decoration:none;">+ Spawn New Workspace →</a>
+      <a href="/" class="portal-link mono">Open Default Voice Portal</a>
+    </div>
+  </header>
+
+  <main class="hub-wrap">
+    <!-- THE ONE REUSABLE PIPELINE -->
+    <section class="hero-box">
+      <div class="mono" style="font-size:0.75rem; font-weight:800; color:var(--amber); margin-bottom:6px;">
+        THE SINGLE REUSABLE ENGINE (ZERO HARDCODING PER ORG)
+      </div>
+      <h1 class="hero-title">One Sovereign Sarvam Pipeline. Every Campus &amp; Club Gets Its Own Isolated Voice Member.</h1>
+      <p class="hero-sub">
+        Build once, deploy anywhere: feed an organization's own PDFs, web portal, and senior voice handovers into an isolated Knowledge Graph, optionally link shared external regulatory bodies (UGC, DGCA, IEEE RAS, SAE/MoRTH), and instantly launch a zero-clutter UX4G Voice Portal.
+      </p>
+
+      <div class="pipe-grid">
+        <div class="pstep">
+          <div class="pstep-num mono">STEP 01 · FEED</div>
+          <div class="pstep-name">OCR + Web Scrape + Voice</div>
+          <div class="pstep-tech mono">Document AI · Scraper · Saaras v4</div>
+        </div>
+        <div class="pstep">
+          <div class="pstep-num mono">STEP 02 · COMPOSE</div>
+          <div class="pstep-name">Isolated KG + Shared Regulator</div>
+          <div class="pstep-tech mono">Sarvam 105B · EmbeddingGemma 2</div>
+        </div>
+        <div class="pstep">
+          <div class="pstep-num mono">STEP 03 · VERIFY</div>
+          <div class="pstep-name">Calibrated Policy Guard</div>
+          <div class="pstep-tech mono">Sarvam Prism · 97.3% Faithfulness</div>
+        </div>
+        <div class="pstep hi">
+          <div class="pstep-num mono">STEP 04 · SPEAK</div>
+          <div class="pstep-name">Normalized Voice Portal</div>
+          <div class="pstep-tech mono">Roman-Fixed TTS · 10 Indian Langs</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INSTANCES BUILT WITH THIS EXACT SAME PIPELINE -->
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+        <h2 class="mono" style="font-size:1rem; font-weight:900; color:var(--indigo-deep); letter-spacing:0.04em;">
+          {{ workspace_cards | length }} INDEPENDENT PORTALS SPAWNED WITH THIS SAME PIPELINE
+        </h2>
+        <span class="chip mono">STRICT TENANT ISOLATION · ZERO CROSS-INSTITUTE MIXING</span>
+      </div>
+
+      <div class="ws-grid">
+        {% for card in workspace_cards %}
+          <article class="ws-card {% if card.kind == 'CLUB' %}club{% endif %}">
+            <div class="ws-top">
+              <div>
+                <div class="ws-name">{{ card.name }}</div>
+                <div class="mono" style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
+                  URL: /?workspace={{ card.id }}
+                </div>
+              </div>
+              <span class="ws-kind {{ card.kind }} mono">{{ card.kind }}</span>
+            </div>
+
+            <p class="ws-tag">{{ card.tagline }}</p>
+
+            <div class="ws-pills">
+              <span class="ws-pill stat mono">{{ card.own_nodes }} Local Nodes</span>
+              <span class="ws-pill stat mono">{{ card.total_nodes }} Total Accessible</span>
+              {% for reg in card.parent_names %}
+                <span class="ws-pill mono">+ Shared: {{ reg }}</span>
+              {% endfor %}
+            </div>
+
+            <div class="ws-actions">
+              <a href="/?workspace={{ card.id }}" class="btn btn-primary mono">OPEN VOICE PORTAL →</a>
+              <a href="/admin?workspace={{ card.id }}" class="portal-link mono">Feeder</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>

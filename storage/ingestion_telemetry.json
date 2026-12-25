@@ -1,0 +1,46 @@
+[
+  {
+    "institution": "UGC",
+    "file": "ugc_ccfup_nep2020.pdf",
+    "ocr_ms": 1,
+    "from_cache": true,
+    "ocr_job_id": "cached:3869728ed9762f80",
+    "extracted_chars": 208942,
+    "sections_processed": 6,
+    "nodes_added": 40,
+    "edges_added": 28
+  },
+  {
+    "institution": "IIT_MADRAS",
+    "file": "iitm_btech_ordinance_2024.pdf",
+    "ocr_ms": 0,
+    "from_cache": true,
+    "ocr_job_id": "cached:dc62048a2f494591",
+    "extracted_chars": 83044,
+    "sections_processed": 6,
+    "nodes_added": 45,
+    "edges_added": 23
+  },
+  {
+    "institution": "SSGMCE_SGBAU",
+    "file": "sgbau_ssgmce_nep_be_gazette.pdf",
+    "ocr_ms": 0,
+    "from_cache": true,
+    "ocr_job_id": "cached:4e815f8fde127e38",
+    "extracted_chars": 107318,
+    "sections_processed": 6,
+    "nodes_added": 58,
+    "edges_added": 28
+  },
+  {
+    "institution": "SSGMCE_SGBAU",
+    "file": "sgbau_ssgmce_nep_atkt_guide.pdf",
+    "ocr_ms": 2,
+    "from_cache": true,
+    "ocr_job_id": "cached:3ecd3fc1113a01b0",
+    "extracted_chars": 159976,
+    "sections_processed": 6,
+    "nodes_added": 45,
+    "edges_added": 32
+  }
+]

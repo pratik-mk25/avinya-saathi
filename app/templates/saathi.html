@@ -43,6 +43,13 @@
     </div>
 
     <div class="nav-actions">
+      <select id="wsSelect" class="lang-select mono" style="background:var(--indigo); color:#FFFFFF;" aria-label="Select Independent Institute or Club" onchange="onWorkspaceChange()">
+        {% for ws in workspaces %}
+          <option value="{{ ws.id }}" {% if ws.id == active_workspace_id %}selected{% endif %}>
+            [{{ ws.kind }}] {{ ws.name }}
+          </option>
+        {% endfor %}
+      </select>
       <select id="langSelect" class="lang-select mono" aria-label="Select Language">
         {% for lang in languages %}
           <option value="{{ lang.code }}" {% if lang.code == 'en-IN' %}selected{% endif %}>
@@ -50,19 +57,20 @@
           </option>
         {% endfor %}
       </select>
-      <a href="/admin" class="portal-link mono">Admin Feeder →</a>
+      <a href="/hub" class="portal-link mono">Pipeline Hub</a>
+      <a id="adminLink" href="/admin?workspace={{ active_workspace_id }}" class="portal-link mono">Admin Feeder →</a>
     </div>
   </header>
 
   <div class="status-banner mono {% if is_live %}live{% endif %}">
-    <span>
+    <span id="workspaceScopeBanner">
       {% if is_live %}
-        ● LIVE SARVAM STACK ACTIVE · {{ graph_stats.nodes }} Verified Rules &amp; Senior Tips Ready
+        ● LIVE ISOLATED WORKSPACE · Strictly scoped to your selected Institute/Club + its linked regulators
       {% else %}
-        ● LOCAL GROUNDED PREVIEW MODE · {{ graph_stats.nodes }} Verified Rules Loaded (Add SARVAM_API_KEY in .env for Live Voice &amp; Sarvam APIs)
+        ● LOCAL ISOLATED WORKSPACE PREVIEW · Add SARVAM_API_KEY in .env for Live Voice
       {% endif %}
     </span>
-    <span>11 Languages Supported</span>
+    <span>11 Languages · Zero Cross-Institute Mixing</span>
   </div>
 
   <!-- Clean 2-Column Common User Interface (Zero Admin/Graph Clutter) -->
@@ -102,22 +110,9 @@
 
       <div>
         <div class="mono" style="font-size:0.74rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
-          OR TAP A COMMON CAMPUS QUESTION:
+          OR TAP A COMMON QUESTION FOR THIS WORKSPACE:
         </div>
-        <div class="quick-chips">
-          <button class="qchip" onclick="askSample('I have 2 backlogs in Sem 4 and 71% attendance with medical leave — can I get promoted to Sem 5?')">
-            ATKT &amp; Medical Condonation
-          </button>
-          <button class="qchip" onclick="askSample('My attendance is 60% due to illness — can the HOD condone it?')">
-            Below 65% Attendance
-          </button>
-          <button class="qchip" onclick="askSample('Can I transfer SWAYAM NPTEL credits under NEP 2020?')">
-            NEP Credit Transfer
-          </button>
-          <button class="qchip" onclick="askSample('Can a 2nd-year student take the F405 drone kit home?')">
-            F405 Club Drone Policy
-          </button>
-        </div>
+        <div id="quickChipsEl" class="quick-chips"></div>
       </div>
 
       <form class="input-row" onsubmit="handleTextSubmit(event)">
@@ -174,10 +169,39 @@
   </main>
 
   <script>
+    const WORKSPACES = {{ workspaces | tojson }};
+    const REGULATORS = {{ regulators | tojson }};
     let mediaRecorder = null;
     let recordedChunks = [];
     let isRecording = false;
     let lastAudioUrl = null;
+
+    function getActiveWorkspace() {
+      const id = document.getElementById("wsSelect").value;
+      return WORKSPACES.find(w => w.id === id) || WORKSPACES[0];
+    }
+
+    function onWorkspaceChange() {
+      const ws = getActiveWorkspace();
+      const parentNames = (ws.shared_parents || []).map(pid => (REGULATORS[pid] ? REGULATORS[pid].name : pid));
+      const banner = document.getElementById("workspaceScopeBanner");
+      banner.textContent = `● ISOLATED WORKSPACE: ${ws.name}` + (parentNames.length ? `  +  Linked Regulator: ${parentNames.join(" · ")}` : " (Standalone)");
+      const adminLink = document.getElementById("adminLink");
+      if (adminLink) adminLink.href = `/admin?workspace=${encodeURIComponent(ws.id)}`;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, "", `/?workspace=${encodeURIComponent(ws.id)}`);
+      }
+
+      const chipsEl = document.getElementById("quickChipsEl");
+      chipsEl.innerHTML = "";
+      (ws.sample_questions || []).forEach(sq => {
+        const btn = document.createElement("button");
+        btn.className = "qchip";
+        btn.textContent = sq.label;
+        btn.onclick = () => askSample(sq.question);
+        chipsEl.appendChild(btn);
+      });
+    }
 
     function setFontScale(scale) {
       document.documentElement.style.setProperty("--font-scale", scale);
@@ -218,9 +242,11 @@
 
     async function sendVoiceQuery(blob) {
       const lang = document.getElementById("langSelect").value;
+      const wsId = document.getElementById("wsSelect").value;
       const fd = new FormData();
       fd.append("audio", blob, "student_query.webm");
       fd.append("language_code", lang);
+      fd.append("workspace_id", wsId);
       fd.append("expressive_tts", "true");
 
       const res = await fetch("/api/saathi/voice", { method: "POST", body: fd });
@@ -249,10 +275,11 @@
       document.getElementById("spokenText").textContent = `“${question}”`;
 
       const lang = document.getElementById("langSelect").value;
+      const wsId = document.getElementById("wsSelect").value;
       const res = await fetch("/api/saathi/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, language_code: lang, include_audio: true, expressive_tts: true }),
+        body: JSON.stringify({ question, language_code: lang, workspace_id: wsId, include_audio: true, expressive_tts: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -311,6 +338,8 @@
         audioEl.play();
       }
     }
+
+    onWorkspaceChange();
   </script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 from typing import Sequence
 
@@ -18,7 +19,32 @@ class EmbeddingsService:
     Per Sarvam docs, EmbeddingGemma 2 requires task prefixes:
     - Documents: 'title: none | text: <doc>'
     - Queries:   'task: search result | query: <query>'
+
+    Vectors are cached to disk so repeated restarts and eval runs do not re-bill credits.
     """
+
+    def __init__(self):
+        self._cache_path = settings.storage_dir / "embeddings_cache.json"
+        self._cache: dict[str, list[float]] = {}
+        self._loaded = False
+
+    def _load_cache(self) -> None:
+        if self._loaded:
+            return
+        self._loaded = True
+        if self._cache_path.exists():
+            try:
+                self._cache = json.loads(self._cache_path.read_text(encoding="utf-8"))
+            except Exception:
+                self._cache = {}
+
+    def _save_cache(self) -> None:
+        self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+        self._cache_path.write_text(json.dumps(self._cache), encoding="utf-8")
+
+    @staticmethod
+    def _cache_key(text: str) -> str:
+        return hashlib.sha256(f"{settings.embedding_model}:{text}".encode("utf-8")).hexdigest()[:24]
 
     def embed_documents(self, texts: Sequence[str], titles: Sequence[str] | None = None) -> np.ndarray:
         if not texts:
@@ -30,9 +56,20 @@ class EmbeddingsService:
             prefixed.append(f"title: {title} | text: {text[:2500]}")
 
         if settings.is_live:
-            client = get_openai_v2_client(timeout=45.0)
-            resp = client.embeddings.create(model=settings.embedding_model, input=prefixed)
-            vectors = np.array([item.embedding for item in resp.data], dtype=np.float32)
+            self._load_cache()
+            keys = [self._cache_key(p) for p in prefixed]
+            missing_indices = [i for i, k in enumerate(keys) if k not in self._cache]
+            if missing_indices:
+                client = get_openai_v2_client(timeout=60.0)
+                # Batch in chunks of 32 for clean Token Factory latency
+                for start in range(0, len(missing_indices), 32):
+                    batch_idxs = missing_indices[start : start + 32]
+                    batch_inputs = [prefixed[i] for i in batch_idxs]
+                    resp = client.embeddings.create(model=settings.embedding_model, input=batch_inputs)
+                    for idx, item in zip(batch_idxs, resp.data):
+                        self._cache[keys[idx]] = list(item.embedding)
+                self._save_cache()
+            vectors = np.array([self._cache[k] for k in keys], dtype=np.float32)
             return self._normalize(vectors)
 
         return self._local_hash_embeddings(texts)
@@ -40,9 +77,14 @@ class EmbeddingsService:
     def embed_query(self, query: str) -> np.ndarray:
         prefixed = f"task: search result | query: {query[:1500]}"
         if settings.is_live:
-            client = get_openai_v2_client(timeout=30.0)
-            resp = client.embeddings.create(model=settings.embedding_model, input=[prefixed])
-            vec = np.array(resp.data[0].embedding, dtype=np.float32)
+            self._load_cache()
+            key = self._cache_key(prefixed)
+            if key not in self._cache:
+                client = get_openai_v2_client(timeout=30.0)
+                resp = client.embeddings.create(model=settings.embedding_model, input=[prefixed])
+                self._cache[key] = list(resp.data[0].embedding)
+                self._save_cache()
+            vec = np.array(self._cache[key], dtype=np.float32)
             norm = np.linalg.norm(vec)
             return vec / norm if norm > 0 else vec
 

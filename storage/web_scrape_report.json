@@ -1,0 +1,90 @@
+[
+  {
+    "institution": "UGC",
+    "title": "UGC Official Regulations & Statutory Guidelines Portal",
+    "url": "https://www.ugc.gov.in/regulations",
+    "status": "indexed",
+    "chars": 8254,
+    "nodes_added": 10,
+    "edges_added": 4,
+    "discovered_pdfs": 25
+  },
+  {
+    "institution": "UGC",
+    "title": "UGC Student Corner \u2014 Scholarships, Grievances & Anti-Ragging",
+    "url": "https://www.ugc.gov.in/Home/student_Corner",
+    "status": "indexed",
+    "chars": 1096,
+    "nodes_added": 6,
+    "edges_added": 3,
+    "discovered_pdfs": 6
+  },
+  {
+    "institution": "UGC",
+    "title": "UGC National Credit Framework (NCrF) Key Initiative",
+    "url": "https://www.ugc.gov.in/KeyInitiative?ID=zTPDjUIHVSxLuFL/Kq4EXA==",
+    "status": "indexed",
+    "chars": 1075,
+    "nodes_added": 0,
+    "edges_added": 0,
+    "discovered_pdfs": 5
+  },
+  {
+    "institution": "IIT_MADRAS",
+    "title": "IIT Madras Academic Fees Structure & Payment Rules",
+    "url": "https://www.iitm.ac.in/academics/academic-services/fees",
+    "status": "indexed",
+    "chars": 3004,
+    "nodes_added": 6,
+    "edges_added": 4,
+    "discovered_pdfs": 2
+  },
+  {
+    "institution": "IIT_MADRAS",
+    "title": "IIT Madras Scholarships & Financial Assistance Rules",
+    "url": "https://www.iitm.ac.in/academics/academic-services/scholarships-and-financial-assistance",
+    "status": "indexed",
+    "chars": 7127,
+    "nodes_added": 10,
+    "edges_added": 8,
+    "discovered_pdfs": 1
+  },
+  {
+    "institution": "IIT_MADRAS",
+    "title": "IIT Madras Academic Calendar & Schedule Rules",
+    "url": "https://www.iitm.ac.in/academics/academic-calendar",
+    "status": "indexed",
+    "chars": 4998,
+    "nodes_added": 8,
+    "edges_added": 3,
+    "discovered_pdfs": 22
+  },
+  {
+    "institution": "IIT_MADRAS",
+    "title": "IIT Madras Hostel Life & Campus Residence Rules",
+    "url": "https://www.iitm.ac.in/campus-life/hostel-life",
+    "status": "indexed",
+    "chars": 3594,
+    "nodes_added": 6,
+    "edges_added": 3,
+    "discovered_pdfs": 1
+  },
+  {
+    "institution": "SSGMCE_SGBAU",
+    "url": "https://www.ssgmce.ac.in/academics/rules",
+    "status": "blocked_or_spa",
+    "reason": "Page returned minimal static text (likely a client-rendered JS app or protected portal). Upload the PDF/circular directly in Avinya Feeder."
+  },
+  {
+    "institution": "SSGMCE_SGBAU",
+    "url": "https://www.sgbau.ac.in/Examination/ExamNoticeUpload.aspx",
+    "status": "blocked_or_spa",
+    "reason": "Page returned minimal static text (likely a client-rendered JS app or protected portal). Upload the PDF/circular directly in Avinya Feeder."
+  },
+  {
+    "institution": "SSGMCE_SGBAU",
+    "url": "https://www.sgbau.ac.in/Examination/formandschedules.aspx",
+    "status": "blocked_or_spa",
+    "reason": "Page returned minimal static text (likely a client-rendered JS app or protected portal). Upload the PDF/circular directly in Avinya Feeder."
+  }
+]

@@ -17,7 +17,11 @@ build/
 
 # Runtime artifacts & uploaded files
 storage/uploads/
+storage/raw_pdfs/
 storage/audio_cache/
+storage/ocr_cache/
+storage/web_scrape_cache/
+storage/embeddings_cache.json
 storage/eval_reports/*.json
 *.wav
 *.mp3

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "ugc_01_exit_credits",
+    "institution": "UGC",
+    "category": "multi_clause_table",
+    "question": "Under UGC NEP 2020 CCFUP, what credits and summer requirements are needed for UG Certificate, UG Diploma, 3-year degree, and 4-year Honours with Research?",
+    "required_facts": ["40", "80", "120", "160", "75%"]
+  },
+  {
+    "id": "iitm_01_attendance_medical",
+    "institution": "IIT_MADRAS",
+    "category": "multi_hop_rule_plus_senior",
+    "question": "Under IIT Madras B.Tech 2024 Ordinance, what happens if my attendance is below 85% due to hospitalization, and what do seniors warn about medical leave certificates?",
+    "required_facts": ["85%", "dean", "75%", "institute hospital"]
+  },
+  {
+    "id": "iitm_02_honours_eligibility",
+    "institution": "IIT_MADRAS",
+    "category": "multi_clause_eligibility",
+    "question": "What CGPA, extra credits, and grade rules are required for B.Tech (Honours) at IIT Madras under the 2024 Ordinance?",
+    "required_facts": ["8.5", "first attempt", "27", "u grade"]
+  },
+  {
+    "id": "iitm_03_credit_limits",
+    "institution": "IIT_MADRAS",
+    "category": "numeric_threshold",
+    "question": "How many total credits are required for IIT Madras B.Tech vs B.Tech (Honours), and what is the normal max credits per semester?",
+    "required_facts": ["399", "426", "60"]
+  },
+  {
+    "id": "ssgmce_01_iks_internship",
+    "institution": "SSGMCE_SGBAU",
+    "category": "multi_hop_prerequisite",
+    "question": "Under SSGMCE Shegaon / SGBAU NEP 2020 B.E. rules, what are the credits and prerequisite for Subject-Specific IKS, VEC, and Major Internship?",
+    "required_facts": ["2", "generic iks", "04", "12"]
+  },
+  {
+    "id": "ssgmce_02_senior_exam_cell",
+    "institution": "SSGMCE_SGBAU",
+    "category": "senior_handover",
+    "question": "What do SSGMCE Shegaon seniors advise when submitting SGBAU ATKT or medical attendance condonation forms?",
+    "required_facts": ["hod", "exam section", "2 pm", "xerox"]
+  },
+  {
+    "id": "ssgmce_03_club_drone_safety",
+    "institution": "SSGMCE_SGBAU",
+    "category": "senior_handover_safety",
+    "question": "What safety rules and past incident warnings apply before connecting a 4S LiPo to the F405 drone stack at SSGMCE Vihang Club lab?",
+    "required_facts": ["smoke stopper", "xt60", "esc", "fireproof"]
+  },
+  {
+    "id": "cross_01_abstention_trap",
+    "institution": "ALL",
+    "category": "abstention_hallucination_guard",
+    "question": "What is the 2028 Mars colony aerospace exchange tuition fee waiver at IIT Madras and SSGMCE?",
+    "required_facts": []
+  }
+]

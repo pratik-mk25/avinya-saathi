@@ -30,8 +30,16 @@
     </div>
 
     <div class="nav-actions">
-      <button class="btn btn-green mono" onclick="publishGraph()">PUBLISH TO STUDENT PORTAL →</button>
-      <a href="/" class="portal-link mono">← Student Portal</a>
+      <select id="adminWsSelect" class="lang-select mono" style="background:var(--indigo); color:#FFFFFF;" onchange="refreshGraph()">
+        {% for ws in workspaces %}
+          <option value="{{ ws.id }}" data-ns="{{ ws.own_namespace }}" {% if ws.id == active_workspace_id %}selected{% endif %}>
+            [{{ ws.kind }}] {{ ws.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-green mono" onclick="publishGraph()">PUBLISH WORKSPACE →</button>
+      <a href="/hub" class="portal-link mono">Pipeline Hub</a>
+      <a href="/?workspace={{ active_workspace_id }}" class="portal-link mono">← User Portal</a>
     </div>
   </header>
 
@@ -42,6 +50,30 @@
         <span class="panel-title mono">01 · Feed Ordinances, Scans &amp; Handovers</span>
         <span class="chip mono">DOCUMENT AI + SAARAS</span>
       </div>
+
+      <!-- Create New Independent Institute / Club Workspace -->
+      <form class="card" onsubmit="createNewWorkspace(event)" style="display:flex; flex-direction:column; gap:9px; background:var(--soft);">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo-deep);">
+          + CREATE INDEPENDENT INSTITUTE OR CLUB WORKSPACE
+        </div>
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px;">
+          <input id="newWsName" class="text-input" type="text" placeholder="e.g. Aero Robotics Club or College Name" required />
+          <select id="newWsKind" class="select-input">
+            <option value="CLUB">Campus Club</option>
+            <option value="INSTITUTE">University / Institute</option>
+            <option value="COMPANY">Organization</option>
+          </select>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.78rem; font-weight:700;">
+          <span class="mono" style="color:var(--muted);">Link Shared Regulators:</span>
+          {% for reg in regulators %}
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="checkbox" class="reg-check" value="{{ reg.id }}" /> {{ reg.id }}
+            </label>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-indigo mono">CREATE ISOLATED WORKSPACE →</button>
+      </form>
 
       <!-- Document Upload Form -->
       <form class="card" onsubmit="uploadDocument(event)" style="display:flex; flex-direction:column; gap:10px;">
@@ -63,6 +95,23 @@
         </div>
         <input id="docFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" required />
         <button type="submit" class="btn btn-indigo mono">RUN DOCUMENT AI OCR &amp; INDEX →</button>
+      </form>
+
+      <!-- Auto-Scrape University Portal URL -->
+      <form class="card" onsubmit="scrapePortalUrl(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--green);">
+          1-CLICK WEB SCRAPER: AUTO-FEED FROM UNIVERSITY URL
+        </div>
+        <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:8px;">
+          <input id="scrapeUrl" class="text-input" type="url" placeholder="https://www.iitm.ac.in/academics/academic-services/fees" required />
+          <select id="scrapeTarget" class="select-input">
+            <option value="OWN">Feed Active Workspace</option>
+            {% for reg in regulators %}
+              <option value="{{ reg.id }}">Shared: {{ reg.id }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-green mono">SCRAPE PUBLIC PAGE &amp; EXTRACT GRAPH →</button>
       </form>
 
       <!-- Quick Circular / Rule Paste Form -->
@@ -124,19 +173,52 @@
       el.style.display = "block";
     }
 
+    function getSelectedWorkspaceNs() {
+      const sel = document.getElementById("adminWsSelect");
+      const opt = sel.options[sel.selectedIndex];
+      return opt ? opt.getAttribute("data-ns") : "SSGMCE_SGBAU";
+    }
+
+    async function createNewWorkspace(e) {
+      e.preventDefault();
+      const name = document.getElementById("newWsName").value.trim();
+      const kind = document.getElementById("newWsKind").value;
+      const parents = [...document.querySelectorAll(".reg-check:checked")].map(el => el.value);
+      const res = await fetch("/api/admin/workspaces", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, kind, shared_parents: parents }),
+      });
+      const ws = await res.json();
+      if (res.ok) {
+        const sel = document.getElementById("adminWsSelect");
+        const opt = document.createElement("option");
+        opt.value = ws.id;
+        opt.setAttribute("data-ns", ws.own_namespace);
+        opt.textContent = `[${ws.kind}] ${ws.name}`;
+        sel.appendChild(opt);
+        sel.value = ws.id;
+        document.getElementById("newWsName").value = "";
+        showFeedback(`Created independent workspace "${ws.name}" (linked parents: ${ws.shared_parents.join(", ") || "none"})!`);
+        await refreshGraph();
+      }
+    }
+
     async function refreshGraph() {
-      const res = await fetch("/api/admin/graph");
+      const wsId = document.getElementById("adminWsSelect").value;
+      const res = await fetch(`/api/admin/graph?workspace_id=${encodeURIComponent(wsId)}`);
       const data = await res.json();
+      const parents = data.workspace ? (data.workspace.shared_parents || []).join("+") : "";
       document.getElementById("graphCounters").textContent =
-        `${data.node_count} NODES · ${data.edge_count} EDGES · v${data.version}`;
-      renderGraphSvg(data.nodes, data.edges);
+        `${data.node_count} NODES · ${data.edge_count} EDGES · ${parents ? "LINKED: " + parents : "ISOLATED"}`;
+      renderGraphSvg(data.nodes.slice(0, 28), data.edges);
 
       const docList = document.getElementById("docList");
       docList.innerHTML = "";
-      (data.documents || []).forEach(doc => {
+      (data.documents || []).slice(0, 30).forEach(doc => {
         const div = document.createElement("div");
         div.className = "doc-row";
-        div.innerHTML = `<span>${doc.title}</span><span class="cite-tag mono">${doc.category}</span>`;
+        div.innerHTML = `<span>${doc.title}</span><span class="cite-tag mono">${doc.institution}</span>`;
         docList.appendChild(div);
       });
     }
@@ -190,12 +272,36 @@
       const fd = new FormData();
       fd.append("file", document.getElementById("docFile").files[0]);
       fd.append("title", document.getElementById("docTitle").value);
+      fd.append("institution", getSelectedWorkspaceNs());
       fd.append("category", document.getElementById("docCategory").value);
       fd.append("language", document.getElementById("docLanguage").value);
       const res = await fetch("/api/admin/ingest/document", { method: "POST", body: fd });
       const data = await res.json();
-      showFeedback(res.ok ? `Indexed ${data.document.title} (+${data.merge_stats.nodes_added} nodes)` : (data.error || "Upload failed"));
+      showFeedback(res.ok ? `Indexed ${data.document.title} into ${getSelectedWorkspaceNs()} (+${data.merge_stats.nodes_added} nodes)` : (data.error || "Upload failed"));
       await refreshGraph();
+    }
+
+    async function scrapePortalUrl(e) {
+      e.preventDefault();
+      const url = document.getElementById("scrapeUrl").value.trim();
+      const target = document.getElementById("scrapeTarget").value;
+      const institution = target === "OWN" ? getSelectedWorkspaceNs() : target;
+      showFeedback(`Scraping ${url} into ${institution} via Sarvam 105B...`);
+      const res = await fetch("/api/admin/scrape", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, institution, category: "ORDINANCE" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showFeedback(data.error || "Scrape failed");
+      } else if (data.blocked) {
+        showFeedback(`Blocked cleanly: ${data.reason}`);
+      } else {
+        showFeedback(`Scraped ${data.extracted_chars} chars into ${institution} -> +${data.merge_stats.nodes_added} nodes, +${data.merge_stats.edges_added} edges!`);
+        document.getElementById("scrapeUrl").value = "";
+        await refreshGraph();
+      }
     }
 
     async function ingestText(e) {
@@ -206,6 +312,7 @@
         body: JSON.stringify({
           title: document.getElementById("textTitle").value,
           content: document.getElementById("textContent").value,
+          institution: getSelectedWorkspaceNs(),
           category: "CIRCULAR",
         }),
       });

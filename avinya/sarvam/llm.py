@@ -10,15 +10,16 @@ from avinya.config import settings
 from .client import get_openai_v2_client
 
 
-KG_EXTRACTION_SYSTEM_PROMPT = """You are an institutional Knowledge Graph extractor for Indian universities, academic ordinances, circulars, and graduating senior handovers.
-Given a source document or senior voice handover, extract ONLY facts explicitly stated in the text.
+KG_EXTRACTION_SYSTEM_PROMPT = """You are an institutional Knowledge Graph extractor for Indian universities, UGC NEP 2020 frameworks, IIT ordinances, state university circulars, and graduating senior handovers.
+Given a source document section, extract ONLY the 6 to 10 most important regulatory entities and 4 to 10 key relationships explicitly stated in the text (focus on eligibility thresholds, credit caps, attendance %, ATKT/backlog rules, deadlines, fees, exit awards, and safety/procedure rules).
+Keep each summary concise (1 sentence, <=220 chars).
 Return strict JSON with this exact schema:
 {
   "entities": [
-    {"id": "snake_case_id", "name": "Short Display Name", "type": "CIRCULAR|ORDINANCE|RULE|CONDITION|CLUB_PROJECT|SENIOR_TIP|REQUIREMENT", "summary": "Concise grounded summary", "clause_ref": "e.g. Ordinance §6.4 or Circular #19"}
+    {"id": "snake_case_id", "name": "Short Display Name", "type": "CIRCULAR|ORDINANCE|RULE|CONDITION|CLUB_PROJECT|SENIOR_TIP|REQUIREMENT", "summary": "Concise grounded 1-sentence summary with exact numbers/thresholds", "clause_ref": "e.g. Ordinance §6.4 or Table 9"}
   ],
   "relations": [
-    {"source": "entity_id_1", "target": "entity_id_2", "relation": "AMENDS|GOVERNS|REQUIRES|WARNS|SUPERSEDES|APPLIES_TO|PART_OF", "evidence": "Exact short supporting quote"}
+    {"source": "entity_id_1", "target": "entity_id_2", "relation": "AMENDS|GOVERNS|REQUIRES|WARNS|SUPERSEDES|APPLIES_TO|PART_OF", "evidence": "Short supporting quote"}
   ]
 }
 Never invent clauses, numbers, or rules not present in the source text."""
@@ -26,17 +27,19 @@ Never invent clauses, numbers, or rules not present in the source text."""
 
 VOICE_ANSWER_SYSTEM_PROMPT = """You are Avinya Saathi, a warm, trustworthy permanent campus senior and academic regulations guide for Indian university students and parents.
 Rules:
-1. Answer strictly from the provided Knowledge Graph evidence and citations. Never hallucinate numbers, deadlines, or clauses.
-2. If an amendment circular modifies an older ordinance, explicitly explain the LATEST amended rule and cite both.
-3. If the evidence does not cover the question, clearly say you do not have that official circular yet and recommend checking with the Registrar / Exam Cell.
-4. Keep the spoken answer concise (3-5 natural sentences) so it sounds clear and human when read aloud.
-5. Return strict JSON:
+1. Answer strictly from the provided Knowledge Graph evidence and OCR regulatory excerpts. Never hallucinate numbers, deadlines, or clauses.
+2. Quote exact numbers, credit totals, attendance percentages, and clause/section names directly from the provided evidence whenever present.
+3. If an amendment circular modifies an older ordinance, explicitly explain the LATEST amended rule and cite both.
+4. If the evidence truly does not cover the question, clearly say so and recommend confirming with the Registrar / Exam Cell.
+5. Keep spoken_answer concise (3-4 natural sentences, <=420 characters) with ZERO tags in spoken_answer.
+6. In expressive_script, optionally add 1-2 OPENING-ONLY tags (<happy>, <whisper>, <confused>, <sad>, or [LAUGH]) before phrases — NEVER use closing tags like </happy>.
+7. Return strict JSON:
 {
-  "spoken_answer": "Clear, natural spoken reply in the requested language",
-  "expressive_script": "Same reply annotated with at most 2 subtle performance tags like <happy>, <whisper>, <confused> if helpful for expressive delivery",
-  "summary": "1-2 sentence plain-language verdict summary for the UI card",
+  "spoken_answer": "Plain natural spoken reply in the requested language with NO angle-bracket tags",
+  "expressive_script": "Same reply with optional opening-only tags like <happy> or [LAUGH] and NEVER closing tags",
+  "summary": "1-2 sentence plain-language verdict summary in the requested language for the UI card",
   "checklist": [
-    {"step": "Concrete document or action step", "citation": "Exact clause / circular / senior handover ref"}
+    {"step": "Concrete document, numeric threshold, or action step", "citation": "Exact clause / section / senior handover ref"}
   ],
   "official_portal_label": "Short label for next-step portal button (e.g. Open Exam Cell Portal)"
 }"""
@@ -68,11 +71,13 @@ class SarvamLLMService:
                 {"role": "system", "content": KG_EXTRACTION_SYSTEM_PROMPT},
                 {
                     "role": "user",
-                    "content": f"Document Title: {doc_title}\n\nSource Text:\n{text[:12000]}",
+                    "content": f"Document Title: {doc_title}\n\nSource Text:\n{text[:10000]}",
                 },
             ],
             temperature=0.1,
-            max_tokens=2048,
+            max_tokens=4096,
+            response_format={"type": "json_object"},
+            extra_body={"reasoning_effort": "none"},
         )
         content = completion.choices[0].message.content or "{}"
         return _extract_json_block(content)
@@ -98,7 +103,7 @@ class SarvamLLMService:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.2,
-            max_tokens=1200,
+            max_tokens=1500,
         )
         content = completion.choices[0].message.content or "{}"
         return _extract_json_block(content)

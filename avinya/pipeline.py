@@ -8,6 +8,7 @@ import uuid
 from typing import Any
 
 from avinya.config import SUPPORTED_LANGUAGES, settings
+from avinya.data.seed_club_regulators import ensure_club_regulators_seeded
 from avinya.data.seed_university_corpus import seed_university_graph
 from avinya.graph import ChecklistItem, InstitutionalKnowledgeGraph, SaathiAnswer, SourceDocument
 from avinya.sarvam import (
@@ -21,6 +22,15 @@ from avinya.sarvam import (
 )
 
 
+from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
+from avinya.scraper import PortalScraperService
+from avinya.workspaces import WorkspaceRegistry
+
+
+def _has_non_ascii(text: str) -> bool:
+    return any(ord(ch) > 127 for ch in text)
+
+
 class AvinyaPipeline:
     """Connects all 7 Sarvam products across the Admin Feeder and User Voice portals."""
 
@@ -32,11 +42,14 @@ class AvinyaPipeline:
         self.stt = SaarasSTTService()
         self.tts = BulbulTTSService()
         self.translator = SarvamTranslateService()
+        self.scraper = PortalScraperService()
 
+        self.workspaces = WorkspaceRegistry(settings.storage_dir / "workspaces.json")
         graph_file = settings.storage_dir / "knowledge_graph.json"
         self.kg = InstitutionalKnowledgeGraph(graph_file, embeddings=self.embeddings)
         if not self.kg.load():
             seed_university_graph(self.kg)
+        ensure_club_regulators_seeded(self.kg)
 
     # -------------------------------------------------------------------------
     # PART 1: AVINYA FEEDER (ADMIN STUDIO)
@@ -48,6 +61,7 @@ class AvinyaPipeline:
         filename: str,
         title: str,
         category: str = "CIRCULAR",
+        institution: str = "SSGMCE_SGBAU",
         language: str = "en-IN",
         content_type: str = "application/pdf",
     ) -> dict[str, Any]:
@@ -62,9 +76,14 @@ class AvinyaPipeline:
             title=title or filename,
             content=parsed.markdown,
             category=category,
+            institution=institution,
             language=parsed.language,
             ingested_via="document_ai_ocr" if parsed.used_live_ocr else "markdown_upload",
-            extra={"ocr_job_id": parsed.job_id, "used_live_ocr": parsed.used_live_ocr},
+            extra={
+                "ocr_job_id": parsed.job_id,
+                "used_live_ocr": parsed.used_live_ocr,
+                "from_cache": parsed.from_cache,
+            },
         )
 
     def admin_ingest_text(
@@ -72,6 +91,7 @@ class AvinyaPipeline:
         title: str,
         content: str,
         category: str = "CIRCULAR",
+        institution: str = "SSGMCE_SGBAU",
         language: str = "en-IN",
         ingested_via: str = "admin_text_feed",
     ) -> dict[str, Any]:
@@ -80,6 +100,7 @@ class AvinyaPipeline:
             title=title,
             content=content,
             category=category,
+            institution=institution,
             language=language,
             ingested_via=ingested_via,
         )
@@ -89,6 +110,7 @@ class AvinyaPipeline:
         audio_bytes: bytes,
         filename: str,
         title: str,
+        institution: str = "SSGMCE_SGBAU",
         language_code: str = "hi-IN",
     ) -> dict[str, Any]:
         """Transcribe a graduating senior's voice note via Saaras v4 and merge into the graph."""
@@ -102,6 +124,7 @@ class AvinyaPipeline:
             title=title or "Graduating Senior Voice Handover",
             content=transcript_res.transcript,
             category="VOICE_HANDOVER",
+            institution=institution,
             language=transcript_res.language_code,
             ingested_via="saaras_v4_stt",
             extra={"transcript": transcript_res.transcript, "detected_language": transcript_res.language_code},
@@ -112,6 +135,7 @@ class AvinyaPipeline:
         title: str,
         content: str,
         category: str,
+        institution: str,
         language: str,
         ingested_via: str,
         extra: dict[str, Any] | None = None,
@@ -120,6 +144,7 @@ class AvinyaPipeline:
             id=f"doc_{uuid.uuid4().hex[:8]}",
             title=title,
             category=category.upper(),
+            institution=institution.upper(),
             language=language,
             content=content.strip(),
             ingested_via=ingested_via,
@@ -144,6 +169,38 @@ class AvinyaPipeline:
             result.update(extra)
         return result
 
+    def admin_scrape_url(
+        self,
+        url: str,
+        title: str | None = None,
+        category: str = "ORDINANCE",
+        institution: str = "SSGMCE_SGBAU",
+    ) -> dict[str, Any]:
+        """Ethically scrape a public university URL (respecting robots.txt & anti-bot gates) into the KG."""
+        page = self.scraper.scrape_url(url.strip())
+        if page.blocked_reason:
+            return {
+                "blocked": True,
+                "url": page.url,
+                "reason": page.blocked_reason,
+                "discovered_pdfs": page.discovered_pdfs,
+            }
+        result = self._index_text_into_graph(
+            title=title or page.title or page.url,
+            content=f"Source URL: {page.url}\n\n{page.text[:10000]}",
+            category=category,
+            institution=institution,
+            language="en-IN",
+            ingested_via="portal_web_scraper",
+            extra={
+                "blocked": False,
+                "url": page.url,
+                "extracted_chars": len(page.text),
+                "discovered_pdfs": page.discovered_pdfs[:10],
+            },
+        )
+        return result
+
     def admin_publish(self) -> dict[str, Any]:
         """Mark the current Knowledge Graph snapshot as verified & live for the User Portal."""
         self.kg.published = True
@@ -164,41 +221,50 @@ class AvinyaPipeline:
         self,
         question: str,
         language_code: str = "en-IN",
+        workspace_id: str = "ssgmce_shegaon",
+        institution: str | None = None,
         include_audio: bool = True,
         expressive_tts: bool = True,
     ) -> SaathiAnswer:
-        """Full Voice-First Grounded QA Pipeline:
-        Translate (if Indic) -> GraphRAG Multi-Hop (EmbeddingGemma-2 + NetworkX) ->
-        Sarvam 105B Synthesis -> Sarvam Prism Calibrated Verdict & Grounding Gate ->
-        Mayura Translate (10 Indian languages) -> Bulbul / Expressive TTS Audio.
-        """
+        """Full Voice-First Grounded QA Pipeline strictly isolated to one Workspace + its linked parents."""
         started = time.monotonic()
         lang_spec = SUPPORTED_LANGUAGES.get(language_code, SUPPORTED_LANGUAGES["en-IN"])
         products_used: list[str] = ["Token Factory (EmbeddingGemma 2)"]
 
-        # Step 1: Normalize non-English question to English for cross-lingual Knowledge Graph lookup
+        # Resolve strictly-isolated allowed namespaces (own institute/club + its linked regulatory bodies)
+        if institution and institution.upper() != "ALL":
+            allowed_ns = {institution.upper()}
+            active_scope = institution.upper()
+        else:
+            ws = self.workspaces.get_workspace(workspace_id)
+            allowed_ns = ws.allowed_namespaces
+            active_scope = ws.name
+
+        # Step 1: Normalize non-English Indic script questions to English for cross-lingual lookup
         search_query = question
-        if lang_spec.code != "en-IN" and settings.is_live:
+        if lang_spec.code != "en-IN" and settings.is_live and _has_non_ascii(question):
             search_query = self.translator.translate(
                 question, target_language_code="en-IN", source_language_code=lang_spec.code
             )
             products_used.append("Mayura / Sarvam Translate")
 
-        # Step 2: Amendment-aware Multi-Hop Knowledge Graph retrieval
-        retrieved = self.kg.graph_retrieve(search_query)
+        # Step 2: Strictly isolated Multi-Hop Knowledge Graph + Full OCR Hybrid retrieval
+        retrieved = self.kg.graph_retrieve(search_query, allowed_namespaces=allowed_ns)
         context_text = retrieved["context_text"]
 
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
         if settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
-                question=question,
+                question=f"[Workspace: {active_scope}] {question}",
                 graph_context=context_text,
                 target_language_name=lang_spec.name,
             )
             products_used.append("Sarvam 105B")
-            spoken_answer = str(llm_out.get("spoken_answer") or "")
-            expressive_script = str(llm_out.get("expressive_script") or spoken_answer)
-            summary = str(llm_out.get("summary") or spoken_answer)
+            spoken_answer = strip_performance_tags(str(llm_out.get("spoken_answer") or ""))
+            expressive_script = sanitize_expressive_script(
+                str(llm_out.get("expressive_script") or spoken_answer)
+            )
+            summary = strip_performance_tags(str(llm_out.get("summary") or spoken_answer))
             checklist = [
                 ChecklistItem(
                     step=str(item.get("step", "")),
@@ -211,9 +277,9 @@ class AvinyaPipeline:
             portal_label = str(llm_out.get("official_portal_label") or "Open University Academic Portal")
         else:
             fallback = self._grounded_offline_answer(search_query, retrieved)
-            spoken_answer = fallback["spoken_answer"]
-            expressive_script = fallback["expressive_script"]
-            summary = fallback["summary"]
+            spoken_answer = strip_performance_tags(fallback["spoken_answer"])
+            expressive_script = sanitize_expressive_script(fallback["expressive_script"])
+            summary = strip_performance_tags(fallback["summary"])
             checklist = fallback["checklist"]
             portal_label = fallback["portal_label"]
 
@@ -233,10 +299,11 @@ class AvinyaPipeline:
                 "I found related university rules, but I cannot verify every detail with certainty. "
                 "Please confirm directly with your HOD or Exam Cell."
             )
+            expressive_script = f"<confused>{spoken_answer}"
             summary = spoken_answer
 
-        # Step 5: Translate UI summary & checklist into user's chosen Indian language (Mayura v1)
-        if lang_spec.code != "en-IN" and settings.is_live:
+        # Step 5: Translate UI summary into target Indian language ONLY if not already in native script
+        if lang_spec.code != "en-IN" and settings.is_live and not _has_non_ascii(summary):
             summary = self.translator.translate(summary, target_language_code=lang_spec.code)
             if "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
@@ -282,9 +349,11 @@ class AvinyaPipeline:
         audio_bytes: bytes,
         filename: str = "query.webm",
         language_code: str = "hi-IN",
+        workspace_id: str = "ssgmce_shegaon",
+        institution: str | None = None,
         expressive_tts: bool = True,
     ) -> SaathiAnswer:
-        """End-to-end Talk-First Loop: Saaras v4 STT -> Knowledge Graph -> Prism -> TTS."""
+        """End-to-end Talk-First Loop: Saaras v4 STT -> Isolated Workspace Graph -> Prism -> TTS."""
         stt_res = self.stt.transcribe(
             audio_bytes=audio_bytes,
             filename=filename,
@@ -295,6 +364,8 @@ class AvinyaPipeline:
         answer = self.ask_question(
             question=stt_res.transcript,
             language_code=chosen_lang,
+            workspace_id=workspace_id,
+            institution=institution,
             include_audio=True,
             expressive_tts=expressive_tts,
         )

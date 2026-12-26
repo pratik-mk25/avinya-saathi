@@ -113,6 +113,18 @@ class CreateWorkspaceRequest(BaseModel):
     portal_urls: list[str] = []
 
 
+class DocumentStatusRequest(BaseModel):
+    status: str  # ACTIVE | SUPERSEDED | ARCHIVED
+    superseded_by: Optional[str] = None
+
+
+class SpawnBlueprintRequest(BaseModel):
+    blueprint_id: str = "tech_club"
+    name: str
+    tagline: str = ""
+    extra_parents: list[str] = []
+
+
 # -----------------------------------------------------------------------------
 # HTML Portals (Part 2: Common User Portal at /, Part 1: Admin Feeder at /admin)
 # -----------------------------------------------------------------------------
@@ -234,6 +246,26 @@ async def list_languages():
 @app.get("/api/workspaces")
 async def list_workspaces():
     return pipeline.workspaces.to_dict()
+
+
+@app.get("/api/blueprints")
+async def get_blueprints():
+    from avinya.blueprints import list_blueprints
+
+    return {"blueprints": list_blueprints()}
+
+
+@app.post("/api/admin/blueprints/spawn")
+async def spawn_from_blueprint(payload: SpawnBlueprintRequest):
+    if not payload.name.strip():
+        raise HTTPException(status_code=400, detail="Organization or product name is required.")
+    ws = pipeline.workspaces.spawn_from_blueprint(
+        blueprint_id=payload.blueprint_id,
+        name=payload.name,
+        tagline=payload.tagline,
+        extra_parents=payload.extra_parents,
+    )
+    return ws.model_dump()
 
 
 @app.post("/api/admin/workspaces")
@@ -437,6 +469,20 @@ async def admin_rsi_status():
         "open_knowledge_gaps": sum(1 for g in pipeline.gap_tracker.gaps if g.get("status") == "OPEN"),
         "self_healed_gaps": sum(1 for g in pipeline.gap_tracker.gaps if g.get("status") == "SELF_HEALED"),
     }
+
+
+@app.post("/api/admin/documents/{doc_id}/status")
+async def admin_update_document_status(doc_id: str, payload: DocumentStatusRequest):
+    try:
+        return pipeline.kg.set_document_status(
+            doc_id=doc_id,
+            status=payload.status,
+            superseded_by=payload.superseded_by,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/admin/publish")

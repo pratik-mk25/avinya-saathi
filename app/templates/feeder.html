@@ -51,6 +51,24 @@
         <span class="chip mono">DOCUMENT AI + SAARAS</span>
       </div>
 
+      <!-- 1-Click Spawn From Reusable Domain Blueprint (10x Horizontal Growth!) -->
+      <form class="card" onsubmit="spawnBlueprint(event)" style="display:flex; flex-direction:column; gap:9px; background:var(--amber-soft); border-color:var(--saffron);">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo-deep);">
+          ⚡ 1-CLICK VERTICAL FACTORY · SPAWN FROM DOMAIN BLUEPRINT
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 1.3fr; gap:8px;">
+          <select id="bpSelect" class="select-input">
+            <option value="tech_club">Blueprint: Tech / Drone Club (+DGCA)</option>
+            <option value="indian_university">Blueprint: Indian University (+UGC)</option>
+            <option value="law_chambers">Blueprint: Law Chambers (+BNS/BNSS/CPC)</option>
+            <option value="healthcare_clinic">Blueprint: Hospital / OPD Clinic</option>
+            <option value="startup_hr_compliance">Blueprint: Startup HR &amp; Compliance</option>
+          </select>
+          <input id="bpOrgName" class="text-input" type="text" placeholder="e.g. AIIMS OPD or Deshmukh Law" required />
+        </div>
+        <button type="submit" class="btn btn-primary mono">SPAWN ISOLATED PRODUCT FROM BLUEPRINT →</button>
+      </form>
+
       <!-- Create New Independent Institute / Club Workspace -->
       <form class="card" onsubmit="createNewWorkspace(event)" style="display:flex; flex-direction:column; gap:9px; background:var(--soft);">
         <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo-deep);">
@@ -75,17 +93,17 @@
         <button type="submit" class="btn btn-indigo mono">CREATE ISOLATED WORKSPACE →</button>
       </form>
 
-      <!-- Document Upload Form -->
+      <!-- Bulk Multi-PDF Upload Form (Real User Self-Service + Auto Large-PDF Splitting) -->
       <form class="card" onsubmit="uploadDocument(event)" style="display:flex; flex-direction:column; gap:10px;">
         <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo);">
-          UPLOAD PDF / SCANNED CIRCULAR / MARKDOWN (DOCUMENT AI OCR)
+          BULK UPLOAD PDFs / SCANS / MARKDOWN (AUTO-SPLIT LARGE PDFs + DOCUMENT AI OCR)
         </div>
-        <input id="docTitle" class="text-input" type="text" placeholder="Title (e.g. Exam Circular #24 — 2026 Grading Amendment)" required />
+        <input id="docTitle" class="text-input" type="text" placeholder="Optional Title Prefix (leave blank to use each PDF's filename)" />
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <select id="docCategory" class="select-input">
             <option value="CIRCULAR">Amendment Circular</option>
-            <option value="ORDINANCE">Academic Ordinance</option>
-            <option value="LAB_SOP">Club / Lab SOP</option>
+            <option value="ORDINANCE">Academic Ordinance / Policy</option>
+            <option value="LAB_SOP">Club / Lab SOP / Report</option>
           </select>
           <select id="docLanguage" class="select-input">
             {% for lang in languages %}
@@ -93,8 +111,8 @@
             {% endfor %}
           </select>
         </div>
-        <input id="docFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" required />
-        <button type="submit" class="btn btn-indigo mono">RUN DOCUMENT AI OCR &amp; INDEX →</button>
+        <input id="docFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.md,.txt" multiple required />
+        <button type="submit" class="btn btn-indigo mono">RUN DOCUMENT AI OCR &amp; INDEX ALL FILES →</button>
       </form>
 
       <!-- Auto-Scrape University Portal URL -->
@@ -217,6 +235,30 @@
       return opt ? opt.getAttribute("data-ns") : "SSGMCE_SGBAU";
     }
 
+    async function spawnBlueprint(e) {
+      e.preventDefault();
+      const blueprint_id = document.getElementById("bpSelect").value;
+      const name = document.getElementById("bpOrgName").value.trim();
+      const res = await fetch("/api/admin/blueprints/spawn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blueprint_id, name }),
+      });
+      const ws = await res.json();
+      if (res.ok) {
+        const sel = document.getElementById("adminWsSelect");
+        const opt = document.createElement("option");
+        opt.value = ws.id;
+        opt.setAttribute("data-ns", ws.own_namespace);
+        opt.textContent = `[${ws.kind}] ${ws.name}`;
+        sel.appendChild(opt);
+        sel.value = ws.id;
+        document.getElementById("bpOrgName").value = "";
+        showFeedback(`Spawned "${ws.name}" from blueprint "${blueprint_id}" -> live at /?workspace=${ws.id}!`);
+        await refreshGraph();
+      }
+    }
+
     async function createNewWorkspace(e) {
       e.preventDefault();
       const name = document.getElementById("newWsName").value.trim();
@@ -254,12 +296,28 @@
       const docList = document.getElementById("docList");
       docList.innerHTML = "";
       (data.documents || []).slice(0, 30).forEach(doc => {
+        const st = (doc.status || "ACTIVE").toUpperCase();
+        const nextSt = st === "ACTIVE" ? "ARCHIVED" : "ACTIVE";
+        const btnLabel = st === "ACTIVE" ? "Mark Outdated" : "Restore";
         const div = document.createElement("div");
         div.className = "doc-row";
-        div.innerHTML = `<span>${doc.title}</span><span class="cite-tag mono">${doc.institution}</span>`;
+        div.innerHTML = `<span>${doc.title} <em class="mono" style="font-size:0.68rem; color:${st === "ACTIVE" ? "var(--green)" : "var(--saffron)"};">[${st}]</em></span><span style="display:flex; gap:6px; align-items:center;"><span class="cite-tag mono">${doc.institution}</span><button type="button" class="cite-tag mono" style="cursor:pointer;" onclick="toggleDocStatus('${doc.id}', '${nextSt}')">${btnLabel}</button></span>`;
         docList.appendChild(div);
       });
       await refreshGaps(wsId);
+    }
+
+    async function toggleDocStatus(docId, status) {
+      const res = await fetch(`/api/admin/documents/${encodeURIComponent(docId)}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        showFeedback(`Tagged "${docId}" as ${d.status} (${d.affected_nodes} linked graph nodes updated).`);
+        await refreshGraph();
+      }
     }
 
     async function refreshGaps(wsId) {
@@ -330,16 +388,33 @@
 
     async function uploadDocument(e) {
       e.preventDefault();
-      showFeedback("Running Sarvam Document AI OCR & extracting Knowledge Graph...");
-      const fd = new FormData();
-      fd.append("file", document.getElementById("docFile").files[0]);
-      fd.append("title", document.getElementById("docTitle").value);
-      fd.append("institution", getSelectedWorkspaceNs());
-      fd.append("category", document.getElementById("docCategory").value);
-      fd.append("language", document.getElementById("docLanguage").value);
-      const res = await fetch("/api/admin/ingest/document", { method: "POST", body: fd });
-      const data = await res.json();
-      showFeedback(res.ok ? `Indexed ${data.document.title} into ${getSelectedWorkspaceNs()} (+${data.merge_stats.nodes_added} nodes)` : (data.error || "Upload failed"));
+      const files = Array.from(document.getElementById("docFile").files || []);
+      if (!files.length) return;
+      const prefix = document.getElementById("docTitle").value.trim();
+      const ns = getSelectedWorkspaceNs();
+      let totalNodes = 0;
+      let okCount = 0;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const title = prefix ? (files.length > 1 ? `${prefix} — ${file.name}` : prefix) : file.name.replace(/\.[^.]+$/, "");
+        showFeedback(`[${i + 1}/${files.length}] Running Sarvam Document AI OCR on "${file.name}" into ${ns}...`);
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("title", title);
+        fd.append("institution", ns);
+        fd.append("category", document.getElementById("docCategory").value);
+        fd.append("language", document.getElementById("docLanguage").value);
+        const res = await fetch("/api/admin/ingest/document", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok) {
+          okCount += 1;
+          totalNodes += (data.merge_stats?.nodes_added || 0);
+        } else {
+          showFeedback(`[${i + 1}/${files.length}] Failed "${file.name}": ${data.error || "Upload error"}`);
+        }
+      }
+      showFeedback(`Bulk ingestion complete: ${okCount}/${files.length} files indexed into ${ns} (+${totalNodes} graph nodes)!`);
+      document.getElementById("docFile").value = "";
       await refreshGraph();
     }
 

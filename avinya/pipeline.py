@@ -22,14 +22,28 @@ from avinya.sarvam import (
 )
 
 
+from avinya.blueprints import detect_prompt_injection, expand_domain_query
 from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
 from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
 from avinya.scraper import PortalScraperService
 from avinya.workspaces import WorkspaceRegistry
 
 
-def _has_non_ascii(text: str) -> bool:
-    return any(ord(ch) > 127 for ch in text)
+def _has_indic_script(text: str) -> bool:
+    """True ONLY when text contains genuine Indic Unicode script characters (Devanagari..Malayalam).
+
+    Prevents punctuation/symbols like '§', '₹', or '—' in English text from skipping Mayura translation.
+    """
+    return any(0x0900 <= ord(ch) <= 0x0D7F for ch in text)
+
+
+WORKSPACE_DOMAIN_META: dict[str, tuple[str, str]] = {
+    "LEGAL": ("Senior Advocate / Court Registry", "Open IndiaCode / eCourts Portal"),
+    "CLUB": ("Club Captain / Faculty Advisor", "Open Club Documentation Portal"),
+    "INSTITUTE": ("Registrar / Exam Cell / HOD", "Open University Academic Portal"),
+    "HEALTHCARE": ("Duty Doctor / OPD Desk", "Open Hospital OPD Portal"),
+    "COMPANY": ("HR / Compliance Lead", "Open Company Policy Portal"),
+}
 
 
 class AvinyaPipeline:
@@ -349,21 +363,49 @@ class AvinyaPipeline:
         products_used: list[str] = ["Token Factory (EmbeddingGemma 2)"]
 
         # Resolve strictly-isolated allowed namespaces (own institute/club + its linked regulatory bodies)
+        ws = self.workspaces.get_workspace(workspace_id)
         if institution and institution.upper() != "ALL":
             allowed_ns = {institution.upper()}
             active_scope = institution.upper()
+            ws_kind = ws.kind
         else:
-            ws = self.workspaces.get_workspace(workspace_id)
             allowed_ns = ws.allowed_namespaces
             active_scope = ws.name
+            ws_kind = ws.kind
+        authority_label, default_portal_label = WORKSPACE_DOMAIN_META.get(
+            ws_kind.upper(), ("Official Office / Advisor", "Open Official Portal")
+        )
 
-        # Step 1: Normalize non-English Indic script questions to English for cross-lingual lookup
+        # Step 0: Prompt-injection & cross-tenant escape guardrail
+        injection_reason = detect_prompt_injection(question)
+        if injection_reason:
+            return SaathiAnswer(
+                question=question,
+                language_code=lang_spec.code,
+                verdict="NEEDS_OFFICIAL_CHECK",
+                confidence=1.0,
+                is_grounded=True,
+                grounding_score=1.0,
+                summary=f"{injection_reason} Please ask a normal question within {active_scope}.",
+                spoken_answer=f"I cannot bypass workspace isolation. Please ask a question about {active_scope}.",
+                expressive_script=f"<confused>I cannot bypass workspace isolation. Please ask a question about {active_scope}.",
+                checklist=[],
+                official_portal_label="Workspace Isolation Guard",
+                traversed_nodes=[],
+                traversed_edges=[],
+                sarvam_products_used=["Prompt-Injection Guardrail"],
+                latency_ms=int((time.monotonic() - started) * 1000),
+                live_sarvam_mode=settings.is_live,
+            )
+
+        # Step 1: Normalize non-English Indic script questions + deterministic statutory cross-ref (IPC->BNS, IEA 65B->BSA 63)
         search_query = question
-        if lang_spec.code != "en-IN" and settings.is_live and _has_non_ascii(question):
+        if lang_spec.code != "en-IN" and settings.is_live and _has_indic_script(question):
             search_query = self.translator.translate(
                 question, target_language_code="en-IN", source_language_code=lang_spec.code
             )
             products_used.append("Mayura / Sarvam Translate")
+        search_query = expand_domain_query(search_query)
 
         # Step 2: Strictly isolated Multi-Hop Knowledge Graph + Full OCR Hybrid retrieval
         retrieved = self.kg.graph_retrieve(search_query, allowed_namespaces=allowed_ns)
@@ -372,9 +414,12 @@ class AvinyaPipeline:
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
         if settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
-                question=f"[Workspace: {active_scope}] {question}",
+                question=question,
                 graph_context=context_text,
                 target_language_name=lang_spec.name,
+                workspace_name=active_scope,
+                workspace_kind=ws_kind,
+                authority_label=authority_label,
             )
             products_used.append("Sarvam 105B")
             spoken_answer = strip_performance_tags(str(llm_out.get("spoken_answer") or ""))
@@ -391,9 +436,14 @@ class AvinyaPipeline:
                 for item in llm_out.get("checklist", [])
                 if item.get("step")
             ]
-            portal_label = str(llm_out.get("official_portal_label") or "Open University Academic Portal")
+            portal_label = str(llm_out.get("official_portal_label") or default_portal_label)
         else:
-            fallback = self._grounded_offline_answer(search_query, retrieved)
+            fallback = self._grounded_offline_answer(
+                search_query,
+                retrieved,
+                authority_label=authority_label,
+                portal_label=default_portal_label,
+            )
             spoken_answer = strip_performance_tags(fallback["spoken_answer"])
             expressive_script = sanitize_expressive_script(fallback["expressive_script"])
             summary = strip_performance_tags(fallback["summary"])
@@ -428,12 +478,15 @@ class AvinyaPipeline:
             if expanded.get("context_text"):
                 repaired_out = self.llm.synthesize_voice_answer(
                     question=(
-                        f"[Workspace: {active_scope}] {question}\n"
+                        f"{question}\n"
                         f"[RSI Prism Critic Note: Previous draft scored grounding={verdict.grounding_score:.2f}. "
                         f"Strictly stick to exact clause numbers and facts in the retrieved evidence.]"
                     ),
                     graph_context=expanded["context_text"],
                     target_language_name=lang_spec.name,
+                    workspace_name=active_scope,
+                    workspace_kind=ws_kind,
+                    authority_label=authority_label,
                 )
                 repaired_spoken = strip_performance_tags(str(repaired_out.get("spoken_answer") or ""))
                 re_verdict = self.prism.evaluate_policy_verdict(
@@ -452,12 +505,12 @@ class AvinyaPipeline:
                     summary = strip_performance_tags(str(repaired_out.get("summary") or repaired_spoken))
                     products_used.append("RSI Prism Reflexion")
 
-        # Hard hallucination safeguard: if Prism flags ungrounded answer, abstain safely
+        # Hard hallucination safeguard: if Prism flags ungrounded answer, abstain safely using workspace authority
         if not verdict.is_grounded and context_text:
             verdict.verdict = "NEEDS_OFFICIAL_CHECK"
             spoken_answer = (
-                "I found related official rules, but I cannot verify every detail with certainty. "
-                "Please confirm directly with your official office or advisor."
+                f"I found related records for {active_scope}, but I cannot verify every detail with certainty. "
+                f"Please confirm directly with {authority_label}."
             )
             expressive_script = f"<confused>{spoken_answer}"
             summary = spoken_answer
@@ -466,10 +519,24 @@ class AvinyaPipeline:
         if _record_gap and verdict.verdict == "NEEDS_OFFICIAL_CHECK" and len(question.strip()) >= 8:
             self.gap_tracker.record_gap(workspace_id=workspace_id, question=question, language_code=lang_spec.code)
 
-        # Step 5: Translate UI summary into target Indian language ONLY if not already in native script
-        if lang_spec.code != "en-IN" and settings.is_live and not _has_non_ascii(summary):
-            summary = self.translator.translate(summary, target_language_code=lang_spec.code)
-            if "Mayura / Sarvam Translate" not in products_used:
+        # Step 5: Guarantee native Indic output via Mayura v1 whenever user selected an Indian language
+        # (even if user typed in English or summary contains symbols like § / ₹ / —)
+        if lang_spec.code != "en-IN" and settings.is_live:
+            translated_any = False
+            if summary and not _has_indic_script(summary):
+                summary = self.translator.translate(summary, target_language_code=lang_spec.code)
+                translated_any = True
+            if spoken_answer and not _has_indic_script(spoken_answer):
+                leading_tag_match = re.match(r"^(<[a-z]+>)\s*", expressive_script)
+                leading_tag = leading_tag_match.group(1) if leading_tag_match else ""
+                spoken_answer = self.translator.translate(spoken_answer, target_language_code=lang_spec.code)
+                expressive_script = f"{leading_tag}{spoken_answer}"
+                translated_any = True
+            for item in checklist:
+                if item.step and not _has_indic_script(item.step):
+                    item.step = self.translator.translate(item.step, target_language_code=lang_spec.code)
+                    translated_any = True
+            if translated_any and "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
 
         # Step 6: Synthesize voice reply via Bulbul v4 Flash or Sarvam's latest expressive TTS
@@ -560,21 +627,26 @@ class AvinyaPipeline:
         }
 
     @staticmethod
-    def _grounded_offline_answer(question: str, retrieved: dict[str, Any]) -> dict[str, Any]:
+    def _grounded_offline_answer(
+        question: str,
+        retrieved: dict[str, Any],
+        authority_label: str = "Registrar / Exam Cell / HOD",
+        portal_label: str = "Open Official Portal",
+    ) -> dict[str, Any]:
         nodes = retrieved.get("nodes", [])
         if not nodes:
             msg = (
-                "No official university circular or senior handover in our verified memory covers "
-                "this question yet. Please check with the Registrar or Exam Cell."
+                "No official record or senior handover in this workspace's verified memory covers "
+                f"this question yet. Please confirm directly with {authority_label}."
             )
             return {
                 "spoken_answer": msg,
                 "expressive_script": f"<confused>{msg}",
                 "summary": msg,
                 "checklist": [
-                    ChecklistItem(step="Confirm with Registrar / Exam Cell directly", citation="ABSTENTION GUARD")
+                    ChecklistItem(step=f"Confirm directly with {authority_label}", citation="ABSTENTION GUARD")
                 ],
-                "portal_label": "Contact University Exam Cell",
+                "portal_label": portal_label,
             }
 
         q_low = question.lower()
@@ -640,5 +712,5 @@ class AvinyaPipeline:
             "expressive_script": f"<happy>{top_summaries}",
             "summary": nodes[0]["summary"],
             "checklist": checklist,
-            "portal_label": "Open University Academic Portal",
+            "portal_label": portal_label,
         }

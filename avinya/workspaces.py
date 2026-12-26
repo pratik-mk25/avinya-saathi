@@ -344,6 +344,34 @@ class WorkspaceRegistry:
         self.save()
         return ws
 
+    def spawn_from_blueprint(
+        self,
+        blueprint_id: str,
+        name: str,
+        tagline: str = "",
+        extra_parents: list[str] | None = None,
+    ) -> WorkspaceProfile:
+        """Spawn a complete domain-ready isolated workspace from a reusable DomainBlueprint."""
+        from avinya.blueprints import DOMAIN_BLUEPRINTS
+
+        bp = DOMAIN_BLUEPRINTS.get(blueprint_id) or DOMAIN_BLUEPRINTS["tech_club"]
+        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")[:36] or f"{bp.id}_org"
+        namespace = slug.upper()
+        parents = list(dict.fromkeys([*bp.default_shared_parents, *(extra_parents or [])]))
+        ws = WorkspaceProfile(
+            id=slug,
+            name=name.strip(),
+            kind=bp.kind,
+            tagline=tagline.strip() or f"{bp.name} · Spawned from Avinya Blueprint ({bp.id})",
+            own_namespace=namespace,
+            shared_parents=[p.upper() for p in parents],
+            portal_urls=[],
+            sample_questions=list(bp.starter_questions),
+        )
+        self.workspaces[ws.id] = ws
+        self.save()
+        return ws
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "workspaces": [w.model_dump() for w in self.workspaces.values()],

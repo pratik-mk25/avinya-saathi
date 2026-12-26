@@ -18,6 +18,7 @@ build/
 # Runtime artifacts & uploaded files
 storage/uploads/
 storage/raw_pdfs/
+vihang docs/
 storage/audio_cache/
 storage/ocr_cache/
 storage/web_scrape_cache/

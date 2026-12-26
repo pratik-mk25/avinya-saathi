@@ -36,9 +36,46 @@ class InstitutionalKnowledgeGraph:
         self._doc_ids: list[str] = []
         self._doc_matrix: np.ndarray | None = None
 
+    @staticmethod
+    def _infer_year(text: str) -> int | None:
+        years = [int(y) for y in re.findall(r"\b(20[12]\d)\b", text or "")]
+        return max(years) if years else None
+
     def add_document(self, doc: SourceDocument) -> None:
+        if doc.effective_year is None:
+            doc.effective_year = self._infer_year(doc.title)
         self.documents[doc.id] = doc
         self._doc_matrix = None
+
+    def set_document_status(
+        self,
+        doc_id: str,
+        status: str,
+        superseded_by: str | None = None,
+    ) -> dict[str, Any]:
+        """Graphiti-inspired bi-temporal invalidation: tag a doc & its linked nodes ACTIVE/SUPERSEDED/ARCHIVED."""
+        norm_status = status.upper()
+        if norm_status not in {"ACTIVE", "SUPERSEDED", "ARCHIVED"}:
+            raise ValueError(f"Invalid status '{status}'. Must be ACTIVE, SUPERSEDED, or ARCHIVED.")
+        if doc_id not in self.documents:
+            raise KeyError(f"Document '{doc_id}' not found.")
+        doc = self.documents[doc_id]
+        doc.status = norm_status
+        doc.superseded_by = superseded_by
+        affected_nodes = 0
+        for nid in self.graph.nodes:
+            if self.graph.nodes[nid].get("source_doc_id") == doc_id:
+                self.graph.nodes[nid]["status"] = norm_status
+                self.graph.nodes[nid]["superseded_by"] = superseded_by
+                affected_nodes += 1
+        self.version += 1
+        self.save()
+        return {
+            "doc_id": doc_id,
+            "status": norm_status,
+            "superseded_by": superseded_by,
+            "affected_nodes": affected_nodes,
+        }
 
     def upsert_node(self, node: GraphNode) -> None:
         self.graph.add_node(node.id, **node.model_dump())
@@ -151,8 +188,16 @@ class InstitutionalKnowledgeGraph:
         max_hops: int = 2,
         institution: str = "ALL",
         allowed_namespaces: set[str] | None = None,
+        top_k: int | None = None,
+        hops: int | None = None,
+        doc_top_k: int = 3,
     ) -> dict[str, Any]:
-        """Dual-level LightRAG-style retrieval strictly scoped to allowed_namespaces."""
+        """HippoRAG + LightRAG inspired retrieval (RRF + Personalized PageRank) strictly scoped to allowed_namespaces."""
+        if top_k is not None:
+            top_k_seeds = top_k
+        if hops is not None:
+            max_hops = hops
+
         self._ensure_node_index()
         if not self._node_ids:
             return {"nodes": [], "edges": [], "context_text": "", "source_docs": [], "top_score": 0.0}
@@ -166,21 +211,49 @@ class InstitutionalKnowledgeGraph:
         elif institution and institution.upper() != "ALL":
             allowed = {institution.upper()}
 
-        scored: list[tuple[float, float, str]] = []
+        # Filter candidates strictly inside allowed_namespaces + apply Graphiti bi-temporal status & recency
+        raw_candidates: list[tuple[str, float, float, float]] = []
         for idx, nid in enumerate(self._node_ids):
             data = self.graph.nodes[nid]
             node_inst = str(data.get("institution", "SSGMCE_SGBAU")).upper()
             if allowed is not None and node_inst not in allowed:
                 continue
+            node_status = str(data.get("status", "ACTIVE")).upper()
+            if node_status == "ARCHIVED":
+                continue
             blob = f"{node_inst} {data.get('name', '')} {data.get('clause_ref', '')} {data.get('summary', '')}"
             lex = self._lexical_score(query, blob)
             sem = float(sem_scores[idx]) if idx < len(sem_scores) else 0.0
             combined = 0.60 * max(0.0, sem) + 0.40 * lex
-            scored.append((combined, lex, nid))
+            # Penalize SUPERSEDED rules so ACTIVE amendments always outrank stale rules
+            if node_status == "SUPERSEDED":
+                combined *= 0.55
+            else:
+                yr = data.get("effective_year") or self._infer_year(f"{data.get('name', '')} {data.get('clause_ref', '')}")
+                if yr and yr >= 2025:
+                    combined += 0.025
+                elif yr and yr == 2024:
+                    combined += 0.012
+            raw_candidates.append((nid, combined, sem, lex))
 
-        scored.sort(reverse=True)
-        top_score = scored[0][0] if scored else 0.0
-        top_lex = scored[0][1] if scored else 0.0
+        if not raw_candidates:
+            return {"nodes": [], "edges": [], "context_text": "", "source_docs": [], "top_score": 0.0}
+
+        # Reciprocal Rank Fusion (RRF, k=60) combining semantic & lexical rankings
+        sem_ranked = {nid: rank for rank, (nid, _, _, _) in enumerate(sorted(raw_candidates, key=lambda x: x[2], reverse=True), 1)}
+        lex_ranked = {nid: rank for rank, (nid, _, _, _) in enumerate(sorted(raw_candidates, key=lambda x: x[3], reverse=True), 1)}
+        rrf_scores = {
+            nid: (1.0 / (60 + sem_ranked[nid])) + (1.0 / (60 + lex_ranked[nid]))
+            for nid, _, _, _ in raw_candidates
+        }
+
+        scored = sorted(
+            [(combined, rrf_scores[nid], lex, nid) for nid, combined, _, lex in raw_candidates],
+            key=lambda x: (x[0] * 0.75 + x[1] * 12.0, x[0]),
+            reverse=True,
+        )
+        top_score = scored[0][0]
+        top_lex = scored[0][2]
 
         # Abstention guard: refuse weak/spurious matches (prevents hallucinations on out-of-scope queries)
         min_threshold = 0.16 if top_lex > 0 else 0.34
@@ -193,12 +266,28 @@ class InstitutionalKnowledgeGraph:
                 "top_score": round(top_score, 4),
             }
 
-        seed_ids = [nid for score, _, nid in scored[:top_k_seeds] if score >= max(0.16, top_score * 0.50)]
+        seed_ids = [nid for score, _, _, nid in scored[:top_k_seeds] if score >= max(0.16, top_score * 0.50)]
         ordered_visited: list[str] = list(seed_ids)
         visited = set(seed_ids)
-        frontier = list(seed_ids)
 
-        # Multi-hop expansion strictly within allowed_namespaces (NEVER leaks across institutes!)
+        # HippoRAG-inspired Personalized PageRank (PPR) on the isolated tenant subgraph
+        allowed_node_ids = [nid for nid, _, _, _ in raw_candidates]
+        tenant_sub = self.graph.subgraph(allowed_node_ids).to_undirected(as_view=True)
+        if tenant_sub.number_of_edges() > 0 and seed_ids:
+            try:
+                personalization = {nid: (1.0 if nid in visited else 0.0) for nid in tenant_sub.nodes}
+                ppr = nx.pagerank(tenant_sub, alpha=0.80, personalization=personalization, max_iter=50)
+                for nid, p_score in sorted(ppr.items(), key=lambda kv: kv[1], reverse=True):
+                    if nid not in visited and p_score >= 0.04:
+                        visited.add(nid)
+                        ordered_visited.append(nid)
+                    if len(ordered_visited) >= 6:
+                        break
+            except Exception:
+                pass
+
+        # Explicit multi-hop traversal over AMENDS / SUPERSEDES / WARNS / REQUIRES / GOVERNS edges
+        frontier = list(seed_ids)
         for _ in range(max_hops):
             next_frontier: list[str] = []
             for nid in frontier:
@@ -231,7 +320,7 @@ class InstitutionalKnowledgeGraph:
 
         # Collect linked source docs + hybrid full-text OCR section search strictly within allowed_namespaces
         doc_ids = {n.get("source_doc_id") for n in sub_nodes if n.get("source_doc_id") in self.documents}
-        top_ocr_docs = self._search_documents(query, allowed_namespaces=allowed, top_k=3)
+        top_ocr_docs = self._search_documents(query, allowed_namespaces=allowed, top_k=doc_top_k)
         ordered_docs: list[SourceDocument] = []
         seen_doc_ids: set[str] = set()
         for d in top_ocr_docs:
@@ -250,8 +339,13 @@ class InstitutionalKnowledgeGraph:
         lines = ["### Matched Institutional Entities & Rules"]
         for n in sub_nodes:
             flag = " [AMENDMENT/CIRCULAR]" if n.get("is_amendment") else ""
+            st_tag = str(n.get("status", "ACTIVE")).upper()
+            yr = n.get("effective_year")
+            temporal = f"[{st_tag}{' · ' + str(yr) if yr else ''}]"
+            if st_tag == "SUPERSEDED" and n.get("superseded_by"):
+                temporal = f"[SUPERSEDED by {n['superseded_by']}]"
             lines.append(
-                f"- [{n.get('institution', 'CAMPUS')} | {n.get('type')}]{flag} {n.get('name')} "
+                f"- [{n.get('institution', 'CAMPUS')} | {n.get('type')}] {temporal}{flag} {n.get('name')} "
                 f"({n.get('clause_ref')}): {n.get('summary')}"
             )
         if sub_edges:

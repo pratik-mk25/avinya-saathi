@@ -16,6 +16,9 @@ class GraphNode(BaseModel):
     clause_ref: str = ""
     source_doc_id: str = ""
     is_amendment: bool = False
+    status: str = "ACTIVE"  # ACTIVE | SUPERSEDED | ARCHIVED
+    effective_year: Optional[int] = None
+    superseded_by: Optional[str] = None
 
 
 class GraphEdge(BaseModel):
@@ -33,6 +36,9 @@ class SourceDocument(BaseModel):
     language: str = "en-IN"
     content: str
     ingested_via: str = "document_ai_ocr"
+    status: str = "ACTIVE"  # ACTIVE | SUPERSEDED | ARCHIVED
+    effective_year: Optional[int] = None
+    superseded_by: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 

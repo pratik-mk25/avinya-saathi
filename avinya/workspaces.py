@@ -70,6 +70,16 @@ DEFAULT_SHARED_REGULATORS: list[SharedRegulator] = [
         ],
     ),
     SharedRegulator(
+        id="BNS_BNSS_LAW",
+        name="Indian Criminal & Civil Codes (BNS / BNSS / BSA 2023 & CPC)",
+        category="LEGAL",
+        description="Bharatiya Nyaya Sanhita (BNS 2023 replacing IPC 1860), Bharatiya Nagarik Suraksha Sanhita (BNSS 2023 replacing CrPC 1973), Bharatiya Sakshya Adhiniyam (BSA 2023), CPC Order VII, and Limitation Act.",
+        portal_urls=[
+            "https://www.indiacode.nic.in/",
+            "https://ecourts.gov.in/",
+        ],
+    ),
+    SharedRegulator(
         id="SAE_MORTH",
         name="SAE India (BAJA / SUPRA) & MoRTH Road Ministry",
         category="MOTORSPORTS",
@@ -171,6 +181,36 @@ DEFAULT_WORKSPACES: list[WorkspaceProfile] = [
             {
                 "label": "Paperweight ESD & LiPo Safety Tip",
                 "question": "What hardware failure lessons (Paperweight STM32 ESD) and 4S LiPo smoke-stopper rules did Vihang Club seniors document?",
+            },
+        ],
+    ),
+    WorkspaceProfile(
+        id="legal_advocate",
+        name="Nyaya Saathi — Legal & Advocates Portal",
+        kind="LEGAL",
+        tagline="Chambers Precedents, Filing Checklists & Senior Advocate Notes + Shared BNS / BNSS / BSA 2023 & CPC",
+        own_namespace="LEGAL_CHAMBERS",
+        shared_parents=["BNS_BNSS_LAW"],
+        portal_urls=[
+            "https://www.indiacode.nic.in/",
+            "https://ecourts.gov.in/",
+        ],
+        sample_questions=[
+            {
+                "label": "BNS 2023 Replacing IPC 420 / 302",
+                "question": "Under BNS 2023, which new sections replace IPC Section 420 (cheating) and IPC Section 302 (murder), and what do senior advocates warn when drafting FIR quashing petitions?",
+            },
+            {
+                "label": "BNSS Zero FIR & 60/90-Day Bail",
+                "question": "Under BNSS 2023, what are the Zero FIR, e-FIR signature deadline, and statutory default bail rules under Section 187?",
+            },
+            {
+                "label": "CPC Order VII Rule 11 & Roman Clauses",
+                "question": "When can a civil plaint be rejected under CPC Order VII Rule 11, and what limitation & court-fee traps do chambers seniors warn about?",
+            },
+            {
+                "label": "BSA 2023 Electronic Evidence §63",
+                "question": "Under BSA 2023 Section 63 (replacing IEA Section 65B), what hash-value certificate is mandatory to admit WhatsApp or server logs in court?",
             },
         ],
     ),

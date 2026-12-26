@@ -1,9 +1,9 @@
 {
   "version": 50,
   "published": true,
-  "node_count": 354,
-  "edge_count": 210,
-  "document_count": 252,
+  "node_count": 358,
+  "edge_count": 213,
+  "document_count": 256,
   "nodes": [
     {
       "id": "ugc__ccfup_part1",
@@ -3544,6 +3544,46 @@
       "clause_ref": "Vihang Tesseract SOP & Senior Log",
       "source_doc_id": "doc_vihang_hardware_lipo_sop",
       "is_amendment": false
+    },
+    {
+      "id": "bns__2023_replaces_ipc",
+      "name": "BNS 2023 Superseding IPC 1860",
+      "type": "CIRCULAR",
+      "institution": "BNS_BNSS_LAW",
+      "summary": "Effective July 1, 2024: IPC 302 (Murder)->BNS §103, IPC 420 (Cheating)->BNS §318, IPC 406->BNS §316, IPC 499/500->BNS §356, Organized Crime->BNS §111. Pre-July 1, 2024 offences stay under IPC per BNS §358.",
+      "clause_ref": "BNS 2023 (§103, §318, §358)",
+      "source_doc_id": "doc_bns_2023_supersedes_ipc",
+      "is_amendment": true
+    },
+    {
+      "id": "bnss__zero_fir_default_bail",
+      "name": "BNSS §173 Zero/e-FIR & §187 Bail",
+      "type": "CIRCULAR",
+      "institution": "BNS_BNSS_LAW",
+      "summary": "BNSS §173 mandates Zero FIR & e-FIR (must be signed within 3 days); BNSS §187 grants default bail after 90 days (>=10 yr offences) or 60 days (others); §105 mandates audio-video recording of searches.",
+      "clause_ref": "BNSS 2023 (§105, §173, §187)",
+      "source_doc_id": "doc_bnss_2023_fir_bail",
+      "is_amendment": true
+    },
+    {
+      "id": "cpc__order_vii_bsa_63",
+      "name": "CPC Order VII Rule 11 & BSA §63",
+      "type": "ORDINANCE",
+      "institution": "BNS_BNSS_LAW",
+      "summary": "CPC Order VII Rule 11 rejects plaints lacking cause of action, undervalued/understamped, or barred by Limitation Act (3 yrs). BSA §63 (replacing IEA §65B) mandates Part A+B hash certificate for electronic evidence.",
+      "clause_ref": "CPC Order VII Rule 11 & BSA §63",
+      "source_doc_id": "doc_bsa_cpc_order_vii",
+      "is_amendment": false
+    },
+    {
+      "id": "legal__chambers_senior_tip",
+      "name": "Senior Advocate Filing & Registry Traps",
+      "type": "SENIOR_TIP",
+      "institution": "LEGAL_CHAMBERS",
+      "summary": "Check FIR date before citing BNS vs IPC (July 1, 2024 cutoff per §358); Order VII Rule 11 looks only at plaint averments; file BSA §63 Part A & Part B hash certificates upfront.",
+      "clause_ref": "Senior Advocate Chambers Handover",
+      "source_doc_id": "doc_legal_chambers_handover",
+      "is_amendment": false
     }
   ],
   "edges": [
@@ -4806,6 +4846,24 @@
       "target": "vihang__overview_divisions",
       "relation": "GOVERNS",
       "evidence": "Tesseract hardware ESD, smoke-stopper, and Li-Po safety rules govern Vihang Club lab operations under DOC-001."
+    },
+    {
+      "source": "bnss__zero_fir_default_bail",
+      "target": "bns__2023_replaces_ipc",
+      "relation": "GOVERNS",
+      "evidence": "BNSS 2023 procedural timelines govern FIR registration, investigation, and default bail for BNS 2023 offences."
+    },
+    {
+      "source": "legal__chambers_senior_tip",
+      "target": "bns__2023_replaces_ipc",
+      "relation": "WARNS",
+      "evidence": "Senior advocates warn to verify the July 1, 2024 cutoff under BNS §358 before citing BNS vs IPC sections."
+    },
+    {
+      "source": "legal__chambers_senior_tip",
+      "target": "cpc__order_vii_bsa_63",
+      "relation": "REQUIRES",
+      "evidence": "Chambers filing SOP requires BSA §63 Part A + Part B hash certificates upfront and plaint-only scrutiny for Order VII Rule 11."
     }
   ],
   "documents": [
@@ -7328,6 +7386,46 @@
       "content": "Vihang Club Tesseract Hardware SOP & Senior Handover (SSGMCE Shegaon): 1) Smoke Stopper Mandatory: Before plugging any 4S or 6S LiPo battery into a SpeedyBee F405 or custom STM32 flight controller stack, ALWAYS connect the lab smoke stopper first — a reversed XT60 lead previously burned two ESCs before national trials. 2) Paperweight Custom STM32 FC Failure Lesson: Never bench-power custom flight controller PCBs without ESD protection, clean ground planes, and continuity checks before hooking up Li-Po power. 3) Li-Po Storage & Off-Campus Checkout: Follow Vihang's Li-Po Battery Recycling & Storage SOP (fireproof LiPo safe bag, storage voltage check) and DOC-001 Policy Handbook 2025-26 — off-campus drone checkout requires Captain/Operations Head sign-off and a Senior Buddy co-sign for 1st/2nd-year members.",
       "ingested_via": "saaras_v4_stt",
       "created_at": "2026-12-25T18:01:36.272066+00:00"
+    },
+    {
+      "id": "doc_bns_2023_supersedes_ipc",
+      "title": "Bharatiya Nyaya Sanhita (BNS) 2023 — Key Section Remapping Superseding IPC 1860",
+      "category": "ORDINANCE",
+      "institution": "BNS_BNSS_LAW",
+      "language": "en-IN",
+      "content": "Bharatiya Nyaya Sanhita (BNS) 2023 (effective July 1, 2024) supersedes the Indian Penal Code (IPC) 1860 for all offences committed on or after July 1, 2024. Critical remappings every advocate must cite accurately: Murder moved from IPC Section 302 to BNS Section 103; Culpable Homicide not amounting to murder from IPC 304 to BNS Section 105; Cheating moved from IPC Section 420 to BNS Section 318 (318(4) for cheating and dishonestly inducing delivery of property); Criminal Breach of Trust moved from IPC 406 to BNS Section 316; Defamation from IPC 499/500 to BNS Section 356; Organized Crime is newly codified under BNS Section 111. Offences committed before July 1, 2024 continue under IPC 1860 per BNS Section 358 savings clause.",
+      "ingested_via": "regulatory_corpus",
+      "created_at": "2026-12-26T08:25:36.524673+00:00"
+    },
+    {
+      "id": "doc_bnss_2023_fir_bail",
+      "title": "Bharatiya Nagarik Suraksha Sanhita (BNSS) 2023 — Zero FIR, e-FIR & Section 187 Default Bail",
+      "category": "CIRCULAR",
+      "institution": "BNS_BNSS_LAW",
+      "language": "en-IN",
+      "content": "Bharatiya Nagarik Suraksha Sanhita (BNSS) 2023 supersedes CrPC 1973: Under BNSS Section 173, police MUST register a Zero FIR regardless of territorial jurisdiction and accept electronic FIR (e-FIR), provided the informant signs the e-FIR within 3 days for it to be taken on record. Under BNSS Section 187 (replacing CrPC Section 167), statutory default bail accrues if chargesheet is not filed within 90 days (offences punishable with death, life imprisonment, or >=10 years) or 60 days (other offences). Under BNSS Section 105, search and seizure proceedings require mandatory audio-video recording.",
+      "ingested_via": "regulatory_corpus",
+      "created_at": "2026-12-26T08:25:36.524676+00:00"
+    },
+    {
+      "id": "doc_bsa_cpc_order_vii",
+      "title": "CPC Order VII Rule 11 (Plaint Rejection) & BSA 2023 Section 63 Electronic Evidence",
+      "category": "ORDINANCE",
+      "institution": "BNS_BNSS_LAW",
+      "language": "en-IN",
+      "content": "Code of Civil Procedure (CPC) Order VII Rule 11: A civil plaint shall be rejected where (a) it does not disclose a cause of action, (b) relief claimed is undervalued and not corrected within court time, (c) plaint is insufficiently stamped, or (d) the suit appears from the statement in the plaint to be barred by any law (such as Limitation Act 1963 — 3 years for money recovery under Schedule Part I). Under Bharatiya Sakshya Adhiniyam (BSA) 2023 Section 63 (replacing Indian Evidence Act Section 65B), electronic records (WhatsApp chats, emails, server logs) are admissible ONLY with a mandatory Schedule Part A & Part B certificate signed by both the device owner and an expert, specifying the SHA-256 / cryptographic hash value.",
+      "ingested_via": "regulatory_corpus",
+      "created_at": "2026-12-26T08:25:36.524678+00:00"
+    },
+    {
+      "id": "doc_legal_chambers_handover",
+      "title": "Senior Advocate Chambers Handover — BNS/IPC Cutoff Date, Order VII & BSA §63 Filing Traps",
+      "category": "VOICE_HANDOVER",
+      "institution": "LEGAL_CHAMBERS",
+      "language": "hi-IN",
+      "content": "Senior Advocate Handover (Litigation Chambers): 1) Always check the FIR incident date before drafting — never cite BNS Section 318 for an offence dated before July 1, 2024 (use IPC 420 per BNS Section 358), or the High Court Registry will raise an immediate filing objection. 2) When opposing an Order VII Rule 11 application, remember courts look ONLY at plaint averments, not written-statement defences. 3) For BSA Section 63 electronic evidence, attach BOTH Part A (party) and Part B (forensic/IT expert) hash certificates at the filing stage so opposing counsel cannot get WhatsApp screenshots struck off during cross-examination.",
+      "ingested_via": "saaras_v4_stt",
+      "created_at": "2026-12-26T08:25:36.524681+00:00"
     }
   ]
 }

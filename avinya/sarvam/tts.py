@@ -52,9 +52,9 @@ ORDINAL_WORDS: dict[int, str] = {
 
 ROMAN_TOKEN = r"(?:XII|XI|IX|X|VIII|VII|VI|IV|V|III|II|I)"
 
-# Matches: "Semester V", "Sem IV", "Semesters III and IV", "Section II", "Part IV", "Annex III", "Schedule VI"
+# Matches: "Semester V", "Sem IV", "Semesters III and IV", "Section II", "Order VII", "Part IV", "Annex III", "Schedule VI"
 PREFIXED_ROMAN_RE = re.compile(
-    rf"\b(?P<label>Semesters?|Sems?|Sections?|Parts?|Annexures?|Annex|Schedules?|Ordinances?|Articles?|Chapters?|Modules?|Units?|Levels?|Years?|Rules?|Clauses?)"
+    rf"\b(?P<label>Semesters?|Sems?|Sections?|Orders?|Parts?|Annexures?|Annex|Schedules?|Ordinances?|Articles?|Chapters?|Modules?|Units?|Levels?|Years?|Rules?|Clauses?)"
     rf"\s+(?P<r1>{ROMAN_TOKEN})(?:(?P<sep>\s*(?:,|/|and|or|to|-|–)\s*)(?P<r2>{ROMAN_TOKEN}))?\b",
     flags=re.I,
 )
@@ -140,6 +140,15 @@ def normalize_for_speech(text: str, language_code: str = "en-IN") -> str:
     out = re.sub(r"(?:>=|≥)\s*(\d+(?:\.\d+)?)\s*%", r"at least \1 percent", out)
     out = re.sub(r"(?:<=|≤)\s*(\d+(?:\.\d+)?)", r"up to \1", out)
     out = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Ll]\b", r"\1 lakh rupees", out)
+
+    # Apply RSI-verified pronunciation lexicon (e.g., BNS, BNSS, CPC, SGBAU, AIS-156)
+    try:
+        from avinya.rsi import SpeechLexicon
+
+        out = SpeechLexicon().apply(out)
+    except Exception:
+        pass
+
     out = re.sub(r"\s+", " ", out).strip()
     return out
 

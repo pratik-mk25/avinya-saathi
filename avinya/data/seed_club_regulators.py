@@ -7,6 +7,8 @@ Populates isolated namespaces for:
 - ROBOTICS_CLUB (Independent Campus Robotics Club Lab Memory)
 - SAE_MORTH (Shared Parent: SAE India BAJA/Formula Technical Rules + MoRTH AIS-156 Road Norms)
 - MOTORSPORTS_CLUB (Independent Campus Motorsports Club Workshop Handovers)
+- BNS_BNSS_LAW (Shared Parent: Indian Statutory Codes — BNS 2023, BNSS 2023, BSA 2023, CPC Order VII)
+- LEGAL_CHAMBERS (Independent Law Chambers Filing SOPs & Senior Advocate Precedent Handovers)
 """
 
 from __future__ import annotations
@@ -212,6 +214,74 @@ CLUB_REGULATOR_DOCS: list[SourceDocument] = [
             "coupons in the TI binder or scrutineers will hold your sticker."
         ),
     ),
+    # --- Indian Legal Codes (BNS / BNSS / BSA 2023 & CPC — Shared Legal Regulator) ---
+    SourceDocument(
+        id="doc_bns_2023_supersedes_ipc",
+        title="Bharatiya Nyaya Sanhita (BNS) 2023 — Key Section Remapping Superseding IPC 1860",
+        category="ORDINANCE",
+        institution="BNS_BNSS_LAW",
+        language="en-IN",
+        ingested_via="regulatory_corpus",
+        content=(
+            "Bharatiya Nyaya Sanhita (BNS) 2023 (effective July 1, 2024) supersedes the Indian Penal Code (IPC) 1860 "
+            "for all offences committed on or after July 1, 2024. Critical remappings every advocate must cite accurately: "
+            "Murder moved from IPC Section 302 to BNS Section 103; Culpable Homicide not amounting to murder from IPC 304 "
+            "to BNS Section 105; Cheating moved from IPC Section 420 to BNS Section 318 (318(4) for cheating and dishonestly "
+            "inducing delivery of property); Criminal Breach of Trust moved from IPC 406 to BNS Section 316; Defamation from "
+            "IPC 499/500 to BNS Section 356; Organized Crime is newly codified under BNS Section 111. Offences committed "
+            "before July 1, 2024 continue under IPC 1860 per BNS Section 358 savings clause."
+        ),
+    ),
+    SourceDocument(
+        id="doc_bnss_2023_fir_bail",
+        title="Bharatiya Nagarik Suraksha Sanhita (BNSS) 2023 — Zero FIR, e-FIR & Section 187 Default Bail",
+        category="CIRCULAR",
+        institution="BNS_BNSS_LAW",
+        language="en-IN",
+        ingested_via="regulatory_corpus",
+        content=(
+            "Bharatiya Nagarik Suraksha Sanhita (BNSS) 2023 supersedes CrPC 1973: Under BNSS Section 173, police MUST "
+            "register a Zero FIR regardless of territorial jurisdiction and accept electronic FIR (e-FIR), provided the "
+            "informant signs the e-FIR within 3 days for it to be taken on record. Under BNSS Section 187 (replacing CrPC "
+            "Section 167), statutory default bail accrues if chargesheet is not filed within 90 days (offences punishable "
+            "with death, life imprisonment, or >=10 years) or 60 days (other offences). Under BNSS Section 105, search and "
+            "seizure proceedings require mandatory audio-video recording."
+        ),
+    ),
+    SourceDocument(
+        id="doc_bsa_cpc_order_vii",
+        title="CPC Order VII Rule 11 (Plaint Rejection) & BSA 2023 Section 63 Electronic Evidence",
+        category="ORDINANCE",
+        institution="BNS_BNSS_LAW",
+        language="en-IN",
+        ingested_via="regulatory_corpus",
+        content=(
+            "Code of Civil Procedure (CPC) Order VII Rule 11: A civil plaint shall be rejected where (a) it does not "
+            "disclose a cause of action, (b) relief claimed is undervalued and not corrected within court time, (c) plaint "
+            "is insufficiently stamped, or (d) the suit appears from the statement in the plaint to be barred by any law "
+            "(such as Limitation Act 1963 — 3 years for money recovery under Schedule Part I). Under Bharatiya Sakshya "
+            "Adhiniyam (BSA) 2023 Section 63 (replacing Indian Evidence Act Section 65B), electronic records (WhatsApp chats, "
+            "emails, server logs) are admissible ONLY with a mandatory Schedule Part A & Part B certificate signed by both "
+            "the device owner and an expert, specifying the SHA-256 / cryptographic hash value."
+        ),
+    ),
+    # --- Law Chambers Senior Advocate Handover (Independent Chambers Layer) ---
+    SourceDocument(
+        id="doc_legal_chambers_handover",
+        title="Senior Advocate Chambers Handover — BNS/IPC Cutoff Date, Order VII & BSA §63 Filing Traps",
+        category="VOICE_HANDOVER",
+        institution="LEGAL_CHAMBERS",
+        language="hi-IN",
+        ingested_via="saaras_v4_stt",
+        content=(
+            "Senior Advocate Handover (Litigation Chambers): 1) Always check the FIR incident date before drafting — "
+            "never cite BNS Section 318 for an offence dated before July 1, 2024 (use IPC 420 per BNS Section 358), "
+            "or the High Court Registry will raise an immediate filing objection. 2) When opposing an Order VII Rule 11 "
+            "application, remember courts look ONLY at plaint averments, not written-statement defences. 3) For BSA "
+            "Section 63 electronic evidence, attach BOTH Part A (party) and Part B (forensic/IT expert) hash certificates "
+            "at the filing stage so opposing counsel cannot get WhatsApp screenshots struck off during cross-examination."
+        ),
+    ),
 ]
 
 
@@ -317,6 +387,44 @@ CLUB_REGULATOR_NODES: list[GraphNode] = [
         clause_ref="Motorsports Captain Handover",
         source_doc_id="doc_motorsports_club_handover",
     ),
+    GraphNode(
+        id="bns__2023_replaces_ipc",
+        name="BNS 2023 Superseding IPC 1860",
+        type="CIRCULAR",
+        institution="BNS_BNSS_LAW",
+        summary="Effective July 1, 2024: IPC 302 (Murder)->BNS §103, IPC 420 (Cheating)->BNS §318, IPC 406->BNS §316, IPC 499/500->BNS §356, Organized Crime->BNS §111. Pre-July 1, 2024 offences stay under IPC per BNS §358.",
+        clause_ref="BNS 2023 (§103, §318, §358)",
+        source_doc_id="doc_bns_2023_supersedes_ipc",
+        is_amendment=True,
+    ),
+    GraphNode(
+        id="bnss__zero_fir_default_bail",
+        name="BNSS §173 Zero/e-FIR & §187 Bail",
+        type="CIRCULAR",
+        institution="BNS_BNSS_LAW",
+        summary="BNSS §173 mandates Zero FIR & e-FIR (must be signed within 3 days); BNSS §187 grants default bail after 90 days (>=10 yr offences) or 60 days (others); §105 mandates audio-video recording of searches.",
+        clause_ref="BNSS 2023 (§105, §173, §187)",
+        source_doc_id="doc_bnss_2023_fir_bail",
+        is_amendment=True,
+    ),
+    GraphNode(
+        id="cpc__order_vii_bsa_63",
+        name="CPC Order VII Rule 11 & BSA §63",
+        type="ORDINANCE",
+        institution="BNS_BNSS_LAW",
+        summary="CPC Order VII Rule 11 rejects plaints lacking cause of action, undervalued/understamped, or barred by Limitation Act (3 yrs). BSA §63 (replacing IEA §65B) mandates Part A+B hash certificate for electronic evidence.",
+        clause_ref="CPC Order VII Rule 11 & BSA §63",
+        source_doc_id="doc_bsa_cpc_order_vii",
+    ),
+    GraphNode(
+        id="legal__chambers_senior_tip",
+        name="Senior Advocate Filing & Registry Traps",
+        type="SENIOR_TIP",
+        institution="LEGAL_CHAMBERS",
+        summary="Check FIR date before citing BNS vs IPC (July 1, 2024 cutoff per §358); Order VII Rule 11 looks only at plaint averments; file BSA §63 Part A & Part B hash certificates upfront.",
+        clause_ref="Senior Advocate Chambers Handover",
+        source_doc_id="doc_legal_chambers_handover",
+    ),
 ]
 
 
@@ -350,6 +458,24 @@ CLUB_REGULATOR_EDGES: list[GraphEdge] = [
         target="sae__baja_tech_inspection",
         relation="APPLIES_TO",
         evidence="MoRTH AIS-156 EV thermal runaway & TSAL rules apply to electric student race vehicles.",
+    ),
+    GraphEdge(
+        source="legal__chambers_senior_tip",
+        target="bns__2023_replaces_ipc",
+        relation="WARNS",
+        evidence="Senior advocates warn to verify the July 1, 2024 cutoff under BNS §358 before citing BNS vs IPC sections.",
+    ),
+    GraphEdge(
+        source="legal__chambers_senior_tip",
+        target="cpc__order_vii_bsa_63",
+        relation="REQUIRES",
+        evidence="Chambers filing SOP requires BSA §63 Part A + Part B hash certificates upfront and plaint-only scrutiny for Order VII Rule 11.",
+    ),
+    GraphEdge(
+        source="bnss__zero_fir_default_bail",
+        target="bns__2023_replaces_ipc",
+        relation="GOVERNS",
+        evidence="BNSS 2023 procedural timelines govern FIR registration, investigation, and default bail for BNS 2023 offences.",
     ),
 ]
 

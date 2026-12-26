@@ -22,6 +22,7 @@ from avinya.sarvam import (
 )
 
 
+from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
 from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
 from avinya.scraper import PortalScraperService
 from avinya.workspaces import WorkspaceRegistry
@@ -45,6 +46,8 @@ class AvinyaPipeline:
         self.scraper = PortalScraperService()
 
         self.workspaces = WorkspaceRegistry(settings.storage_dir / "workspaces.json")
+        self.gap_tracker = KnowledgeGapTracker(settings.storage_dir / "knowledge_gaps.json")
+        self.lexicon = SpeechLexicon(settings.storage_dir / "speech_lexicon.json")
         graph_file = settings.storage_dir / "knowledge_graph.json"
         self.kg = InstitutionalKnowledgeGraph(graph_file, embeddings=self.embeddings)
         if not self.kg.load():
@@ -282,10 +285,10 @@ class AvinyaPipeline:
             tts_res = self.tts.synthesize(
                 text=expressive if expressive_tts else script,
                 language_code=lang_spec.code,
-                use_expressive=expressive_tts,
+                expressive=expressive_tts,
             )
             audio_b64 = tts_res.audio_base64
-            tts_model = tts_res.model_used
+            tts_model = "expressive" if tts_res.expressive_mode else settings.tts_model
 
         return {
             "workspace_id": ws.id,
@@ -297,6 +300,33 @@ class AvinyaPipeline:
             "citations": citations,
             "audio_base64": audio_b64,
             "tts_model": tts_model,
+        }
+
+    def admin_heal_workspace_gaps(self, workspace_id: str) -> dict[str, Any]:
+        """RSI Loop 3: Re-test OPEN unanswered questions for a workspace after admin feeds new rules."""
+        open_gaps = [g for g in self.gap_tracker.list_gaps(workspace_id) if g.get("status") == "OPEN"]
+        healed = 0
+        still_open = 0
+        for g in open_gaps:
+            ans = self.ask_question(
+                question=g["question"],
+                language_code=g.get("language_code", "en-IN"),
+                workspace_id=workspace_id,
+                include_audio=False,
+                expressive_tts=False,
+                _record_gap=False,
+            )
+            if ans.verdict != "NEEDS_OFFICIAL_CHECK" and ans.is_grounded:
+                self.gap_tracker.mark_healed(g["id"], ans.verdict, ans.confidence)
+                healed += 1
+            else:
+                still_open += 1
+        return {
+            "workspace_id": workspace_id,
+            "checked": len(open_gaps),
+            "healed": healed,
+            "still_open": still_open,
+            "gaps": self.gap_tracker.list_gaps(workspace_id),
         }
 
     # -------------------------------------------------------------------------
@@ -311,6 +341,7 @@ class AvinyaPipeline:
         institution: str | None = None,
         include_audio: bool = True,
         expressive_tts: bool = True,
+        _record_gap: bool = True,
     ) -> SaathiAnswer:
         """Full Voice-First Grounded QA Pipeline strictly isolated to one Workspace + its linked parents."""
         started = time.monotonic()
@@ -378,15 +409,62 @@ class AvinyaPipeline:
         if settings.is_live:
             products_used.append("Sarvam Prism")
 
+        # RSI Loop 1 (Bounded Inference-Time Prism Reflexion):
+        # If live Prism flags borderline grounding (<0.85) on an in-domain query, expand isolated retrieval,
+        # repair the draft with Prism's critique, and accept ONLY if grounding strictly improves.
+        if (
+            settings.is_live
+            and context_text
+            and retrieved.get("nodes")
+            and (not verdict.is_grounded or verdict.grounding_score < 0.85)
+        ):
+            expanded = self.kg.graph_retrieve(
+                search_query,
+                top_k=5,
+                hops=2,
+                doc_top_k=5,
+                allowed_namespaces=allowed_ns,
+            )
+            if expanded.get("context_text"):
+                repaired_out = self.llm.synthesize_voice_answer(
+                    question=(
+                        f"[Workspace: {active_scope}] {question}\n"
+                        f"[RSI Prism Critic Note: Previous draft scored grounding={verdict.grounding_score:.2f}. "
+                        f"Strictly stick to exact clause numbers and facts in the retrieved evidence.]"
+                    ),
+                    graph_context=expanded["context_text"],
+                    target_language_name=lang_spec.name,
+                )
+                repaired_spoken = strip_performance_tags(str(repaired_out.get("spoken_answer") or ""))
+                re_verdict = self.prism.evaluate_policy_verdict(
+                    question=search_query,
+                    evidence=expanded["context_text"],
+                    draft_answer=repaired_spoken,
+                )
+                if re_verdict.grounding_score > verdict.grounding_score:
+                    retrieved = expanded
+                    context_text = expanded["context_text"]
+                    verdict = re_verdict
+                    spoken_answer = repaired_spoken
+                    expressive_script = sanitize_expressive_script(
+                        str(repaired_out.get("expressive_script") or repaired_spoken)
+                    )
+                    summary = strip_performance_tags(str(repaired_out.get("summary") or repaired_spoken))
+                    products_used.append("RSI Prism Reflexion")
+
         # Hard hallucination safeguard: if Prism flags ungrounded answer, abstain safely
         if not verdict.is_grounded and context_text:
             verdict.verdict = "NEEDS_OFFICIAL_CHECK"
             spoken_answer = (
-                "I found related university rules, but I cannot verify every detail with certainty. "
-                "Please confirm directly with your HOD or Exam Cell."
+                "I found related official rules, but I cannot verify every detail with certainty. "
+                "Please confirm directly with your official office or advisor."
             )
             expressive_script = f"<confused>{spoken_answer}"
             summary = spoken_answer
+
+        # RSI Loop 3 (Knowledge-Gap Self-Healing Queue): log unanswered questions for Admin Feeder
+        if _record_gap and verdict.verdict == "NEEDS_OFFICIAL_CHECK" and len(question.strip()) >= 8:
+            self.gap_tracker.record_gap(workspace_id=workspace_id, question=question, language_code=lang_spec.code)
 
         # Step 5: Translate UI summary into target Indian language ONLY if not already in native script
         if lang_spec.code != "en-IN" and settings.is_live and not _has_non_ascii(summary):

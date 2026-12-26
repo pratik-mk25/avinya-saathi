@@ -84,6 +84,46 @@ def test_strict_workspace_isolation_no_cross_institute_leakage():
     assert len(res_drone.json()["traversed_nodes"]) >= 1
 
 
+    # Legal & Advocates Portal (Product 3) must ONLY see LEGAL_CHAMBERS + BNS_BNSS_LAW
+    res_legal = client.post(
+        "/api/saathi/ask",
+        json={
+            "question": "Under BNS 2023 which section replaces IPC 420 cheating, and what applies under CPC Order VII Rule 11?",
+            "workspace_id": "legal_advocate",
+            "include_audio": False,
+        },
+    )
+    assert res_legal.status_code == 200
+    legal_insts = {n.get("institution") for n in res_legal.json()["traversed_nodes"]}
+    assert legal_insts.issubset({"LEGAL_CHAMBERS", "BNS_BNSS_LAW"})
+    assert len(res_legal.json()["traversed_nodes"]) >= 1
+
+    # CPC Order VII Roman numeral + Legal acronym lexicon normalization
+    legal_norm = normalize_for_speech("Under CPC Order VII Rule 11 and BNS §318, attach BSA §63 certificate.", "en-IN")
+    assert "Order 7" in legal_norm
+    assert "Section 318" in legal_norm
+    assert "C P C" in legal_norm
+
+
+def test_rsi_monotone_lexicon_and_knowledge_gap_self_healing(tmp_path):
+    from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
+
+    lex = SpeechLexicon(tmp_path / "lex.json")
+    assert lex.promote_rule("TESTTOK", "T E S T", before_score=0.60, after_score=0.55) is False
+    assert lex.promote_rule("TESTTOK", "T E S T", before_score=0.60, after_score=0.95) is True
+    assert lex.apply("Check TESTTOK rule") == "Check T E S T rule"
+
+    tracker = KnowledgeGapTracker(tmp_path / "gaps.json")
+    g = tracker.record_gap("legal_advocate", "What is the 2030 Mars court filing fee?")
+    assert g["status"] == "OPEN"
+    tracker.mark_healed(g["id"], "CONDITIONAL", 0.92)
+    assert tracker.list_gaps("legal_advocate")[0]["status"] == "SELF_HEALED"
+
+    r_rsi = client.get("/api/admin/rsi/status")
+    assert r_rsi.status_code == 200
+    assert r_rsi.json()["speech_lexicon_rules"] >= 5
+
+
 def test_create_new_isolated_workspace_api(tmp_path):
     from app.main import pipeline
 

@@ -184,6 +184,19 @@
         </div>
         <div id="docList" class="doc-list"></div>
       </div>
+
+      <!-- RSI Loop 3: Knowledge-Gap Self-Healing Queue -->
+      <div class="card" style="background:var(--soft); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span class="mono" style="font-size:0.75rem; font-weight:900; color:var(--indigo-deep);">
+            RSI SELF-HEALING QUEUE (UNANSWERED GAPS)
+          </span>
+          <button type="button" class="btn btn-green mono" style="padding:5px 10px; font-size:0.7rem;" onclick="healWorkspaceGaps()">
+            RE-VERIFY &amp; HEAL →
+          </button>
+        </div>
+        <div id="gapList" style="font-size:0.8rem; color:var(--muted);">No unanswered gaps logged yet.</div>
+      </div>
     </section>
   </main>
 
@@ -246,6 +259,30 @@
         div.innerHTML = `<span>${doc.title}</span><span class="cite-tag mono">${doc.institution}</span>`;
         docList.appendChild(div);
       });
+      await refreshGaps(wsId);
+    }
+
+    async function refreshGaps(wsId) {
+      const res = await fetch(`/api/admin/gaps?workspace_id=${encodeURIComponent(wsId)}`);
+      const data = await res.json();
+      const box = document.getElementById("gapList");
+      const gaps = data.gaps || [];
+      if (!gaps.length) {
+        box.textContent = "No unanswered gaps logged for this workspace yet — all queries grounded!";
+        return;
+      }
+      box.innerHTML = gaps.slice(0, 6).map(g =>
+        `<div class="doc-row"><span>${g.question.slice(0, 88)}</span><span class="cite-tag mono">${g.status} (${g.hits}x)</span></div>`
+      ).join("");
+    }
+
+    async function healWorkspaceGaps() {
+      const wsId = document.getElementById("adminWsSelect").value;
+      showFeedback(`Running RSI Loop 3: re-verifying open gaps for ${wsId} via Sarvam Prism...`);
+      const res = await fetch(`/api/admin/gaps/heal?workspace_id=${encodeURIComponent(wsId)}`, { method: "POST" });
+      const data = await res.json();
+      showFeedback(`RSI Self-Heal complete: ${data.healed} healed, ${data.still_open} still open.`);
+      await refreshGaps(wsId);
     }
 
     function renderGraphSvg(nodes, edges) {

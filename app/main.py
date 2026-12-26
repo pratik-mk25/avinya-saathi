@@ -121,8 +121,20 @@ class CreateWorkspaceRequest(BaseModel):
 @app.get("/hub", response_class=HTMLResponse)
 async def pipeline_showcase_hub(request: Request):
     regulators = pipeline.workspaces.regulators
+    flagship_order = [
+        ("vihang_club", "PRODUCT 01 · AVINYA CHAT BOT (DRONE CLUB)"),
+        ("iit_madras", "PRODUCT 02 · UNIVERSITY CHAT BOT"),
+        ("legal_advocate", "PRODUCT 03 · LEGAL & ADVOCATES BOT"),
+    ]
+    flagship_map = dict(flagship_order)
+    ordered_ids = [wid for wid, _ in flagship_order if wid in pipeline.workspaces.workspaces]
+    for wid in pipeline.workspaces.workspaces:
+        if wid not in ordered_ids:
+            ordered_ids.append(wid)
+
     workspace_cards = []
-    for ws in pipeline.workspaces.workspaces.values():
+    for wid in ordered_ids:
+        ws = pipeline.workspaces.workspaces[wid]
         own_snap = pipeline.kg.snapshot(allowed_namespaces={ws.own_namespace.upper()})
         total_snap = pipeline.kg.snapshot(allowed_namespaces=ws.allowed_namespaces)
         workspace_cards.append(
@@ -131,6 +143,7 @@ async def pipeline_showcase_hub(request: Request):
                 "name": ws.name,
                 "kind": ws.kind,
                 "tagline": ws.tagline,
+                "flagship_label": flagship_map.get(ws.id, ""),
                 "own_nodes": own_snap["node_count"],
                 "total_nodes": total_snap["node_count"],
                 "parent_names": [regulators[p].name if p in regulators else p for p in ws.shared_parents],
@@ -404,6 +417,26 @@ async def admin_audio_briefing(payload: AdminBriefingRequest):
         )
     except SarvamServiceError as exc:
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
+
+
+@app.get("/api/admin/gaps")
+async def admin_list_gaps(workspace_id: Optional[str] = None):
+    return {"gaps": pipeline.gap_tracker.list_gaps(workspace_id)}
+
+
+@app.post("/api/admin/gaps/heal")
+async def admin_heal_gaps(workspace_id: str = "ssgmce_shegaon"):
+    return pipeline.admin_heal_workspace_gaps(workspace_id)
+
+
+@app.get("/api/admin/rsi/status")
+async def admin_rsi_status():
+    return {
+        "speech_lexicon_rules": len(pipeline.lexicon.rules),
+        "speech_lexicon_promotions": len(pipeline.lexicon.history),
+        "open_knowledge_gaps": sum(1 for g in pipeline.gap_tracker.gaps if g.get("status") == "OPEN"),
+        "self_healed_gaps": sum(1 for g in pipeline.gap_tracker.gaps if g.get("status") == "SELF_HEALED"),
+    }
 
 
 @app.post("/api/admin/publish")

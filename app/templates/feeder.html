@@ -114,14 +114,39 @@
         <button type="submit" class="btn btn-green mono">SCRAPE PUBLIC PAGE &amp; EXTRACT GRAPH →</button>
       </form>
 
-      <!-- Quick Circular / Rule Paste Form -->
+      <!-- Quick Circular / Rule Paste + Voice Dictate Form -->
       <form class="card" onsubmit="ingestText(event)" style="display:flex; flex-direction:column; gap:10px;">
-        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--saffron);">
-          QUICK FEED: PASTE CIRCULAR OR SENIOR HANDOVER NOTE
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--saffron);">
+            QUICK FEED / LIVE DICTATE CIRCULAR
+          </div>
+          <button id="dictateBtn" type="button" class="btn btn-indigo mono" style="padding:5px 10px; font-size:0.72rem;" onclick="toggleDictate()">
+            🎙 DICTATE
+          </button>
         </div>
         <input id="textTitle" class="text-input" type="text" placeholder="Rule / Handover Title" required />
-        <textarea id="textContent" class="textarea" rows="3" placeholder="Paste circular text or graduating senior tip..." required></textarea>
+        <textarea id="textContent" class="textarea" rows="3" placeholder="Paste or dictate circular text / graduating senior tip..." required></textarea>
         <button type="submit" class="btn btn-primary mono">EXTRACT ENTITIES INTO GRAPH →</button>
+      </form>
+
+      <!-- Multilingual Audio Circular Briefing Studio (Content Studio) -->
+      <form class="card" onsubmit="generateBriefing(event)" style="display:flex; flex-direction:column; gap:9px; background:var(--soft);">
+        <div class="mono" style="font-size:0.78rem; font-weight:900; color:var(--indigo-deep);">
+          AUDIO CIRCULAR STUDIO (MULTILINGUAL BRIEFING .WAV)
+        </div>
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:8px;">
+          <input id="briefingTopic" class="text-input" type="text" value="Key academic rules, safety norms, and senior tips" required />
+          <select id="briefingLang" class="select-input">
+            {% for lang in languages %}
+              <option value="{{ lang.code }}">{{ lang.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-indigo mono">GENERATE SPOKEN AUDIO BRIEFING →</button>
+        <div id="briefingOut" style="display:none; font-size:0.82rem; color:var(--ink);">
+          <div id="briefingScript" style="margin-bottom:8px; line-height:1.45;"></div>
+          <audio id="briefingAudio" controls style="width:100%; display:none;"></audio>
+        </div>
       </form>
 
       <!-- Voice Handover Recorder -->
@@ -362,6 +387,77 @@
       const res = await fetch("/api/admin/publish", { method: "POST" });
       const data = await res.json();
       showFeedback(`Published Graph v${data.version} (${data.nodes} nodes, ${data.edges} edges) live to Avinya Saathi!`);
+    }
+
+    let dictateRec = null;
+    let dictateChunks = [];
+    let isDictating = false;
+
+    async function toggleDictate() {
+      const btn = document.getElementById("dictateBtn");
+      if (!isDictating) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          dictateChunks = [];
+          dictateRec = new MediaRecorder(stream);
+          dictateRec.ondataavailable = (ev) => { if (ev.data.size > 0) dictateChunks.push(ev.data); };
+          dictateRec.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            const blob = new Blob(dictateChunks, { type: "audio/webm" });
+            const fd = new FormData();
+            fd.append("audio", blob, "dictation.webm");
+            fd.append("language_code", document.getElementById("docLanguage").value || "en-IN");
+            showFeedback("Transcribing spoken circular via Sarvam Dictate (Saaras v4)...");
+            const res = await fetch("/api/admin/dictate", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok && data.transcript) {
+              const box = document.getElementById("textContent");
+              box.value = (box.value ? box.value + " " : "") + data.transcript;
+              showFeedback("Dictation transcribed cleanly — review and click EXTRACT ENTITIES!");
+            } else {
+              showFeedback(data.error || "Dictation failed");
+            }
+          };
+          dictateRec.start();
+          isDictating = true;
+          btn.textContent = "⏹ STOP";
+        } catch {
+          showFeedback("Microphone unavailable — type or paste your circular text directly.");
+        }
+      } else {
+        dictateRec.stop();
+        isDictating = false;
+        btn.textContent = "🎙 DICTATE";
+      }
+    }
+
+    async function generateBriefing(e) {
+      e.preventDefault();
+      const wsId = document.getElementById("adminWsSelect").value;
+      const topic = document.getElementById("briefingTopic").value.trim();
+      const language_code = document.getElementById("briefingLang").value;
+      showFeedback(`Generating spoken ${language_code} Audio Circular Briefing for ${wsId}...`);
+      const res = await fetch("/api/admin/briefing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspace_id: wsId, topic, language_code, expressive_tts: true }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("briefingOut").style.display = "block";
+        document.getElementById("briefingScript").textContent = data.script || "";
+        const audioEl = document.getElementById("briefingAudio");
+        if (data.audio_base64) {
+          audioEl.src = "data:audio/wav;base64," + data.audio_base64;
+          audioEl.style.display = "block";
+          audioEl.play().catch(() => {});
+        } else {
+          audioEl.style.display = "none";
+        }
+        showFeedback(`Audio Briefing ready (${data.workspace_name} · ${data.language_name})!`);
+      } else {
+        showFeedback(data.error || "Briefing generation failed");
+      }
     }
 
     refreshGraph();

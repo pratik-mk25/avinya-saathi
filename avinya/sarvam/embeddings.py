@@ -24,7 +24,9 @@ class EmbeddingsService:
     """
 
     def __init__(self):
-        self._cache_path = settings.storage_dir / "embeddings_cache.json"
+        self._cache_path = settings.writable_storage_dir / "embeddings_cache.json"
+        self._bundled_json_path = settings.storage_dir / "embeddings_cache.json"
+        self._bundled_npz_path = settings.storage_dir / "embeddings_cache.npz"
         self._cache: dict[str, list[float]] = {}
         self._loaded = False
 
@@ -32,15 +34,30 @@ class EmbeddingsService:
         if self._loaded:
             return
         self._loaded = True
-        if self._cache_path.exists():
+        # 1. Load compact bundled float16 NPZ cache first (fast serverless cold start, ₹0 re-embed)
+        if self._bundled_npz_path.exists():
             try:
-                self._cache = json.loads(self._cache_path.read_text(encoding="utf-8"))
+                data = np.load(self._bundled_npz_path, allow_pickle=False)
+                keys = data["keys"].tolist()
+                vecs = data["vectors"].astype(np.float32)
+                for k, v in zip(keys, vecs):
+                    self._cache[str(k)] = v.tolist()
             except Exception:
-                self._cache = {}
+                pass
+        # 2. Overlay local JSON cache if present
+        for path in (self._bundled_json_path, self._cache_path):
+            if path.exists():
+                try:
+                    self._cache.update(json.loads(path.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
 
     def _save_cache(self) -> None:
-        self._cache_path.parent.mkdir(parents=True, exist_ok=True)
-        self._cache_path.write_text(json.dumps(self._cache), encoding="utf-8")
+        try:
+            self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+            self._cache_path.write_text(json.dumps(self._cache), encoding="utf-8")
+        except OSError:
+            pass
 
     @staticmethod
     def _cache_key(text: str) -> str:

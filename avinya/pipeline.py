@@ -213,6 +213,92 @@ class AvinyaPipeline:
             "documents": len(self.kg.documents),
         }
 
+    def admin_dictate_circular(
+        self,
+        audio_bytes: bytes,
+        filename: str = "dictation.webm",
+        language_code: str = "en-IN",
+    ) -> dict[str, Any]:
+        """Dictate workflow: transcribe spoken campus circulars / SOPs into clean draft text via Saaras v4."""
+        if not settings.is_live:
+            return {
+                "transcript": (
+                    "[Offline Preview Dictation] Students must maintain 75% attendance and submit "
+                    "medical condonation forms within 7 working days to the HOD."
+                ),
+                "language_code": language_code,
+                "mode": "offline_preview",
+            }
+        stt = self.stt.transcribe(
+            audio_bytes=audio_bytes,
+            filename=filename,
+            language_code=language_code,
+            mode="transcribe",
+        )
+        return {
+            "transcript": stt.transcript,
+            "language_code": stt.language_code,
+            "mode": "sarvam_dictate_saaras_v4",
+        }
+
+    def admin_generate_audio_briefing(
+        self,
+        workspace_id: str = "ssgmce_shegaon",
+        topic: str = "Key academic rules, safety norms, and senior tips for new students",
+        language_code: str = "en-IN",
+        expressive_tts: bool = True,
+    ) -> dict[str, Any]:
+        """Content Studio workflow: produce a Roman-normalized multilingual campus audio briefing (.wav)."""
+        lang_spec = SUPPORTED_LANGUAGES.get(language_code, SUPPORTED_LANGUAGES["en-IN"])
+        ws = self.workspaces.get_workspace(workspace_id)
+        retrieved = self.kg.graph_retrieve(topic, allowed_namespaces=ws.allowed_namespaces)
+        nodes = retrieved.get("nodes", [])[:4]
+        citations = [n.get("clause_ref") or n.get("name", "Official Record") for n in nodes]
+
+        if settings.is_live and retrieved.get("context_text"):
+            llm_out = self.llm.synthesize_voice_answer(
+                question=(
+                    f"Create a crisp 3-sentence spoken campus orientation audio briefing for {ws.name} "
+                    f"on: {topic}. Include key numbers and senior warnings."
+                ),
+                graph_context=retrieved["context_text"],
+                target_language_name=lang_spec.name,
+            )
+            script = strip_performance_tags(str(llm_out.get("spoken_answer") or ""))
+            expressive = sanitize_expressive_script(str(llm_out.get("expressive_script") or script))
+        else:
+            highlights = "; ".join(
+                f"{n.get('name', 'Rule')}: {n.get('summary', '')[:120]}" for n in nodes[:3]
+            )
+            script = (
+                f"Welcome to the {ws.name} Audio Circular Briefing. "
+                f"{highlights or 'All official ordinances and senior handovers are indexed and ready.'}"
+            )
+            expressive = script
+
+        audio_b64: str | None = None
+        tts_model = "none"
+        if settings.is_live and script:
+            tts_res = self.tts.synthesize(
+                text=expressive if expressive_tts else script,
+                language_code=lang_spec.code,
+                use_expressive=expressive_tts,
+            )
+            audio_b64 = tts_res.audio_base64
+            tts_model = tts_res.model_used
+
+        return {
+            "workspace_id": ws.id,
+            "workspace_name": ws.name,
+            "language_code": lang_spec.code,
+            "language_name": lang_spec.name,
+            "topic": topic,
+            "script": script,
+            "citations": citations,
+            "audio_base64": audio_b64,
+            "tts_model": tts_model,
+        }
+
     # -------------------------------------------------------------------------
     # PART 2: AVINYA SAATHI (COMMON USER / STUDENT & PARENT VOICE PORTAL)
     # -------------------------------------------------------------------------

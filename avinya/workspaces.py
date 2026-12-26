@@ -229,9 +229,18 @@ class WorkspaceRegistry:
         self.regulators: dict[str, SharedRegulator] = {}
         self.load()
 
+    def _runtime_path(self) -> Path:
+        from avinya.config import settings
+
+        if settings.is_vercel:
+            return settings.writable_storage_dir / self.storage_path.name
+        return self.storage_path
+
     def load(self) -> None:
-        if self.storage_path.exists():
-            raw = json.loads(self.storage_path.read_text(encoding="utf-8"))
+        runtime_path = self._runtime_path()
+        source = runtime_path if runtime_path.exists() else self.storage_path
+        if source.exists():
+            raw = json.loads(source.read_text(encoding="utf-8"))
             self.regulators = {r["id"]: SharedRegulator(**r) for r in raw.get("regulators", [])}
             self.workspaces = {w["id"]: WorkspaceProfile(**w) for w in raw.get("workspaces", [])}
             if self.workspaces and self.regulators:
@@ -241,12 +250,16 @@ class WorkspaceRegistry:
         self.save()
 
     def save(self) -> None:
-        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "regulators": [r.model_dump() for r in self.regulators.values()],
-            "workspaces": [w.model_dump() for w in self.workspaces.values()],
-        }
-        self.storage_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        target = self._runtime_path()
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "regulators": [r.model_dump() for r in self.regulators.values()],
+                "workspaces": [w.model_dump() for w in self.workspaces.values()],
+            }
+            target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
 
     def get_workspace(self, workspace_id: str) -> WorkspaceProfile:
         if workspace_id in self.workspaces:

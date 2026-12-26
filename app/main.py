@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections import defaultdict, deque
 from pathlib import Path
+import time
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -31,6 +33,52 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 pipeline = AvinyaPipeline()
+
+# Lightweight sliding-window per-IP rate limiter to protect live Sarvam credits on public deployments
+_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+_RATE_LIMITED_PREFIXES = (
+    "/api/saathi/",
+    "/api/admin/ingest/",
+    "/api/admin/scrape",
+    "/api/admin/dictate",
+    "/api/admin/briefing",
+)
+
+
+@app.middleware("http")
+async def credit_guard_rate_limiter(request: Request, call_next):
+    path = request.url.path
+    client_host = request.client.host if request.client else "unknown"
+    if (
+        settings.rate_limit_per_min > 0
+        and client_host != "testclient"
+        and any(path.startswith(prefix) for prefix in _RATE_LIMITED_PREFIXES)
+    ):
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        ip_key = forwarded or client_host
+        now = time.monotonic()
+        bucket = _RATE_BUCKETS[ip_key]
+        while bucket and now - bucket[0] > 60.0:
+            bucket.popleft()
+        if len(bucket) >= settings.rate_limit_per_min:
+            return JSONResponse(
+                status_code=429,
+                content={
+                    "error": (
+                        f"Rate limit exceeded ({settings.rate_limit_per_min} req/min). "
+                        "Please wait a few seconds before sending another voice/AI query."
+                    )
+                },
+            )
+        bucket.append(now)
+    return await call_next(request)
+
+
+class AdminBriefingRequest(BaseModel):
+    workspace_id: str = "ssgmce_shegaon"
+    topic: str = "Key academic rules, safety norms, and senior tips for students"
+    language_code: str = "en-IN"
+    expressive_tts: bool = True
 
 
 class AskTextRequest(BaseModel):
@@ -322,6 +370,37 @@ async def admin_scrape_portal(payload: AdminScrapeRequest):
             title=payload.title,
             category=payload.category,
             institution=payload.institution,
+        )
+    except SarvamServiceError as exc:
+        return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
+
+
+@app.post("/api/admin/dictate")
+async def admin_dictate_circular(
+    audio: UploadFile = File(...),
+    language_code: str = Form("en-IN"),
+):
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Dictation audio is empty.")
+    try:
+        return pipeline.admin_dictate_circular(
+            audio_bytes=audio_bytes,
+            filename=audio.filename or "dictation.webm",
+            language_code=language_code,
+        )
+    except SarvamServiceError as exc:
+        return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
+
+
+@app.post("/api/admin/briefing")
+async def admin_audio_briefing(payload: AdminBriefingRequest):
+    try:
+        return pipeline.admin_generate_audio_briefing(
+            workspace_id=payload.workspace_id,
+            topic=payload.topic.strip() or "Key campus rules and senior warnings",
+            language_code=payload.language_code,
+            expressive_tts=payload.expressive_tts,
         )
     except SarvamServiceError as exc:
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})

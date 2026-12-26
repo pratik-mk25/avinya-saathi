@@ -364,15 +364,29 @@ class InstitutionalKnowledgeGraph:
             "documents": docs,
         }
 
+    def _runtime_path(self) -> Path:
+        from avinya.config import settings
+
+        if settings.is_vercel:
+            return settings.writable_storage_dir / self.storage_path.name
+        return self.storage_path
+
     def save(self) -> None:
-        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = self.snapshot()
-        self.storage_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        target = self._runtime_path()
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            payload = self.snapshot()
+            target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            # Read-only serverless filesystem fallback
+            pass
 
     def load(self) -> bool:
-        if not self.storage_path.exists():
+        runtime_path = self._runtime_path()
+        source_path = runtime_path if runtime_path.exists() else self.storage_path
+        if not source_path.exists():
             return False
-        raw = json.loads(self.storage_path.read_text(encoding="utf-8"))
+        raw = json.loads(source_path.read_text(encoding="utf-8"))
         self.graph.clear()
         self.documents.clear()
         self.version = int(raw.get("version", 1))

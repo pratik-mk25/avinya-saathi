@@ -86,11 +86,24 @@ class Settings:
     storage_dir: Path = field(
         default_factory=lambda: Path(os.getenv("AVINYA_STORAGE_DIR", "./storage")).resolve()
     )
+    rate_limit_per_min: int = field(
+        default_factory=lambda: int(os.getenv("AVINYA_RATE_LIMIT_PER_MIN", "30"))
+    )
     admin_passcode: str = field(
         default_factory=lambda: os.getenv("AVINYA_ADMIN_PASSCODE", "avinya-admin")
     )
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_v2_base_url: str = "https://api.sarvam.ai/v2"
+
+    @property
+    def is_vercel(self) -> bool:
+        return bool(os.getenv("VERCEL"))
+
+    @property
+    def writable_storage_dir(self) -> Path:
+        if self.is_vercel:
+            return Path("/tmp/avinya_storage")
+        return self.storage_dir
 
     @property
     def is_live(self) -> bool:

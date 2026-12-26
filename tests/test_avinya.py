@@ -191,6 +191,30 @@ def test_admin_feeder_incremental_ingest_and_publish(tmp_path):
         pipeline.kg.load()
 
 
+def test_admin_dictate_and_audio_briefing_studio():
+    r_dic = client.post(
+        "/api/admin/dictate",
+        files={"audio": ("sample.webm", b"RIFF0000WAVE", "audio/webm")},
+        data={"language_code": "en-IN"},
+    )
+    assert r_dic.status_code == 200
+    assert "transcript" in r_dic.json()
+
+    r_brief = client.post(
+        "/api/admin/briefing",
+        json={
+            "workspace_id": "vihang_club",
+            "topic": "Vihang Club projects, DGCA drone rules, and LiPo safety",
+            "language_code": "en-IN",
+            "expressive_tts": False,
+        },
+    )
+    assert r_brief.status_code == 200
+    body = r_brief.json()
+    assert body["workspace_id"] == "vihang_club"
+    assert len(body["script"]) > 20
+
+
 def test_seed_eval_harness_graphrag_beats_naive_rag(tmp_path):
     from avinya.config import settings
 

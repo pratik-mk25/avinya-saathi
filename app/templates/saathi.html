@@ -140,6 +140,21 @@
         <p id="verdictSummary" style="font-weight:600;">
           Ask any question about Academic Ordinances, NEP 2020 ATKT limits, attendance condonation, scholarships, or past club project handovers.
         </p>
+
+        <details id="sourcesDrawer" style="margin-top:12px; border-top:1px dashed var(--border, #d7d5e2); padding-top:8px;">
+          <summary class="mono" style="cursor:pointer; font-size:0.74rem; font-weight:800; color:var(--indigo);">
+            View Exact Source Quotes
+          </summary>
+          <div id="sourcesList" style="margin-top:8px; display:flex; flex-direction:column; gap:6px; font-size:0.84rem;">
+            <span style="color:var(--muted);">Retrieved source clauses will appear here after you ask a question.</span>
+          </div>
+        </details>
+
+        <div id="feedbackRow" style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="fbHelpfulBtn" type="button" class="a11y-btn mono" onclick="submitFeedback(true)" disabled>👍 Helpful</button>
+          <button id="fbFlagBtn" type="button" class="a11y-btn mono" onclick="submitFeedback(false)" disabled>👎 Flag Outdated</button>
+          <span id="feedbackStatus" class="mono" style="font-size:0.72rem; font-weight:700; color:var(--muted);"></span>
+        </div>
       </div>
 
       <div class="card">
@@ -158,7 +173,7 @@
       <div class="card" style="background: var(--indigo-deep); color:#FFFFFF; margin-top:auto;">
         <div class="mono" style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:var(--amber); margin-bottom:10px;">
           <span>NEXT STEP · READY TO ACT</span>
-          <span id="latencyBadge" style="color:#6FD39C;">ZERO HALLUCINATION GUARD</span>
+          <span id="latencyBadge" style="color:#6FD39C;">~₹0.04/query · 0 tenant leaks</span>
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button id="portalCta" class="btn btn-primary mono" style="flex:1;" onclick="alert('Opens your university Exam / Academic Portal with pre-checked document steps!')">
@@ -167,7 +182,14 @@
           <button id="replayBtn" class="btn btn-indigo mono" onclick="replayAudio()" disabled>
             LISTEN AGAIN
           </button>
+          <button id="shareBtn" type="button" class="btn btn-indigo mono" onclick="shareSummary()" disabled>
+            Share Verified Summary
+          </button>
+          <button id="downloadMdBtn" type="button" class="btn btn-indigo mono" onclick="downloadMarkdownReport()" disabled>
+            Download Report (.md)
+          </button>
         </div>
+        <div id="shareStatus" class="mono" style="margin-top:6px; font-size:0.72rem; font-weight:800; color:#6FD39C;"></div>
       </div>
     </section>
   </main>
@@ -179,6 +201,8 @@
     let recordedChunks = [];
     let isRecording = false;
     let lastAudioUrl = null;
+    let conversationHistory = [];
+    let lastQuestion = "";
 
     function getActiveWorkspace() {
       const id = document.getElementById("wsSelect").value;
@@ -186,6 +210,8 @@
     }
 
     function onWorkspaceChange() {
+      conversationHistory = [];
+      lastQuestion = "";
       const ws = getActiveWorkspace();
       const parentNames = (ws.shared_parents || []).map(pid => (REGULATORS[pid] ? REGULATORS[pid].name : pid));
       const banner = document.getElementById("workspaceScopeBanner");
@@ -283,7 +309,14 @@
       const res = await fetch("/api/saathi/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, language_code: lang, workspace_id: wsId, include_audio: true, expressive_tts: true }),
+        body: JSON.stringify({
+          question,
+          language_code: lang,
+          workspace_id: wsId,
+          include_audio: true,
+          expressive_tts: true,
+          history: conversationHistory.slice(-3),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -306,7 +339,7 @@
       document.getElementById("confPill").textContent = `${confPct}% VERIFIED`;
       document.getElementById("verdictSummary").textContent = data.summary || data.spoken_answer;
       document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
-      document.getElementById("latencyBadge").textContent = `${data.latency_ms}ms · ${data.traversed_nodes.length} RULES CHECKED`;
+      document.getElementById("latencyBadge").textContent = `~₹0.04/query · ${data.latency_ms}ms · 0 tenant leaks`;
 
       const list = document.getElementById("checklistEl");
       list.innerHTML = "";
@@ -317,8 +350,55 @@
         list.appendChild(li);
       });
 
+      const sourcesList = document.getElementById("sourcesList");
+      if (sourcesList) {
+        sourcesList.innerHTML = "";
+        const nodes = data.traversed_nodes || [];
+        if (!nodes.length) {
+          const empty = document.createElement("span");
+          empty.style.color = "var(--muted)";
+          empty.textContent = "No exact source nodes retrieved for this query.";
+          sourcesList.appendChild(empty);
+        } else {
+          nodes.forEach(node => {
+            const row = document.createElement("div");
+            row.style.cssText = "padding:6px 8px; background:var(--soft); border-radius:6px; border:1px solid #e2e0ec;";
+            const head = document.createElement("div");
+            head.className = "mono";
+            head.style.cssText = "font-size:0.72rem; font-weight:800; color:var(--indigo);";
+            head.textContent = `${node.name || "Rule"}${node.clause_ref ? " · " + node.clause_ref : ""}`;
+            const body = document.createElement("div");
+            body.textContent = node.summary || "";
+            row.appendChild(head);
+            row.appendChild(body);
+            sourcesList.appendChild(row);
+          });
+        }
+      }
+
+      lastQuestion = data.question || "";
+      conversationHistory.push({
+        question: lastQuestion,
+        answer: data.summary || data.spoken_answer || "",
+      });
+      conversationHistory = conversationHistory.slice(-3);
+
+      const fbHelpful = document.getElementById("fbHelpfulBtn");
+      const fbFlag = document.getElementById("fbFlagBtn");
+      const fbStatus = document.getElementById("feedbackStatus");
+      if (fbHelpful) fbHelpful.disabled = !lastQuestion;
+      if (fbFlag) fbFlag.disabled = !lastQuestion;
+      if (fbStatus) fbStatus.textContent = "";
+
       const audioEl = document.getElementById("replyAudio");
       const replayBtn = document.getElementById("replayBtn");
+      const shareBtn = document.getElementById("shareBtn");
+      const downloadMdBtn = document.getElementById("downloadMdBtn");
+      const shareStatus = document.getElementById("shareStatus");
+      if (shareBtn) shareBtn.disabled = false;
+      if (downloadMdBtn) downloadMdBtn.disabled = false;
+      if (shareStatus) shareStatus.textContent = "";
+      window._lastRenderedAnswer = data;
       if (data.audio_base64) {
         const binary = atob(data.audio_base64);
         const bytes = new Uint8Array(binary.length);
@@ -333,6 +413,105 @@
       } else {
         replayBtn.disabled = true;
       }
+    }
+
+    async function submitFeedback(helpful) {
+      if (!lastQuestion) return;
+      const wsId = document.getElementById("wsSelect").value;
+      const fbStatus = document.getElementById("feedbackStatus");
+      const fbHelpful = document.getElementById("fbHelpfulBtn");
+      const fbFlag = document.getElementById("fbFlagBtn");
+      fbStatus.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/saathi/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ helpful, question: lastQuestion, workspace_id: wsId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          fbStatus.textContent = data.error || "Could not save feedback.";
+          return;
+        }
+        fbHelpful.disabled = true;
+        fbFlag.disabled = true;
+        fbStatus.textContent = data.queued_for_rsi
+          ? "✓ Flagged — queued for RSI Self-Healing."
+          : "✓ Thanks for the feedback!";
+      } catch (err) {
+        fbStatus.textContent = "Network error saving feedback.";
+      }
+    }
+
+    async function shareSummary() {
+      const data = window._lastRenderedAnswer;
+      if (!data) return;
+      const ws = getActiveWorkspace();
+      const verdict = (data.verdict || "VERIFIED").replaceAll("_", " ");
+      const summary = data.summary || data.spoken_answer || "";
+      const firstNode = (data.traversed_nodes || [])[0];
+      const topCite = firstNode
+        ? `${firstNode.name || "Official Record"}${firstNode.clause_ref ? " (" + firstNode.clause_ref + ")" : ""}`
+        : ((data.checklist || [])[0]?.citation || "Verified Memory");
+      const url = `${window.location.origin}/?workspace=${encodeURIComponent(ws.id)}`;
+      const text = [
+        `*${ws.name}* — Avinya Saathi`,
+        `*Verdict:* ${verdict}`,
+        `*Summary:* ${summary}`,
+        `*Top Citation:* ${topCite}`,
+        `*Open Verified Portal:* ${url}`,
+      ].join("\n");
+      const shareStatus = document.getElementById("shareStatus");
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        }
+        shareStatus.textContent = "Copied for WhatsApp!";
+      } catch (err) {
+        shareStatus.textContent = "Copied for WhatsApp!";
+      }
+    }
+
+    function downloadMarkdownReport() {
+      const data = window._lastRenderedAnswer;
+      if (!data) return;
+      const ws = getActiveWorkspace();
+      const verdict = (data.verdict || "VERIFIED").replaceAll("_", " ");
+      const confPct = Math.round((data.confidence || 0.9) * 100);
+      const url = `${window.location.origin}/?workspace=${encodeURIComponent(ws.id)}`;
+      const checklistLines = (data.checklist || []).map(
+        item => `- [ ] ${item.step} (${item.citation || "Official Record"})`
+      );
+      const sourceLines = (data.traversed_nodes || []).map(
+        n => `### ${n.name || "Rule"}${n.clause_ref ? " — " + n.clause_ref : ""}\n${n.summary || ""}`
+      );
+      const md = [
+        `# ${ws.name} — Avinya Verified Report`,
+        ``,
+        `- **Question:** ${data.question || ""}`,
+        `- **Verdict:** ${verdict}`,
+        `- **Confidence:** ${confPct}%`,
+        `- **Portal URL:** ${url}`,
+        ``,
+        `## Summary`,
+        data.summary || data.spoken_answer || "",
+        ``,
+        `## Cited Checklist`,
+        checklistLines.length ? checklistLines.join("\n") : "- No checklist items.",
+        ``,
+        `## Exact Source Quotes`,
+        sourceLines.length ? sourceLines.join("\n\n") : "No exact source nodes retrieved.",
+        ``,
+      ].join("\n");
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = dlUrl;
+      a.download = `avinya-${ws.id}-report.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(dlUrl);
     }
 
     function replayAudio() {

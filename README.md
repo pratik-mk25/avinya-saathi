@@ -53,7 +53,13 @@ Instead of building a single hardcoded chatbot, **Avinya** implements **one reus
 2. **RSI Loop 2 — Closed-Loop Acoustic Pronunciation RSI (`Sarvam TTS → Saaras v4 STT`):** Feeds generated `.wav` audio back into `Saaras v4` to catch real-world pronunciation bugs and monotonically promotes verified fixes into `storage/speech_lexicon.json`.
 3. **RSI Loop 3 — Knowledge-Gap Self-Healing Queue (`/admin`):** Logs anonymized `NEEDS_OFFICIAL_CHECK` blind spots per workspace; once an admin uploads or dictates the missing circular, clicking **Re-Verify & Heal** re-tests open gaps via `Sarvam Prism` (`OPEN → SELF_HEALED`).
 
-### 3. Beta Testers Track — Two Concrete TTS Text-Front-End Findings + Fixes
+### 3. Days 4–5 UX, Conversational Memory & Feedback Loop
+- **3-Turn Conversational Memory:** `POST /api/saathi/ask` carries the last 3 Q&A turns via `history` so students, parents, and advocates can ask natural follow-up questions without repeating context.
+- **Collapsible Verbatim Source Quotes Drawer:** Every answer card includes a `<details>` drawer showing retrieved `traversed_nodes` summaries and exact clause references for instant verification.
+- **User Feedback → RSI Self-Healing Queue:** `👍 Helpful` / `👎 Flag Outdated` buttons (`POST /api/saathi/feedback`) let users flag stale or missing rules straight into the `/admin` RSI Self-Healing Queue (`gap_tracker`) for re-verification.
+- **Optional Standalone Local TTS Script (`scripts/local_chatterbox_demo.py`):** Offline demo showing how Avinya's `normalize_for_speech()` and `storage/speech_lexicon.json` also improve local Chatterbox TTS pronunciation alongside Sarvam's latest TTS model.
+
+### 4. Beta Testers Track — Two Concrete TTS Text-Front-End Findings + Fixes
 1. **Context-Dependent Text Normalization (TN) Failure on Roman Numerals & Legal Symbols:** Raw TTS turned `"VII or VIII semester"` into `"VII or AIE"` and dropped `"Section"` on `§318`/`§63`. Our pre-TTS normalizer boosted round-trip `TTS → Saaras v4` acoustic accuracy from **`65% → 94% (+29%)`** on university clauses and **`+9%`** on legal clauses without corrupting acronyms (`IITM`, `ATKT`, `5V`).
 2. **G2P Out-of-Vocabulary (OOV) Compound-Word Morpheme Mis-segmentation:** Raw TTS mispronounced `"quadcopter"` as `"quadtacter"`. Adding morpheme-boundary splitting (`quadcopter → quad copter`, `DigitalSky → Digital Sky`, `SpeedyBee → Speedy Bee`) in `SpeechLexicon` fixed the phonetic drift cleanly.
 
@@ -95,3 +101,4 @@ PYTHONPATH=. python -m evals.run_v3_evals
 - **Day 1 (Dec 25):** Two-Portal architecture (`Avinya Feeder` + `Avinya Saathi`), 7 Sarvam integrations, Knowledge Graph, UX4G-accessible UI, and behind-the-scenes Eval harness.
 - **Day 2 (Dec 26):** 612 real official PDF pages OCR'd (UGC, IITM, SGBAU/SSGMCE, Vihang Club), Vercel Fluid Compute live deploy (`https://avinya-saathi.vercel.app/hub`), 3 Flagship Products (Club · University · Legal), 3 Bounded RSI Loops (`65% → 94%` acoustic proof), 1-Click Domain Blueprints, HippoRAG PPR+RRF, Graphiti bi-temporal staleness tagging, Bulk Large-PDF Auto-Splitter, and `15/15` CI tests.
 - **Day 3 (Dec 27):** G2P OOV compound-word morpheme-splitting finding (`"quadcopter"` → `"quad copter"`), warmer expressive voice mentoring prompt, Stranger-Test UX onboarding polish, and full README + eval documentation overhaul.
+- **Days 4–5 (Dec 28–29):** 3-turn conversational memory (`history` on `/api/saathi/ask`), collapsible Verbatim Source Quotes drawer, `👍/👎 Flag Outdated` feedback wired into the RSI Self-Healing Queue, and optional standalone local Chatterbox script (`scripts/local_chatterbox_demo.py`).

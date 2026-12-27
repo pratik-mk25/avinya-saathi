@@ -355,12 +355,28 @@ class AvinyaPipeline:
         institution: str | None = None,
         include_audio: bool = True,
         expressive_tts: bool = True,
+        history: list[dict[str, str]] | None = None,
         _record_gap: bool = True,
     ) -> SaathiAnswer:
         """Full Voice-First Grounded QA Pipeline strictly isolated to one Workspace + its linked parents."""
         started = time.monotonic()
         lang_spec = SUPPORTED_LANGUAGES.get(language_code, SUPPORTED_LANGUAGES["en-IN"])
         products_used: list[str] = ["Token Factory (EmbeddingGemma 2)"]
+        recent_history = [
+            t for t in (history or []) if isinstance(t, dict) and (t.get("question") or t.get("answer"))
+        ][-3:]
+        history_prefix = ""
+        if recent_history:
+            lines = []
+            for turn in recent_history:
+                q_prev = str(turn.get("question", "")).strip()
+                a_prev = str(turn.get("answer", "")).strip()
+                if q_prev:
+                    lines.append(f"Prev Q: {q_prev}")
+                if a_prev:
+                    lines.append(f"Prev A: {a_prev[:300]}")
+            if lines:
+                history_prefix = "[Recent conversation context:\n" + "\n".join(lines) + "]\n\n"
 
         # Resolve strictly-isolated allowed namespaces (own institute/club + its linked regulatory bodies)
         ws = self.workspaces.get_workspace(workspace_id)
@@ -414,7 +430,7 @@ class AvinyaPipeline:
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
         if settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
-                question=question,
+                question=f"{history_prefix}{question}",
                 graph_context=context_text,
                 target_language_name=lang_spec.name,
                 workspace_name=active_scope,

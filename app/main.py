@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+import json
 from pathlib import Path
 import time
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ from pydantic import BaseModel
 from avinya.config import SUPPORTED_LANGUAGES, settings
 from avinya.pipeline import AvinyaPipeline
 from avinya.sarvam.client import SarvamServiceError
+from avinya.sarvam.tts import normalize_for_speech
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -88,6 +90,32 @@ class AskTextRequest(BaseModel):
     institution: Optional[str] = None
     include_audio: bool = True
     expressive_tts: bool = True
+    history: list[dict[str, str]] = []
+
+
+class FeedbackRequest(BaseModel):
+    helpful: bool
+    question: str
+    workspace_id: str = "ssgmce_shegaon"
+
+
+class BetaNormalizeRequest(BaseModel):
+    text: str
+    language_code: str = "en-IN"
+
+
+class VoiceAgentToolRequest(BaseModel):
+    workspace_id: str = "ssgmce_shegaon"
+    question: str
+    language_code: str = "en-IN"
+
+
+class MCPInvokeRequest(BaseModel):
+    tool: str
+    arguments: dict = {}
+
+
+_VOICE_AGENT_EVENTS: deque[dict] = deque(maxlen=25)
 
 
 class AdminTextFeedRequest(BaseModel):
@@ -128,6 +156,157 @@ class SpawnBlueprintRequest(BaseModel):
 # -----------------------------------------------------------------------------
 # HTML Portals (Part 2: Common User Portal at /, Part 1: Admin Feeder at /admin)
 # -----------------------------------------------------------------------------
+
+
+@app.get("/beta-lab", response_class=HTMLResponse)
+async def beta_testers_lab(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="beta_lab.html",
+        context={
+            "is_live": settings.is_live,
+            "languages": list(SUPPORTED_LANGUAGES.values()),
+        },
+    )
+
+
+@app.post("/api/beta-lab/normalize")
+async def beta_lab_normalize(payload: BetaNormalizeRequest):
+    return {
+        "raw": payload.text,
+        "normalized": normalize_for_speech(payload.text, language_code=payload.language_code),
+        "language_code": payload.language_code,
+    }
+
+
+@app.post("/api/voice-agent/tool")
+async def voice_agent_tool(payload: VoiceAgentToolRequest):
+    if not payload.question.strip():
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
+    answer = pipeline.ask_question(
+        question=payload.question.strip(),
+        language_code=payload.language_code,
+        workspace_id=payload.workspace_id,
+        include_audio=False,
+        expressive_tts=False,
+    )
+    citations = [
+        (n.get("clause_ref") or n.get("name") or "Official Record")
+        for n in answer.traversed_nodes[:5]
+    ]
+    event = {
+        "workspace_id": payload.workspace_id,
+        "question": answer.question,
+        "spoken_text": answer.spoken_answer,
+        "verdict": answer.verdict,
+        "confidence": answer.confidence,
+        "citations": citations,
+        "latency_ms": answer.latency_ms,
+        "ts": round(time.time(), 2),
+    }
+    _VOICE_AGENT_EVENTS.append(event)
+    return event
+
+
+@app.get("/api/voice-agent/stream")
+async def voice_agent_stream():
+    def event_gen():
+        if _VOICE_AGENT_EVENTS:
+            for ev in list(_VOICE_AGENT_EVENTS)[-5:]:
+                yield f"event: tool_call\ndata: {json.dumps(ev)}\n\n"
+        else:
+            yield f"event: heartbeat\ndata: {json.dumps({'status': 'ready', 'events': 0})}\n\n"
+
+    return StreamingResponse(event_gen(), media_type="text/event-stream")
+
+
+@app.get("/api/mcp/tools")
+async def mcp_list_tools():
+    return {
+        "protocol": "mcp/1.0",
+        "server": "avinya-cowork",
+        "tools": [
+            {
+                "name": "avinya_query_rules",
+                "description": "Query an isolated Avinya workspace's Knowledge Graph and linked regulators.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "workspace_id": {"type": "string", "default": "ssgmce_shegaon"},
+                        "question": {"type": "string"},
+                        "language_code": {"type": "string", "default": "en-IN"},
+                    },
+                    "required": ["question"],
+                },
+            },
+            {
+                "name": "avinya_list_workspaces",
+                "description": "List all isolated workspaces and linked regulatory parents.",
+                "inputSchema": {"type": "object", "properties": {}},
+            },
+            {
+                "name": "avinya_normalize_speech",
+                "description": "Apply Avinya's acoustic TN/G2P speech normalizer for Indian English & Indic TTS.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string"},
+                        "language_code": {"type": "string", "default": "en-IN"},
+                    },
+                    "required": ["text"],
+                },
+            },
+            {
+                "name": "avinya_flag_gap",
+                "description": "Queue an unanswered or outdated question into the RSI Self-Healing Queue.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "workspace_id": {"type": "string", "default": "ssgmce_shegaon"},
+                        "question": {"type": "string"},
+                    },
+                    "required": ["question"],
+                },
+            },
+        ],
+    }
+
+
+@app.post("/api/mcp/invoke")
+async def mcp_invoke_tool(payload: MCPInvokeRequest):
+    args = payload.arguments or {}
+    if payload.tool == "avinya_query_rules":
+        question = str(args.get("question", "")).strip()
+        if not question:
+            raise HTTPException(status_code=400, detail="Missing required argument: question")
+        ans = pipeline.ask_question(
+            question=question,
+            workspace_id=str(args.get("workspace_id", "ssgmce_shegaon")),
+            language_code=str(args.get("language_code", "en-IN")),
+            include_audio=False,
+        )
+        return {"tool": payload.tool, "result": ans.model_dump(exclude={"audio_base64"})}
+    if payload.tool == "avinya_list_workspaces":
+        return {"tool": payload.tool, "result": pipeline.workspaces.to_dict()}
+    if payload.tool == "avinya_normalize_speech":
+        text = str(args.get("text", ""))
+        lang = str(args.get("language_code", "en-IN"))
+        return {
+            "tool": payload.tool,
+            "result": {
+                "raw": text,
+                "normalized": normalize_for_speech(text, language_code=lang),
+                "language_code": lang,
+            },
+        }
+    if payload.tool == "avinya_flag_gap":
+        ws_id = str(args.get("workspace_id", "ssgmce_shegaon"))
+        question = str(args.get("question", "")).strip()
+        if not question:
+            raise HTTPException(status_code=400, detail="Missing required argument: question")
+        gap = pipeline.gap_tracker.record_gap(ws_id, question)
+        return {"tool": payload.tool, "result": {"status": "queued", "gap": gap}}
+    raise HTTPException(status_code=400, detail=f"Unknown MCP tool: {payload.tool}")
 
 
 @app.get("/hub", response_class=HTMLResponse)
@@ -294,10 +473,22 @@ async def saathi_ask_text(payload: AskTextRequest):
             institution=payload.institution,
             include_audio=payload.include_audio,
             expressive_tts=payload.expressive_tts,
+            history=payload.history,
         )
         return answer.model_dump()
     except SarvamServiceError as exc:
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
+
+
+@app.post("/api/saathi/feedback")
+async def saathi_feedback(payload: FeedbackRequest):
+    if not payload.helpful and payload.question.strip():
+        pipeline.gap_tracker.record_gap(payload.workspace_id, payload.question.strip())
+    return {
+        "status": "recorded",
+        "helpful": payload.helpful,
+        "queued_for_rsi": not payload.helpful,
+    }
 
 
 @app.post("/api/saathi/voice")

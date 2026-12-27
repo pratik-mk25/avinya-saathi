@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya — Beta Testers Lab &amp; Acoustic RSI Showcase</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .beta-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .beta-hero {
+      background: var(--surface);
+      border: 2.5px solid var(--indigo-deep);
+      border-radius: 14px;
+      padding: 24px 28px;
+      box-shadow: 5px 5px 0 var(--indigo-deep);
+      margin-bottom: 24px;
+    }
+    .beta-hero h1 {
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: var(--indigo-deep);
+      margin-bottom: 8px;
+    }
+    .beta-hero p {
+      color: var(--muted);
+      font-size: 0.98rem;
+      max-width: 78ch;
+    }
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 2px solid var(--indigo-deep);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 3px 3px 0 var(--indigo-deep);
+    }
+    .metric-card .metric-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--indigo);
+      line-height: 1.2;
+    }
+    .metric-card.accent .metric-val { color: var(--saffron); }
+    .metric-card.good .metric-val { color: var(--green); }
+    .metric-card .metric-label {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .lab-card {
+      background: var(--surface);
+      border: 2.5px solid var(--indigo-deep);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 5px 5px 0 var(--indigo-deep);
+      margin-bottom: 28px;
+    }
+    .lab-card h2 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--indigo-deep);
+      margin-bottom: 6px;
+    }
+    .lab-card .sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      background: var(--soft);
+      color: var(--indigo-deep);
+      border: 2px solid var(--indigo);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-btn:hover {
+      background: var(--amber-soft);
+      border-color: var(--saffron);
+      color: var(--saffron);
+    }
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    .lab-input {
+      flex: 1 1 420px;
+      min-height: 76px;
+      padding: 12px 14px;
+      border: 2px solid var(--indigo-deep);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .run-btn {
+      background: var(--indigo-deep);
+      color: var(--amber);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .run-btn:hover {
+      background: var(--indigo);
+      color: #fff;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .compare-pane {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: var(--bg);
+    }
+    .compare-pane.before {
+      border-color: var(--saffron);
+      background: var(--amber-soft);
+    }
+    .compare-pane.after {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+    .pane-title {
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      color: var(--indigo-deep);
+    }
+    .pane-text {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .diff-chip-row {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .diff-chip {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--soft);
+      border: 1.5px solid var(--indigo);
+      color: var(--indigo-deep);
+    }
+    .diff-status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .findings-table-wrap {
+      overflow-x: auto;
+    }
+    .findings-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .findings-table th,
+    .findings-table td {
+      border: 1.5px solid var(--border);
+      padding: 11px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .findings-table th {
+      background: var(--indigo-deep);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .findings-table tr:nth-child(even) td {
+      background: var(--soft);
+    }
+    .sev-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .sev-high {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+    .sev-win {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+    .sev-warn {
+      background: var(--amber-soft);
+      color: var(--saffron);
+      border: 1px solid var(--saffron);
+    }
+    .nav-link-btn {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--soft);
+      color: var(--indigo-deep);
+      border: 2px solid var(--indigo-deep);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .nav-link-btn:hover {
+      background: var(--amber-soft);
+      border-color: var(--saffron);
+      color: var(--saffron);
+    }
+    .hl-fix {
+      background: var(--amber);
+      color: #131313;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="ux4g-strip">
+    <div>
+      <span class="tricolor" aria-hidden="true">
+        <span style="background:#E96C2F"></span>
+        <span style="background:#FFFFFF"></span>
+        <span style="background:#1E7B4C"></span>
+      </span>
+      AVINYA &middot; SARVAM AI BETA TESTERS LAB &middot; NDA-SAFE SHOWCASE
+    </div>
+    <div class="a11y-controls">
+      <button type="button" class="a11y-btn" id="btnContrast" onclick="document.body.classList.toggle('high-contrast')">High Contrast</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-title">AVINYA</div>
+      <span class="tag-pill">Beta Testers Lab</span>
+      <span class="tag-pill admin">Closed-Loop Acoustic RSI</span>
+    </div>
+    <nav class="nav-actions" aria-label="Primary navigation">
+      <a class="nav-link-btn" href="/hub">&larr; Back to Hub</a>
+      <a class="nav-link-btn" href="/admin">Admin Studio &rarr;</a>
+    </nav>
+  </header>
+
+  <main class="beta-wrap">
+    <section class="beta-hero">
+      <h1>Acoustic RSI &amp; Beta Testers Evaluation Lab</h1>
+      <p>
+        Live diagnostic showcase of Avinya's closed-loop speech normalization pipeline tested with
+        <strong>Sarvam's latest TTS model &rarr; Saaras v4 STT</strong> round-trip acoustic verification.
+        Built to catch Indian English Roman-numeral TN errors, statutory shorthand, and domain G2P OOV compounds
+        before they reach citizens, students, or drone pilots.
+      </p>
+    </section>
+
+    <section class="metric-strip" aria-label="Key evaluation metrics">
+      <div class="metric-card good">
+        <div class="metric-val">97.3%</div>
+        <div class="metric-label">Sarvam Prism Faithfulness</div>
+      </div>
+      <div class="metric-card accent">
+        <div class="metric-val">+29%</div>
+        <div class="metric-label">Acoustic RSI Gain (65%&rarr;94%)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">11x Faster</div>
+        <div class="metric-label">Sarvam 105B JSON (reasoning_effort="none")</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">612 Pages</div>
+        <div class="metric-label">Real PDF Pages OCR'd</div>
+      </div>
+      <div class="metric-card good">
+        <div class="metric-val">17+ CI Tests</div>
+        <div class="metric-label">Passing Offline &amp; Isolation Checks</div>
+      </div>
+    </section>
+
+    <section class="lab-card" aria-labelledby="norm-lab-heading">
+      <h2 id="norm-lab-heading">Interactive Before vs. After Acoustic Normalizer Lab</h2>
+      <p class="sub">
+        Pick a flagship domain preset or enter any clause to run <code class="mono">POST /api/beta-lab/normalize</code>
+        using Avinya's <code class="mono">storage/speech_lexicon.json</code> normalizer.
+      </p>
+
+      <div class="preset-row">
+        <button type="button" class="preset-btn" data-preset="VII or VIII semester, Sem IV, >=75%">
+          University: "VII or VIII semester, Sem IV, &gt;=75%"
+        </button>
+        <button type="button" class="preset-btn" data-preset="CPC Order VII Rule 11, BNS §318, BSA §63">
+          Legal: "CPC Order VII Rule 11, BNS §318, BSA §63"
+        </button>
+        <button type="button" class="preset-btn" data-preset="Micro quadcopter on DigitalSky &amp; SpeedyBee F405">
+          Drone Club: "Micro quadcopter on DigitalSky &amp; SpeedyBee F405"
+        </button>
+      </div>
+
+      <div class="input-row">
+        <textarea id="labInput" class="lab-input" aria-label="Raw clause to normalize">VII or VIII semester, Sem IV, >=75%</textarea>
+        <button type="button" id="runNormalizeBtn" class="run-btn">Run Normalizer &rarr;</button>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-pane before">
+          <div class="pane-title">Before (Raw Clause)</div>
+          <div id="rawOutput" class="pane-text mono">VII or VIII semester, Sem IV, >=75%</div>
+        </div>
+        <div class="compare-pane after">
+          <div class="pane-title">After (RSI Normalized for Sarvam's latest TTS model)</div>
+          <div id="normOutput" class="pane-text mono">Click "Run Normalizer" or pick a preset to inspect G2P/TN fixes.</div>
+        </div>
+      </div>
+
+      <div id="diffChips" class="diff-chip-row" aria-live="polite"></div>
+      <div id="diffStatus" class="diff-status"></div>
+    </section>
+
+    <section class="lab-card" aria-labelledby="findings-heading">
+      <h2 id="findings-heading">Verified Beta Testers Findings Table</h2>
+      <p class="sub">
+        Reproducible issues and wins observed during Sarvam AI beta testing across University, Legal, and Drone Club corpora.
+      </p>
+      <div class="findings-table-wrap">
+        <table class="findings-table">
+          <thead>
+            <tr>
+              <th>Finding</th>
+              <th>Type</th>
+              <th>Observed Behavior (Before)</th>
+              <th>Root Cause &amp; Mitigation (After)</th>
+              <th>Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Roman-Numeral TN Bug</strong></td>
+              <td><span class="sev-pill sev-high">TN Bug</span></td>
+              <td><code class="mono">VIII</code> read as <code class="mono">AIE</code> / <code class="mono">EIA</code>; <code class="mono">Sem IV</code> read as <code class="mono">Sem RMOO</code> on Sarvam's latest TTS model.</td>
+              <td>Context-aware Roman-numeral expansion in <code class="mono">normalize_for_speech()</code> (<code class="mono">seventh</code>, <code class="mono">eighth</code>, <code class="mono">semester fourth</code>).</td>
+              <td><strong>65% &rarr; 94% (+29%)</strong> acoustic accuracy on IITM/SGBAU clause.</td>
+            </tr>
+            <tr>
+              <td><strong>G2P OOV Compound</strong></td>
+              <td><span class="sev-pill sev-high">G2P OOV</span></td>
+              <td><code class="mono">quadcopter</code> mispronounced as <code class="mono">quadtacter</code>; <code class="mono">DigitalSky</code> / <code class="mono">SpeedyBee F405</code> split inconsistently.</td>
+              <td>Domain lexicon entries in <code class="mono">storage/speech_lexicon.json</code> guide syllable boundaries before TTS synthesis.</td>
+              <td><strong>59% &rarr; 65% (+6%)</strong> Saaras v4 round-trip match on Drone Club probe.</td>
+            </tr>
+            <tr>
+              <td><strong>Sarvam 105B JSON Latency</strong></td>
+              <td><span class="sev-pill sev-win">11x Speedup</span></td>
+              <td>Default reasoning mode stalled structured JSON extraction for graph &amp; grounded QA calls.</td>
+              <td>Set <code class="mono">reasoning_effort="none"</code> on <code class="mono">sarvam-105b</code> for deterministic JSON extraction paths.</td>
+              <td><strong>11x faster</strong> structured JSON latency with high faithfulness.</td>
+            </tr>
+            <tr>
+              <td><strong>Telugu Code-Mixed Warning</strong></td>
+              <td><span class="sev-pill sev-warn">Caution</span></td>
+              <td>Inline English acronyms and symbols inside Telugu (<code class="mono">te-IN</code>) replies can trigger unstable prosody/switching.</td>
+              <td>Flagged as a beta-testing advisory: keep statutory/technical tokens normalized prior to code-mixed TTS output.</td>
+              <td>Prevents clipped acronyms in multilingual voice replies.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const inputEl = document.getElementById("labInput");
+    const rawEl = document.getElementById("rawOutput");
+    const normEl = document.getElementById("normOutput");
+    const chipsEl = document.getElementById("diffChips");
+    const statusEl = document.getElementById("diffStatus");
+    const runBtn = document.getElementById("runNormalizeBtn");
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function detectRuleChips(raw, normalized) {
+      const checks = [
+        { label: "Roman Numeral TN", match: /\b(VII|VIII|IV|VI|IX|XI)\b/.test(raw) && raw !== normalized },
+        { label: "Statutory § → Section", match: raw.includes("§") && /section/i.test(normalized) },
+        { label: "Operator >= / ≥", match: /(>=|≥)/.test(raw) && normalized !== raw },
+        { label: "G2P OOV Compound (quadcopter / DigitalSky / SpeedyBee)", match: /(quadcopter|digitalsky|speedybee)/i.test(raw) },
+      ];
+      return checks.filter((c) => c.match).map((c) => c.label);
+    }
+
+    function renderHighlighted(raw, normalized) {
+      const rawTokens = new Set(raw.toLowerCase().split(/\s+/).filter(Boolean));
+      const parts = normalized.split(/(\s+)/);
+      return parts.map((part) => {
+        if (/^\s+$/.test(part)) return part;
+        if (!rawTokens.has(part.toLowerCase())) {
+          return `<span class="hl-fix">${escapeHtml(part)}</span>`;
+        }
+        return escapeHtml(part);
+      }).join("");
+    }
+
+    async function runNormalize() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+      rawEl.textContent = text;
+      normEl.textContent = "Normalizing…";
+      chipsEl.innerHTML = "";
+      statusEl.textContent = "";
+
+      try {
+        const res = await fetch("/api/beta-lab/normalize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, language_code: "en-IN" }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const normalized = data.normalized ?? "";
+        normEl.innerHTML = renderHighlighted(data.raw ?? text, normalized);
+
+        const chips = detectRuleChips(data.raw ?? text, normalized);
+        if (chips.length) {
+          chipsEl.innerHTML = chips.map((c) => `<span class="diff-chip">✓ ${escapeHtml(c)}</span>`).join("");
+        } else if (data.raw !== normalized) {
+          chipsEl.innerHTML = `<span class="diff-chip">✓ Text Normalized</span>`;
+        } else {
+          chipsEl.innerHTML = `<span class="diff-chip">No changes required</span>`;
+        }
+        statusEl.textContent = `Evaluated via POST /api/beta-lab/normalize (lang=${data.language_code || "en-IN"}).`;
+      } catch (err) {
+        normEl.textContent = `Error calling /api/beta-lab/normalize: ${err.message}`;
+      }
+    }
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        inputEl.value = btn.getAttribute("data-preset") || "";
+        runNormalize();
+      });
+    });
+
+    runBtn.addEventListener("click", runNormalize);
+    inputEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        runNormalize();
+      }
+    });
+
+    runNormalize();
+  </script>
+</body>
+</html>

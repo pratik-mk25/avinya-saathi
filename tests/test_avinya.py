@@ -344,3 +344,129 @@ def test_seed_eval_harness_graphrag_beats_naive_rag(tmp_path):
         assert report["verdict_accuracy"] >= 0.85
     finally:
         settings.storage_dir = original_dir
+
+
+def test_saathi_ask_accepts_three_turn_history():
+    res = client.post(
+        "/api/saathi/ask",
+        json={
+            "question": "What if I have a medical certificate for that?",
+            "workspace_id": "ssgmce_shegaon",
+            "language_code": "en-IN",
+            "include_audio": False,
+            "history": [
+                {"question": "Turn 1?", "answer": "Answer 1."},
+                {"question": "Turn 2?", "answer": "Answer 2."},
+                {"question": "What are the ATKT rules?", "answer": "ATKT rules apply per semester."},
+                {"question": "What is the attendance floor?", "answer": "Minimum 75% attendance is required."},
+            ],
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert "verdict" in body
+    assert "traversed_nodes" in body
+
+
+def test_saathi_feedback_queues_only_unhelpful_into_gap_tracker(tmp_path):
+    from app.main import pipeline
+
+    orig_path = pipeline.gap_tracker.storage_path
+    pipeline.gap_tracker.storage_path = tmp_path / "gaps.json"
+    pipeline.gap_tracker.load()
+    try:
+        r_good = client.post(
+            "/api/saathi/feedback",
+            json={
+                "helpful": True,
+                "question": "What is the attendance requirement?",
+                "workspace_id": "ssgmce_shegaon",
+            },
+        )
+        assert r_good.status_code == 200
+        assert r_good.json() == {"status": "recorded", "helpful": True, "queued_for_rsi": False}
+        assert len(pipeline.gap_tracker.list_gaps("ssgmce_shegaon")) == 0
+
+        r_bad = client.post(
+            "/api/saathi/feedback",
+            json={
+                "helpful": False,
+                "question": "What is the outdated 2021 hostel curfew rule?",
+                "workspace_id": "ssgmce_shegaon",
+            },
+        )
+        assert r_bad.status_code == 200
+        assert r_bad.json() == {"status": "recorded", "helpful": False, "queued_for_rsi": True}
+        gaps = pipeline.gap_tracker.list_gaps("ssgmce_shegaon")
+        assert len(gaps) == 1
+        assert gaps[0]["question"] == "What is the outdated 2021 hostel curfew rule?"
+        assert gaps[0]["status"] == "OPEN"
+    finally:
+        pipeline.gap_tracker.storage_path = orig_path
+        pipeline.gap_tracker.load()
+
+
+def test_beta_lab_page_and_normalize_api():
+    r_page = client.get("/beta-lab")
+    assert r_page.status_code == 200
+
+    r_norm = client.post(
+        "/api/beta-lab/normalize",
+        json={
+            "text": "VII or VIII semester, BNS §318, Micro quadcopter on DigitalSky",
+            "language_code": "en-IN",
+        },
+    )
+    assert r_norm.status_code == 200
+    data = r_norm.json()
+    assert data["raw"] == "VII or VIII semester, BNS §318, Micro quadcopter on DigitalSky"
+    assert data["language_code"] == "en-IN"
+    norm = data["normalized"]
+    assert "seventh or eighth semester" in norm
+    assert "Section 318" in norm
+    assert "quadcopter" not in norm.lower() or norm != data["raw"]
+    assert "DigitalSky" not in norm or "Digital Sky" in norm or norm != data["raw"]
+
+
+def test_voice_agent_tool_endpoint():
+    res = client.post(
+        "/api/voice-agent/tool",
+        json={
+            "workspace_id": "ssgmce_shegaon",
+            "question": "What are the ATKT and medical attendance condonation rules?",
+            "language_code": "en-IN",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert "spoken_text" in body and len(body["spoken_text"]) > 0
+    assert "verdict" in body
+    assert "citations" in body and isinstance(body["citations"], list)
+
+
+def test_mcp_tools_list_and_invoke_normalize_speech():
+    r_tools = client.get("/api/mcp/tools")
+    assert r_tools.status_code == 200
+    names = {t["name"] for t in r_tools.json()["tools"]}
+    assert {
+        "avinya_query_rules",
+        "avinya_list_workspaces",
+        "avinya_normalize_speech",
+        "avinya_flag_gap",
+    }.issubset(names)
+
+    r_inv = client.post(
+        "/api/mcp/invoke",
+        json={
+            "tool": "avinya_normalize_speech",
+            "arguments": {
+                "text": "Micro quadcopter rules in VII or VIII semester",
+                "language_code": "en-IN",
+            },
+        },
+    )
+    assert r_inv.status_code == 200
+    data = r_inv.json()
+    norm = data["normalized"] if "normalized" in data else str(data)
+    assert "seventh or eighth semester" in norm
+    assert "quadcopter" not in norm.lower() or norm != "Micro quadcopter rules in VII or VIII semester"

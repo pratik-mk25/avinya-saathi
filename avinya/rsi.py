@@ -30,6 +30,12 @@ DEFAULT_SPEECH_LEXICON: dict[str, str] = {
     "AIS-156": "A I S 156",
     "e-FIR": "e F I R",
     "FIR": "F I R",
+    "quadcopter": "quad copter",
+    "Quadcopter": "quad copter",
+    "quadcopters": "quad copters",
+    "hexacopter": "hexa copter",
+    "DigitalSky": "Digital Sky",
+    "SpeedyBee": "Speedy Bee",
 }
 
 

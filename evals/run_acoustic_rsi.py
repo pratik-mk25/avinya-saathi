@@ -28,9 +28,9 @@ RSI_PROBES = [
         "expected_spoken": "Internship is offered in seventh or eighth semester after clearing Semester fourth with at least 75 percent",
     },
     {
-        "domain": "Drone Club (Vihang SSGMCE)",
-        "raw": "Follow DGCA Part III rules before flying the F405 4S LiPo quadcopter.",
-        "expected_spoken": "Follow D G C A Part 3 rules before flying the F405 4S LiPo quadcopter",
+        "domain": "Drone Club (Vihang SSGMCE — G2P OOV Compound)",
+        "raw": "Register your 1.8 kg Micro quadcopter on DigitalSky before flying the SpeedyBee F405.",
+        "expected_spoken": "Register your 1.8 kg Micro quad copter on Digital Sky before flying the Speedy Bee F405",
     },
 ]
 

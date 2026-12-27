@@ -1,142 +1,97 @@
-# AVINYA — One Sovereign Voice Pipeline for Every Indian Campus & Club
+# AVINYA — One Self-Improving Sovereign Voice Pipeline for India
 
 > **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Team Avinya · Track: `Beta Testers`**  
-> **Admin feeds PDFs, Web Portals & Graduating Senior Handovers once → Students, Parents & Club Members simply TALK in 10 Indian languages.**
+> **Live Public App:** https://avinya-saathi.vercel.app/hub  
+> **Admin Studio (`Avinya Feeder`):** https://avinya-saathi.vercel.app/admin  
+> **Interactive OpenAPI Docs:** https://avinya-saathi.vercel.app/docs
 
 ![Avinya Two-Portal Voice Architecture](docs/architecture-wireframe.png)
 
 ---
 
-## Why Avinya?
-Every year across Indian universities, colleges, and student technical clubs:
-1. **Institutional amnesia:** Graduating seniors leave with years of project lessons, lab warnings, and campus know-how.
-2. **Dense, amended PDFs:** Students and non-English-speaking parents struggle to navigate 100+ page Academic Ordinances, NEP 2020 credit rules, and scanned ATKT/attendance circulars where new amendments override old clauses.
+## The Thesis: One Full-Proof Pipeline → Any Domain in 1 Click
+Every student technical club, university, and law chamber in India faces the exact same two failures:
+1. **Institutional amnesia:** Graduating seniors and outgoing leads leave with years of hardware warnings, filing traps, and unwritten know-how.
+2. **Dense, amended regulations:** Students, non-English-speaking parents, and advocates struggle to navigate 100+ page ordinances, scanned bilingual circulars, and superseded statutes (such as **BNS/BNSS/BSA 2023 replacing IPC/CrPC/IEA**).
 
-**Avinya solves this with One Self-Improving Pipeline (9 Sarvam Products + 3 Bounded RSI Loops) → 3 Flagship Products (+ more):**
-- **Showcase Hub (`/hub`):** Proves **one full-proof pipeline** spawns **3 completely different real-world products** with strict tenant isolation:
-  1. **Product 1 — Avinya Chat Bot: Vihang Drone Club (SSGMCE Shegaon)** (`/?workspace=vihang_club`, [`ssgmce.ac.in/vihang/#/`](https://www.ssgmce.ac.in/vihang/#/)) + Shared **DGCA & Drone Federation**
-  2. **Product 2 — University Chat Bot: IIT Madras (B.Tech 2024)** (`/?workspace=iit_madras`) + Shared **UGC (NEP 2020)** *(plus SSGMCE Shegaon SGBAU)*
-  3. **Product 3 — Nyaya Saathi: Legal & Advocates Portal** (`/?workspace=legal_advocate`) + Shared **BNS / BNSS / BSA 2023 & CPC Order VII**
-  *(Plus Campus Robotics Club + IEEE RAS, and Campus Motorsports Club + SAE/MoRTH!)*
-- **3 Bounded Recursive Self-Improvement (RSI) Loops (`avinya/rsi.py`):**
-  - **Loop 1 — Inference-Time `Sarvam Prism` Reflexion:** Automatically widens isolated retrieval and repairs borderline answers (`grounding < 0.85`), accepting ONLY strictly higher Prism scores.
-  - **Loop 2 — Closed-Loop `TTS → Saaras v4` Acoustic Pronunciation RSI:** Feeds synthesized audio back into `Saaras v4` — boosted University Roman-numeral acoustic accuracy **`65% → 94% (+29%)`** (fixing `"VIII"` → `"AIE"` to `"eighth"`) and Legal `§318`/`§63` **`+9%`**.
-  - **Loop 3 — Knowledge-Gap Self-Healing Queue (`/admin`):** Logs unanswered `NEEDS_OFFICIAL_CHECK` blind spots per workspace and auto-verifies them (`OPEN → SELF_HEALED`) once admins feed the missing rule.
-- **Part 1 — `AVINYA FEEDER` (`/admin`, Admin Studio):** Registrars, Deans, Faculty, and Club Leads create isolated workspaces, link shared regulatory bodies, drop scanned PDFs/circulars (**Sarvam Document AI OCR**), 1-click scrape public university pages (**ethical Portal Web Scraper** respecting `robots.txt`), or record graduating senior voice handovers (**Saaras v4 STT**) into an amendment-aware **Knowledge Graph** (**Sarvam 105B + EmbeddingGemma 2**).
-- **Part 2 — `AVINYA SAATHI` (`/?workspace=<id>`, Common User Portal):** A zero-clutter, **UX4G-accessible** (`A- / A / A+`, High Contrast, WCAG AA) voice portal for students, parents, and club members. **Talk, don't fill forms** in 10 Indian languages + English → hear natural expressive speech (**Bulbul v4 Flash / Sarvam's latest TTS model** with our Roman-numeral pre-TTS normalizer) paired with a calibrated **Sarvam Prism** Eligibility Verdict and a cited step-by-step action checklist.
+Instead of building a single hardcoded chatbot, **Avinya** implements **one reusable 9-product Sarvam AI pipeline** with **1-Click Domain Blueprints**, **strict tenant isolation**, **Graphiti-style bi-temporal staleness tagging**, and **3 Bounded Recursive Self-Improvement (RSI) loops** — proven live across **3 flagship products** (+ 3 additional workspaces):
+
+| # | Flagship Product | Live Public URL | Isolated Namespace + Shared Regulator |
+| :- | :--- | :--- | :--- |
+| **1** | **Avinya Chat Bot — Vihang Drone Club** *(SSGMCE Shegaon, `ssgmce.ac.in/vihang/#/`, 101 real nodes / 198 docs)* | https://avinya-saathi.vercel.app/?workspace=vihang_club | `VIHANG_CLUB` + Shared `DGCA_DRONE_FED` |
+| **2** | **University Chat Bot — IIT Madras** *(319th Senate B.Tech Ordinance 2024 + UGC NEP 2020)* | https://avinya-saathi.vercel.app/?workspace=iit_madras | `IIT_MADRAS` + Shared `UGC` |
+| **3** | **Nyaya Saathi — Legal & Advocates Portal** *(Chambers SOPs + BNS/BNSS/BSA 2023 & CPC Order VII)* | https://avinya-saathi.vercel.app/?workspace=legal_advocate | `LEGAL_CHAMBERS` + Shared `BNS_BNSS_LAW` |
+| *+* | **SSGMCE Shegaon (SGBAU)**, **Campus Robotics Club (+IEEE RAS)**, **Motorsports Club (+SAE/MoRTH)**, plus **5 1-Click Domain Blueprints** (*Tech Club, University, Law Chambers, Healthcare OPD, Startup HR*) | https://avinya-saathi.vercel.app/hub | Zero cross-tenant leakage (`0` violations) |
 
 ---
 
-## 100% Sarvam AI Stack (7 Integrated Products)
+## 9 Genuinely Integrated Sarvam AI Products
 
 | # | Sarvam Product | Exact API / Model Used | Role in Avinya |
 | :- | :--- | :--- | :--- |
-| 1 | **Document AI** | `/doc-ai/v1` Parse (`client.doc_ai.parse`) | OCRs messy scanned bilingual Academic Ordinances, NEP circulars, and lab SOPs into structured Markdown + tables. |
-| 2 | **Sarvam 105B** | `sarvam-105b` & `sarvam-105b-conversations` (`/v2/chat/completions`) | Extracts typed Knowledge Graph entities/amendment edges (`AMENDS`, `GOVERNS`, `REQUIRES`, `WARNS`) and synthesizes grounded, cited answers. |
-| 3 | **Token Factory** | `embeddinggemma-2` (`/v2/embeddings`) | Powers dual-level semantic retrieval for Knowledge Graph seed matching with required task prefixes. |
-| 4 | **Sarvam Prism** | `sarvam-prism` (`/v2/systemone` Decisions API) | Computes calibrated Policy Verdicts (`ELIGIBLE` / `CONDITIONAL` / `NOT_ELIGIBLE` / `NEEDS_OFFICIAL_CHECK`) + real-time anti-hallucination grounding verification + behind-the-scenes eval judging. |
-| 5 | **Saaras** | `saaras:v4` (`/speech-to-text`) | Transcribes student/parent voice queries and graduating senior voice handovers with campus domain `keyterms` prompting (`ATKT`, `NEP 2020`, `Condonation`, `CGPA`, `F405`). |
-| 6 | **Bulbul / Latest TTS** | `bulbul:v4-flash` & configurable Sarvam's latest expressive TTS model via `.env` | Speaks warm, expressive multilingual answers & warnings (auto-chunked to ≤480 chars per request). |
-| 7 | **Mayura / Sarvam Translate** | `mayura:v1` (`/translate`) | Translates queries, verdicts, and checklists across **10 Indian languages + English**. |
+| 1 | **Document AI** | `/doc-ai/v1` Parse (`client.doc_ai.parse`) | OCR'd **612 real official PDF pages** (UGC, IIT Madras, SGBAU/SSGMCE, Vihang Club including a 134 MB / 158-page patent PDF) with auto 25-page chunking & SHA-256 disk caching. |
+| 2 | **Sarvam 105B** | `sarvam-105b` & `sarvam-105b-conversations` (`/v2/chat/completions`) | Extracts typed Knowledge Graph entities & `AMENDS`/`SUPERSEDES`/`WARNS` edges (`reasoning_effort="none"` + JSON mode = **11× faster**: `9.2s → 0.83s`) and synthesizes grounded answers. |
+| 3 | **Token Factory** | `embeddinggemma-2` (`/v2/embeddings`) | Dual-level semantic retrieval over **455 nodes & 450 docs** with required task prefixes, quantized into a **1.48 MB float16 `.npz`** cache (`1,078` vectors) for ₹0 Vercel cold starts. |
+| 4 | **Sarvam Prism** | `sarvam-prism` (`/v2/systemone` Decisions API) | Computes calibrated verdicts (`ELIGIBLE` / `CONDITIONAL` / `NOT_ELIGIBLE` / `NEEDS_OFFICIAL_CHECK`), real-time grounding verification (**97.3% faithfulness**), and **RSI Loop 1 Reflexion**. |
+| 5 | **Saaras** | `saaras:v4` (`/speech-to-text`) | Multilingual voice queries across **10 Indian languages + English**, graduating senior voice handovers, AND the acoustic critic in our **RSI Loop 2 (`TTS → Saaras v4`)**. |
+| 6 | **Bulbul / Sarvam's Latest TTS** | `bulbul:v4-flash` & Sarvam's latest expressive TTS model (via encrypted `.env`) | Warm, expressive multilingual replies enhanced by our Roman-numeral & G2P morpheme-boundary normalizer (`normalize_for_speech()`). |
+| 7 | **Mayura / Sarvam Translate** | `mayura:v1` (`/translate`) | Cross-lingual Indic query normalization & full native-script translation (`summary`, `spoken_answer`, `checklist`) across **10 Indian languages** (`hi-IN`, `mr-IN`, `ta-IN`, `te-IN`, `bn-IN`, `gu-IN`, `kn-IN`, `ml-IN`, `pa-IN`, `od-IN`). |
+| 8 | **Dictate** | `POST /api/admin/dictate` (in `Avinya Feeder`) | Live spoken circular & SOP dictation for registrars, faculty, advocates, and club leads directly into the Knowledge Graph. |
+| 9 | **Content Studio** | `POST /api/admin/briefing` (in `Avinya Feeder`) | 1-click **Multilingual Audio Circular Briefing Studio** generating playable `.wav` orientation/policy bulletins in 10 Indian languages. |
 
 ---
 
-## Supported Indian Languages (10 Indian Languages + English)
-| Language | Native Script | BCP-47 Code |
-| :--- | :--- | :--- |
-| Hindi | हिंदी | `hi-IN` |
-| Marathi | मराठी | `mr-IN` |
-| Tamil | தமிழ் | `ta-IN` |
-| Telugu | తెలుగు | `te-IN` |
-| Bengali | বাংলা | `bn-IN` |
-| Gujarati | ગુજરાતી | `gu-IN` |
-| Kannada | ಕನ್ನಡ | `kn-IN` |
-| Malayalam | മലയാളം | `ml-IN` |
-| Punjabi | ਪੰਜਾਬੀ | `pa-IN` |
-| Odia | ଓଡ଼ିଆ | `od-IN` |
-| English (India) | English | `en-IN` |
+## Architecture & Engineering Highlights
+
+### 1. HippoRAG (Personalized PageRank + RRF) + Graphiti Bi-Temporal Staleness
+- **Retrieval (`avinya/graph/knowledge_graph.py`):** Enforces `allowed_namespaces` before scoring, blends semantic + lexical rankings via **Reciprocal Rank Fusion (`RRF, k=60`)**, and runs in-memory **NetworkX Personalized PageRank (`nx.pagerank`)** + multi-hop `AMENDS`/`SUPERSEDES`/`WARNS`/`REQUIRES` traversal (<3 ms).
+- **Old-Data Control (`avinya/graph/schema.py`):** Every document & node carries `status` (`ACTIVE` | `SUPERSEDED` | `ARCHIVED`) and `effective_year`. Archived docs are excluded, superseded rules are demoted (`×0.55`) while remaining auditable, and admins can click **Mark Outdated / Restore** in `/admin`.
+- **Legacy Statute Cross-Referencing & Security (`avinya/blueprints.py`):** Deterministically maps legacy Indian sections (`IPC 420 → BNS 318`, `IPC 302 → BNS 103`, `CrPC 167 → BNSS 187`, `CrPC 154 → BNSS 173`, `IEA 65B → BSA 63`, `CPC Order VII Rule 11`) and blocks prompt-injection / tenant-escape attacks (**100% block rate**).
+
+### 2. Three Bounded, Monotonic Recursive Self-Improvement (RSI) Loops (`avinya/rsi.py`)
+1. **RSI Loop 1 — Inference-Time `Sarvam Prism` Reflexion:** When live Prism scores grounding `< 0.85` on an in-domain query, Avinya widens isolated retrieval (`hops=2`, top-5 full OCR chunks), injects Prism's critique into `Sarvam 105B`, and accepts the retry **only if Prism's score strictly rises**.
+2. **RSI Loop 2 — Closed-Loop Acoustic Pronunciation RSI (`Sarvam TTS → Saaras v4 STT`):** Feeds generated `.wav` audio back into `Saaras v4` to catch real-world pronunciation bugs and monotonically promotes verified fixes into `storage/speech_lexicon.json`.
+3. **RSI Loop 3 — Knowledge-Gap Self-Healing Queue (`/admin`):** Logs anonymized `NEEDS_OFFICIAL_CHECK` blind spots per workspace; once an admin uploads or dictates the missing circular, clicking **Re-Verify & Heal** re-tests open gaps via `Sarvam Prism` (`OPEN → SELF_HEALED`).
+
+### 3. Beta Testers Track — Two Concrete TTS Text-Front-End Findings + Fixes
+1. **Context-Dependent Text Normalization (TN) Failure on Roman Numerals & Legal Symbols:** Raw TTS turned `"VII or VIII semester"` into `"VII or AIE"` and dropped `"Section"` on `§318`/`§63`. Our pre-TTS normalizer boosted round-trip `TTS → Saaras v4` acoustic accuracy from **`65% → 94% (+29%)`** on university clauses and **`+9%`** on legal clauses without corrupting acronyms (`IITM`, `ATKT`, `5V`).
+2. **G2P Out-of-Vocabulary (OOV) Compound-Word Morpheme Mis-segmentation:** Raw TTS mispronounced `"quadcopter"` as `"quadtacter"`. Adding morpheme-boundary splitting (`quadcopter → quad copter`, `DigitalSky → Digital Sky`, `SpeedyBee → Speedy Bee`) in `SpeechLexicon` fixed the phonetic drift cleanly.
 
 ---
 
-## Quickstart
+## Verified Evaluation Benchmarks (`evals/`)
 
-### 1. Clone & Install
+| Eval Suite | Key Metric | Result | Report |
+| :--- | :--- | :--- | :--- |
+| **Live Sarvam Prism Eval** *(127 OCR'd UGC + IITM + SGBAU pages)* | Faithfulness / Hallucination Risk / Recall Gain | **`97.3%` Faithfulness · `2.7%` Risk · `+25.0 pp` Recall vs Naive RAG** | `evals/run_live_evals.py` |
+| **v3 Multi-Product + Security + Blueprints Eval** | Recall / Isolation / Red-Team / Spawn Latency | **`95.2%` Recall (`+13.1 pp`) · `0` Isolation Violations · `100%` Injection Blocked · `5/5` Blueprints (`0.38 ms`)** | `storage/eval_reports/v3_eval_report.md` |
+| **Closed-Loop Acoustic RSI (`TTS → Saaras v4`)** | Round-Trip Acoustic Token Accuracy | **University: `65% → 94% (+29%)` · Legal `§318/§63`: `+9%`** | `storage/eval_reports/acoustic_rsi_report.md` |
+| **6-Language Expressive TTS Stress Test** | Avg Latency & Warnings (EN/MR/HI/TA/TE/BN) | **`1,794 ms` avg · `0` warnings on 5/6 langs** *(surfaced Telugu code-mixed acronym note)* | `storage/eval_reports/sarvam_product_feedback_draft.md` |
+| **Automated CI Regression Suite** | Pytest (Isolation, Temporal, RSI, Blueprints, APIs) | **`15/15` PASSED (`1.26s`)** | `.github/workflows/ci.yml` |
+
+---
+
+## Quickstart & Local Run
 ```bash
 git clone https://github.com/pratik-mk25/avinya-saathi.git
 cd avinya-saathi
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 2. Configure Your Sarvam API Key
-Get an API key from [Indus Key Management](https://indus.sarvam.ai/key-management):
-```bash
-cp .env.example .env
-# Edit .env and set SARVAM_API_KEY=<your-key>
-# Optional (Beta Testers): set SARVAM_EXPRESSIVE_TTS_MODEL in .env to enable Sarvam's latest expressive TTS model
-```
-
-### 3. Run the Multi-Portal Server
-```bash
+cp .env.example .env   # Add SARVAM_API_KEY from https://indus.sarvam.ai/key-management
 uvicorn app.main:app --reload --port 8055
 ```
-- **Pipeline Showcase Hub (5 Live Isolated Portals):** http://localhost:8055/hub
-- **Student & Parent Voice Portal (`Avinya Saathi`):** http://localhost:8055/?workspace=ssgmce_shegaon (or `iit_madras`, `vihang_club`, `robotics_club`, `motorsports_club`)
+- **Pipeline Showcase Hub:** http://localhost:8055/hub
+- **Voice Portal (`Avinya Saathi`):** http://localhost:8055/?workspace=vihang_club (or `iit_madras`, `legal_advocate`, `ssgmce_shegaon`)
 - **Admin Studio (`Avinya Feeder`):** http://localhost:8055/admin
-- **Interactive OpenAPI Docs:** http://localhost:8055/docs
-
-*(Works even before adding `SARVAM_API_KEY` in a grounded local preview mode using the pre-built 354-node Knowledge Graph; add your key in `.env` to activate live Sarvam API calls across all 7 products.)*
-
----
-
-## Live Sarvam Benchmarks & Beta Testers Engineering Highlights
-Evals stay **off the user-facing UI** and run behind the scenes (`evals/run_live_evals.py` & `evals/stress_test_beta_tts.py`) to systematically optimize our 7-product Sarvam pipeline:
-
-| Benchmark Metric | Result | Notes |
-| :--- | :--- | :--- |
-| **Real Official Pages OCR'd** | **127 pages (559,280 chars)** | UGC NEP 2020 (32p), IIT Madras B.Tech Ordinance 2024 (21p), SGBAU/SSGMCE Marathi+English B.E. Gazettes (74p) via **Document AI Parse** in ~32s |
-| **Knowledge Graph Scale** | **358 nodes · 213 edges · 256 docs** | Strictly tenant-isolated across 6 workspaces (3 flagship: Club · University · Legal) + 5 shared regulatory bodies |
-| **Avinya v2 Hybrid GraphRAG vs Naive RAG** | **+25.0 pp Recall Gain** | `100%` recall on all 7/7 answerable real-corpus questions (*UGC Exit Credits: 1.00 vs 0.00*, *IITM Honours: 1.00 vs 0.25*) |
-| **Sarvam Prism Grounding Faithfulness** | **97.3% Faithfulness (2.7% risk)** | Real-time calibrated multi-question verification (`choice` + `noul`) with strict out-of-scope abstention |
-| **Sarvam 105B Extraction Speedup** | **11× faster (`9.2s → 0.83s`)** | Solved `reasoning_tokens` saturation on JSON extraction via `reasoning_effort="none"` + `response_format="json_object"` |
-| **Roman-Numeral Pre-TTS Speech Normalizer** | **`Sem IV` → `"Semester fourth"`** | Fixes raw TTS letter-spelling (`"V-I-I"` → `"seventh"`) in Indian ordinances without corrupting acronyms (`IITM`, `ATKT`, `5V`) |
-| **6-Language Expressive TTS Stress Harness** | **1,794 ms avg (0 warnings 5/6 langs)** | Tested EN/MR/HI/TA/TE/BN vs. `bulbul:v4-flash` (1,384 ms) and documented real feedback for Sarvam's product team |
-
+- **Run Tests & Evals:**
 ```bash
-python3 -m evals.run_evals
-python3 -m evals.run_live_evals
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=. pytest -v
+SARVAM_API_KEY="" PYTHONPATH=. PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest -v
+PYTHONPATH=. python -m evals.run_v3_evals
 ```
 
 ---
-
-## Project Structure
-```text
-avinya-saathi/
-├── avinya/
-│   ├── config.py                    # 11-language catalog, keyterms, env settings
-│   ├── pipeline.py                  # Admin Feeder + Student Saathi orchestration
-│   ├── sarvam/                      # 7 dedicated Sarvam AI product integrations
-│   │   ├── document_ai.py           # Document AI Parse OCR (/doc-ai/v1)
-│   │   ├── llm.py                   # Sarvam 105B & Conversations (/v2/chat/completions)
-│   │   ├── embeddings.py            # Token Factory EmbeddingGemma 2 (/v2/embeddings)
-│   │   ├── prism.py                 # Sarvam Prism Decisions API (/v2/systemone)
-│   │   ├── stt.py                   # Saaras v4 STT with keyterms (/speech-to-text)
-│   │   ├── tts.py                   # Bulbul v4 Flash + configurable expressive TTS
-│   │   └── translate.py             # Mayura v1 Translate across 10 Indian languages
-│   ├── graph/knowledge_graph.py     # Amendment-aware NetworkX + EmbeddingGemma 2 GraphRAG
-│   └── data/seed_university_corpus.py
-├── app/
-│   ├── main.py                      # FastAPI Two-Portal API & server
-│   ├── templates/saathi.html        # Part 2: Student & Parent UX4G Voice Portal
-│   ├── templates/feeder.html        # Part 1: Admin OCR & Knowledge Graph Studio
-│   └── static/styles.css            # UX4G + Sarvam Indigo/Saffron design system
-├── evals/                           # Behind-the-scenes Eval & Optimization Harness
-└── tests/                           # Pytest regression suite
-```
 
 ## Build Sprint Log
-- **Day 1 (Dec 25):** Two-Portal architecture (`Avinya Feeder` + `Avinya Saathi`), all 7 Sarvam API wrappers, amendment-aware Knowledge Graph, UX4G-accessible UI, and behind-the-scenes Eval harness.
-- **Day 2 (Dec 26):** Full 127-page real official PDF OCR corpus (UGC + IIT Madras + SSGMCE/SGBAU), Avinya v2 Hybrid GraphRAG (`97.3%` Sarvam Prism Faithfulness, `+25.0 pp` recall), **1-Pipeline Showcase Hub (`/hub`)**, 5 strictly isolated composable workspaces including **Vihang Club (SSGMCE Shegaon, `ssgmce.ac.in/vihang/#/`)**, ethical 1-click Portal Web Scraper, **Roman-Numeral Pre-TTS Speech Normalizer**, 6-language expressive TTS benchmark, and 11/11 passing tests.
-- **Days 3–5 (Dec 27–29):** Public live deployment (+10 pts), 2-minute demo video (+10 pts) with live Before/After Roman-numeral audio showcase, and final submission.
+- **Day 1 (Dec 25):** Two-Portal architecture (`Avinya Feeder` + `Avinya Saathi`), 7 Sarvam integrations, Knowledge Graph, UX4G-accessible UI, and behind-the-scenes Eval harness.
+- **Day 2 (Dec 26):** 612 real official PDF pages OCR'd (UGC, IITM, SGBAU/SSGMCE, Vihang Club), Vercel Fluid Compute live deploy (`https://avinya-saathi.vercel.app/hub`), 3 Flagship Products (Club · University · Legal), 3 Bounded RSI Loops (`65% → 94%` acoustic proof), 1-Click Domain Blueprints, HippoRAG PPR+RRF, Graphiti bi-temporal staleness tagging, Bulk Large-PDF Auto-Splitter, and `15/15` CI tests.
+- **Day 3 (Dec 27):** G2P OOV compound-word morpheme-splitting finding (`"quadcopter"` → `"quad copter"`), warmer expressive voice mentoring prompt, Stranger-Test UX onboarding polish, and full README + eval documentation overhaul.

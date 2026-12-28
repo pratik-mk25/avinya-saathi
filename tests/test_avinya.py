@@ -21,6 +21,42 @@ from evals.run_evals import run_benchmark
 client = TestClient(app)
 
 
+def test_emotion_cue_engine_detects_feeling_and_opening_only_tags():
+    from avinya.emotion import apply_emotion_prosody, detect_conversation_emotion
+
+    # Safety warning -> <fear>
+    p_warn = detect_conversation_emotion("Can I plug a 4S LiPo directly without smoke stopper?", verdict="CONDITIONAL")
+    assert p_warn.feeling == "URGENT_WARNING"
+    assert p_warn.opening_tag == "<fear>"
+    assert apply_emotion_prosody("<happy>Wait check first!</happy>", p_warn) == "<fear>Wait check first!"
+
+    # Senior insider tip -> <whisper>
+    p_tip = detect_conversation_emotion("Any senior tip for submitting medical form?", "Submit at window 2.", verdict="CONDITIONAL")
+    assert p_tip.feeling == "INSIDER_TIP"
+    assert p_tip.opening_tag == "<whisper>"
+
+    # Abstention -> <confused>
+    p_unc = detect_conversation_emotion("What is the Mars court fee?", verdict="NEEDS_OFFICIAL_CHECK")
+    assert p_unc.feeling == "UNCERTAIN"
+    assert p_unc.opening_tag == "<confused>"
+
+    # Celebratory -> <happy>
+    p_win = detect_conversation_emotion("Did Vihang Club win a patent and 1st prize?", verdict="ELIGIBLE")
+    assert p_win.feeling == "CELEBRATORY"
+    assert p_win.opening_tag == "<happy>"
+
+    # Idiom override: "died of laughter" -> HUMOUR (<happy> [LAUGH]), NOT <sad>!
+    p_hum = detect_conversation_emotion("Bro I died of laughter watching that test flight!")
+    assert p_hum.feeling == "HUMOUR"
+    assert p_hum.opening_tag == "<happy>"
+    assert "[LAUGH]" in apply_emotion_prosody("Haha glad you enjoyed it!", p_hum)
+
+    # Sarcasm override: "great, another error" -> SARCASTIC (<confused>)
+    p_sarc = detect_conversation_emotion("Great, another error before the deadline")
+    assert p_sarc.feeling == "SARCASTIC"
+    assert p_sarc.opening_tag == "<confused>"
+
+
 def test_supported_languages_cover_ten_indian_languages_plus_english():
     assert len(SUPPORTED_LANGUAGES) == 11
     for code in ("hi-IN", "mr-IN", "ta-IN", "te-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "od-IN", "en-IN"):

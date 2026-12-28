@@ -65,5 +65,7 @@ class SaathiAnswer(BaseModel):
     traversed_nodes: list[dict[str, Any]] = Field(default_factory=list)
     traversed_edges: list[dict[str, Any]] = Field(default_factory=list)
     sarvam_products_used: list[str] = Field(default_factory=list)
+    emotion_tone: str = "WARM_HELPER"
+    emotion_cues: list[str] = Field(default_factory=list)
     latency_ms: int = 0
     live_sarvam_mode: bool = False

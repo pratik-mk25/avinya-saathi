@@ -23,6 +23,7 @@ from avinya.sarvam import (
 
 
 from avinya.blueprints import detect_prompt_injection, expand_domain_query
+from avinya.emotion import apply_emotion_prosody, detect_conversation_emotion
 from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
 from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
 from avinya.scraper import PortalScraperService
@@ -555,6 +556,14 @@ class AvinyaPipeline:
             if translated_any and "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
 
+        # Step 5.5: Emotion & Prosody Cue Engine — reads conversation cues + verdict to drive expressive feeling
+        emotion = detect_conversation_emotion(
+            user_text=question,
+            answer_text=spoken_answer,
+            verdict=verdict.verdict,
+        )
+        expressive_script = apply_emotion_prosody(expressive_script, emotion)
+
         # Step 6: Synthesize voice reply via Bulbul v4 Flash or Sarvam's latest expressive TTS
         audio_b64 = None
         audio_mime = None
@@ -587,6 +596,8 @@ class AvinyaPipeline:
             traversed_nodes=retrieved["nodes"],
             traversed_edges=retrieved["edges"],
             sarvam_products_used=products_used,
+            emotion_tone=emotion.feeling,
+            emotion_cues=emotion.matched_cues,
             latency_ms=elapsed_ms,
             live_sarvam_mode=settings.is_live,
         )

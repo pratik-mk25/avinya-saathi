@@ -135,6 +135,7 @@
       <div class="card">
         <div class="verdict-header">
           <span id="verdictBadge" class="verdict-badge verdict-CONDITIONAL mono">READY</span>
+          <span id="emotionPill" class="emotion-pill mono" style="display:none;">TONE: WARM</span>
           <span id="confPill" class="conf-pill mono">GROUNDED MEMORY</span>
         </div>
         <p id="verdictSummary" style="font-weight:600;">
@@ -337,6 +338,11 @@
 
       const confPct = Math.round((data.confidence || 0.9) * 100);
       document.getElementById("confPill").textContent = `${confPct}% VERIFIED`;
+      const emoPill = document.getElementById("emotionPill");
+      if (emoPill && data.emotion_tone) {
+        emoPill.textContent = `TONE: ${data.emotion_tone.replaceAll("_", " ")}`;
+        emoPill.style.display = "inline-flex";
+      }
       document.getElementById("verdictSummary").textContent = data.summary || data.spoken_answer;
       document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
       document.getElementById("latencyBadge").textContent = `~₹0.04/query · ${data.latency_ms}ms · 0 tenant leaks`;
@@ -366,9 +372,9 @@
             const head = document.createElement("div");
             head.className = "mono";
             head.style.cssText = "font-size:0.72rem; font-weight:800; color:var(--indigo);";
-            head.textContent = `${node.name || "Rule"}${node.clause_ref ? " · " + node.clause_ref : ""}`;
+            head.innerHTML = highlightSpans(`${node.name || "Rule"}${node.clause_ref ? " · " + node.clause_ref : ""}`, data.question || "");
             const body = document.createElement("div");
-            body.textContent = node.summary || "";
+            body.innerHTML = highlightSpans(node.summary || "", data.question || "");
             row.appendChild(head);
             row.appendChild(body);
             sourcesList.appendChild(row);
@@ -512,6 +518,33 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(dlUrl);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function highlightSpans(text, query) {
+      const safe = escapeHtml(text);
+      const qTerms = String(query || "")
+        .split(/[^a-zA-Z0-9]+/)
+        .filter(w => w.length >= 4)
+        .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const patterns = [
+        "§\\d+",
+        "\\b\\d+%",
+        "Order\\s+VII",
+        "Rule\\s+\\d+",
+        "\\b(?:BNS|BNSS|BSA|IPC|DGCA|UIN|ATKT|CGPA)\\b",
+        ...qTerms.slice(0, 6),
+      ];
+      const rx = new RegExp(`(${patterns.join("|")})`, "gi");
+      return safe.replace(rx, '<mark style="background:#FFF1E0; color:#1B1C4B; padding:0 2px; border-radius:3px; font-weight:800;">$1</mark>');
     }
 
     function replayAudio() {

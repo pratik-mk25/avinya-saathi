@@ -380,3 +380,63 @@ body.high-contrast .portal-link { color: #FFFFFF; border-color: var(--periwinkle
   font-size: 0.82rem;
   font-weight: 700;
 }
+
+/* Sleek Modern Voice-First Glass & Motion Polish */
+body {
+  background: radial-gradient(circle at 12% 10%, #EEF1FF 0%, #F7F7FC 45%, #FFF6EC 100%);
+}
+.panel {
+  border-radius: 18px;
+  border: 1.5px solid rgba(27, 28, 75, 0.14);
+  box-shadow: 0 12px 32px rgba(27, 28, 75, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card {
+  border-radius: 14px;
+  border: 1.5px solid rgba(27, 28, 75, 0.12);
+  box-shadow: 0 4px 16px rgba(27, 28, 75, 0.05);
+}
+.orb-card {
+  background: linear-gradient(145deg, #1B1C4B 0%, #2C2F7D 65%, #3B2763 100%);
+  border-radius: 18px;
+  padding: 28px 20px;
+  color: #FFFFFF;
+  box-shadow: 0 14px 36px rgba(27, 28, 75, 0.24);
+}
+.orb-btn {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  border: 3px solid rgba(255, 176, 83, 0.75);
+  background: radial-gradient(circle at 32% 28%, #FF9642 0%, #E96C2F 60%, #B83D18 100%);
+  box-shadow: 0 0 0 8px rgba(233, 108, 47, 0.18), 0 10px 26px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.orb-btn:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 14px rgba(255, 176, 83, 0.24), 0 14px 32px rgba(233, 108, 47, 0.45);
+}
+.tap-status {
+  color: #FFB053 !important;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+.emotion-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #EEF1FF;
+  color: #1B1C4B;
+  border: 1px solid #C6CEF7;
+}
+.btn {
+  border-radius: 10px;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}

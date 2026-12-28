@@ -1,0 +1,184 @@
+[
+  {
+    "id": "HYP-01",
+    "category": "hyperbolic_humor",
+    "user_text": "Bro I literally died when the prof asked if we tested the quadcopter indoors!",
+    "answer_text": "That sounds like a hilarious lab moment. Just make sure outdoor testing follows the club checklist.",
+    "verdict": "",
+    "expected_feeling": "HUMOUR",
+    "notes": "Figurative 'died' used for laughter/comedy, not literal death/grief."
+  },
+  {
+    "id": "HYP-02",
+    "category": "hyperbolic_humor",
+    "user_text": "You're killing me with that viva story, I'm dead!",
+    "answer_text": "Glad it gave you a good laugh before the real presentation.",
+    "verdict": "",
+    "expected_feeling": "HUMOUR",
+    "notes": "Figurative 'killing me' and 'dead' in a humorous context."
+  },
+  {
+    "id": "HYP-03",
+    "category": "hyperbolic_humor",
+    "user_text": "Our team demoed the inverted hover and the judges were laughing to death.",
+    "answer_text": "Sounds like the crowd loved the energy!",
+    "verdict": "",
+    "expected_feeling": "HUMOUR",
+    "notes": "Explicit phrase override 'laughing to death'."
+  },
+  {
+    "id": "SLANG-01",
+    "category": "slang_polarity_inversion",
+    "user_text": "That new carbon-fiber drone frame is pure fire!",
+    "answer_text": "Awesome build — just verify the thrust-to-weight ratio before maiden flight.",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "notes": "'fire' used as positive slang, NOT a fire hazard warning."
+  },
+  {
+    "id": "SLANG-02",
+    "category": "slang_polarity_inversion",
+    "user_text": "Our SpeedyBee F405 PID tune is sick, locked in like rails.",
+    "answer_text": "Nice work! Keep logging blackbox data for wind tests.",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "notes": "'sick' used as positive slang (note: current override checks 'so sick'/'sick drone', not 'is sick')."
+  },
+  {
+    "id": "SLANG-03",
+    "category": "slang_polarity_inversion",
+    "user_text": "The hackathon pitch went crazy good, insanely good Q&A!",
+    "answer_text": "Congratulations on a strong presentation.",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "notes": "Explicit positive slang override."
+  },
+  {
+    "id": "SARC-01",
+    "category": "sarcasm_ironic_praise",
+    "user_text": "Great, another crash on the telemetry server right before submission.",
+    "answer_text": "Let's check the fallback logs and retry safely.",
+    "verdict": "",
+    "expected_feeling": "SARCASTIC",
+    "notes": "Classic ironic praise 'great, another'."
+  },
+  {
+    "id": "SARC-02",
+    "category": "sarcasm_ironic_praise",
+    "user_text": "Oh wonderful, the exam portal is postponed again! Just love it.",
+    "answer_text": "That's frustrating — keep monitoring the official circular for the revised date.",
+    "verdict": "",
+    "expected_feeling": "SARCASTIC",
+    "notes": "Ironic praise 'oh wonderful ... postponed again' without exact 'oh great' phrase."
+  },
+  {
+    "id": "SARC-03",
+    "category": "sarcasm_ironic_praise",
+    "user_text": "Thanks for nothing, the handbook didn't even list the room number.",
+    "answer_text": "Sorry about the missing detail; please confirm directly with the exam cell.",
+    "verdict": "",
+    "expected_feeling": "SARCASTIC",
+    "notes": "Explicit sarcasm phrase 'thanks for nothing'."
+  },
+  {
+    "id": "NEG-01",
+    "category": "negation_flip",
+    "user_text": "Honestly the mock interview was not bad at all, pretty confident now.",
+    "answer_text": "Glad to hear it went well!",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "notes": "Litotes 'not bad at all' is mildly positive, not empathetic/sad."
+  },
+  {
+    "id": "NEG-02",
+    "category": "negation_flip",
+    "user_text": "My attendance is 62%, am I eligible for the end-sem exam?",
+    "answer_text": "You are not eligible to appear without a condonation approval.",
+    "verdict": "NOT_ELIGIBLE",
+    "expected_feeling": "EMPATHETIC",
+    "notes": "Verdict NOT_ELIGIBLE and 'not eligible' cue must be EMPATHETIC, not CELEBRATORY."
+  },
+  {
+    "id": "NEG-03",
+    "category": "negation_flip",
+    "user_text": "Relax, there is no danger here — the LiPo pack is already discharged and stored.",
+    "answer_text": "Good, safe storage practices keep the lab secure.",
+    "verdict": "",
+    "expected_feeling": "WARM_HELPER",
+    "notes": "Negated hazard 'no danger here' should not trigger URGENT_WARNING (<fear>)."
+  },
+  {
+    "id": "MIX-01",
+    "category": "mixed_conflicting",
+    "user_text": "We won 1st prize at the drone expo, but we lost the prototype in transit!",
+    "answer_text": "Huge congrats on the win, and sorry about losing the prototype.",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "expected_secondary": "EMPATHETIC",
+    "notes": "Blended win + loss; primary CELEBRATORY with secondary EMPATHETIC."
+  },
+  {
+    "id": "MIX-02",
+    "category": "mixed_conflicting",
+    "user_text": "My DigitalSky permit was approved conditionally, but there is a heavy penalty warning if I cross the red zone.",
+    "answer_text": "Glad you got approval — please strictly respect the no-fly boundary to avoid penalties.",
+    "verdict": "",
+    "expected_feeling": "URGENT_WARNING",
+    "expected_secondary": "CELEBRATORY",
+    "notes": "Safety/legal penalty warning should take priority over conditional approval."
+  },
+  {
+    "id": "CODE-01",
+    "category": "code_switched_hinglish_marathi",
+    "user_text": "Yaar aaj ke robotics workshop mein maza aa gaya!",
+    "answer_text": "Sunke bahut accha laga! Keep building.",
+    "verdict": "",
+    "expected_feeling": "CELEBRATORY",
+    "notes": "Hinglish idiom 'maza aa gaya' (had a blast)."
+  },
+  {
+    "id": "CODE-02",
+    "category": "code_switched_hinglish_marathi",
+    "user_text": "Exam paper dekhte hi kaam tamam ho gaya, kuch samajh nahi aaya.",
+    "answer_text": "Koi baat nahi, agle attempt ke liye step-by-step plan banate hain.",
+    "verdict": "",
+    "expected_feeling": "EMPATHETIC",
+    "notes": "Hinglish idiom 'kaam tamam ho gaya' (finished/done for) expressing dismay."
+  },
+  {
+    "id": "CODE-03",
+    "category": "code_switched_hinglish_marathi",
+    "user_text": "Are mitra, hasun hasun pot dukhla re tujhya demo mule!",
+    "answer_text": "Haha, glad everyone enjoyed the demo!",
+    "verdict": "",
+    "expected_feeling": "HUMOUR",
+    "notes": "Marathi Romanized idiom 'hasun hasun pot dukhla' (stomach hurt from laughing)."
+  },
+  {
+    "id": "CODE-04",
+    "category": "code_switched_hinglish_marathi",
+    "user_text": "Arey boss, deadline chya aadhi ESC jalyamule vaat lagli, pan tujha backup setup bhari aahe!",
+    "answer_text": "Tough break on the ESC, good thing you have a solid backup.",
+    "verdict": "",
+    "expected_feeling": "EMPATHETIC",
+    "notes": "Marathi Romanized idioms 'vaat lagli' (screwed/messed up) + 'bhari aahe' (awesome)."
+  },
+  {
+    "id": "DOM-01",
+    "category": "domain_safety_legal_academic",
+    "user_text": "Before plugging in the 4S LiPo, should I use a smoke stopper?",
+    "answer_text": "Always use a smoke stopper; never plug in blindly or you risk a short circuit and fire.",
+    "verdict": "",
+    "expected_feeling": "URGENT_WARNING",
+    "notes": "Hardware safety rule with multiple risk cues."
+  },
+  {
+    "id": "DOM-02",
+    "category": "domain_safety_legal_academic",
+    "user_text": "What is the exact scholarship cutoff for Mars campus students?",
+    "answer_text": "I cannot verify any official rule for that; please check directly with the registrar.",
+    "verdict": "NEEDS_OFFICIAL_CHECK",
+    "expected_feeling": "UNCERTAIN",
+    "notes": "Academic abstention verdict must remain UNCERTAIN (<confused>)."
+  }
+]

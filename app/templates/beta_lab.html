@@ -258,6 +258,55 @@
       border-radius: 4px;
       font-weight: 800;
     }
+    .bug-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .bug-card {
+      background: var(--bg);
+      border: 2px solid var(--indigo-deep);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 3px 3px 0 var(--indigo-deep);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bug-card h3 {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--indigo-deep);
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+    .bug-card p {
+      font-size: 0.86rem;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .bug-card .bug-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .copy-bug-btn {
+      align-self: flex-start;
+      background: var(--indigo-deep);
+      color: var(--amber);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .copy-bug-btn:hover {
+      background: var(--indigo);
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -409,6 +458,61 @@
         </table>
       </div>
     </section>
+
+    <section class="lab-card" aria-labelledby="bug-cards-heading">
+      <h2 id="bug-cards-heading">Copyable Beta Testers Bug Cards</h2>
+      <p class="sub">
+        One-click GitHub &amp; Discord-ready Markdown bug reports verified on Sarvam's latest TTS model &rarr; Saaras v4 STT.
+      </p>
+      <div id="bugCards" class="bug-grid">
+        <article class="bug-card">
+          <div>
+            <span class="sev-pill sev-high">BUG-01 &middot; TN Failure</span>
+            <h3>Roman-Numeral &amp; Legal Symbol TN Failure</h3>
+            <p>
+              <code class="mono">VIII</code> &rarr; <code class="mono">AIE</code>,
+              <code class="mono">Sem IV</code> &rarr; <code class="mono">RMOO</code>,
+              and <code class="mono">&sect;318/&sect;63</code> dropped <code class="mono">"Section"</code>.
+            </p>
+            <div class="bug-meta">
+              <strong>Fix:</strong> 65% &rarr; 94% (+29%) University &middot; 32% &rarr; 41% (+9%) Legal
+            </div>
+          </div>
+          <button type="button" class="copy-bug-btn" data-bug="BUG-01">Copy Bug Card (.md)</button>
+        </article>
+
+        <article class="bug-card">
+          <div>
+            <span class="sev-pill sev-high">BUG-02 &middot; G2P OOV</span>
+            <h3>G2P OOV Compound-Word Mis-segmentation</h3>
+            <p>
+              <code class="mono">quadcopter</code> &rarr; <code class="mono">quadtacter</code>
+              on Sarvam's latest TTS model before lexicon normalization.
+            </p>
+            <div class="bug-meta">
+              <strong>Fix:</strong> morpheme-boundary split (<code class="mono">quad copter</code>, <code class="mono">Digital Sky</code>, <code class="mono">Speedy Bee</code>) &middot; 59% &rarr; 65% (+6%)
+            </div>
+          </div>
+          <button type="button" class="copy-bug-btn" data-bug="BUG-02">Copy Bug Card (.md)</button>
+        </article>
+
+        <article class="bug-card">
+          <div>
+            <span class="sev-pill sev-warn">BUG-03 &middot; Code-Mixed QC</span>
+            <h3>Telugu (te-IN) Code-Mixed QC Warning</h3>
+            <p>
+              <code class="mono">&lt;happy&gt;</code> + <code class="mono">UGC NEP 2020</code>,
+              <code class="mono">UG</code>, <code class="mono">40</code>, <code class="mono">160</code>
+              triggered an audio QC warning in Telugu code-mixed synthesis.
+            </p>
+            <div class="bug-meta">
+              <strong>Advisory:</strong> Normalize acronyms/digits prior to code-mixed TTS output.
+            </div>
+          </div>
+          <button type="button" class="copy-bug-btn" data-bug="BUG-03">Copy Bug Card (.md)</button>
+        </article>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -497,6 +601,45 @@
     });
 
     runNormalize();
+
+    const BUG_CARD_MD = {
+      "BUG-01": [
+        "### BUG-01 · Roman-Numeral & Legal Symbol TN Failure",
+        "- **Model:** Sarvam's latest TTS model (verified via Saaras v4 STT round-trip)",
+        "- **Observed (Before):** `VIII` -> `AIE`, `Sem IV` -> `RMOO`, and `§318`/`§63` dropped `\"Section\"`.",
+        "- **Mitigation (After):** Context-aware Roman-numeral & statutory symbol expansion in `normalize_for_speech()`.",
+        "- **Verified Gain:** University **65% -> 94% (+29%)** · Legal **32% -> 41% (+9%)**",
+      ].join("\n"),
+      "BUG-02": [
+        "### BUG-02 · G2P OOV Compound-Word Mis-segmentation",
+        "- **Model:** Sarvam's latest TTS model (verified via Saaras v4 STT round-trip)",
+        "- **Observed (Before):** `quadcopter` -> `quadtacter`.",
+        "- **Mitigation (After):** Morpheme-boundary split (`quad copter`, `Digital Sky`, `Speedy Bee`) in `storage/speech_lexicon.json`.",
+        "- **Verified Gain:** Drone Club **59% -> 65% (+6%)**",
+      ].join("\n"),
+      "BUG-03": [
+        "### BUG-03 · Telugu (te-IN) Code-Mixed QC Warning",
+        "- **Model:** Sarvam's latest TTS model (`te-IN`)",
+        "- **Observed:** `<happy>` + `UGC NEP 2020`, `UG`, `40`, `160` triggered an audio QC warning.",
+        "- **Advisory:** Normalize inline English acronyms and numbers before code-mixed TTS synthesis.",
+      ].join("\n"),
+    };
+
+    document.querySelectorAll(".copy-bug-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const key = btn.getAttribute("data-bug");
+        const md = BUG_CARD_MD[key];
+        if (!md) return;
+        const original = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(md);
+          btn.textContent = "Copied!";
+        } catch {
+          btn.textContent = "Copy failed";
+        }
+        setTimeout(() => { btn.textContent = original; }, 1600);
+      });
+    });
   </script>
 </body>
 </html>

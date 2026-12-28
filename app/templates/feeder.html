@@ -192,9 +192,13 @@
 
       <div id="adminFeedback" class="mono" style="font-size:0.8rem; font-weight:800; color:var(--green); display:none;"></div>
 
+      <input id="kgSearchInput" class="text-input" type="search" placeholder="Filter graph nodes by name/clause/status..." oninput="filterGraphNodes()" />
+
       <div class="graph-canvas">
         <svg id="kgSvg" width="100%" height="340" viewBox="0 0 640 340"></svg>
       </div>
+
+      <div id="nodeInspector" class="card mono" style="display:none; font-size:0.76rem; padding:8px 10px; background:var(--soft);"></div>
 
       <div>
         <div class="mono" style="font-size:0.75rem; font-weight:800; color:var(--muted); margin-bottom:8px;">
@@ -222,6 +226,8 @@
     let handoverRecorder = null;
     let handoverChunks = [];
     let recordingHandover = false;
+    let _allGraphNodes = [];
+    let _allGraphEdges = [];
 
     function showFeedback(msg) {
       const el = document.getElementById("adminFeedback");
@@ -291,7 +297,9 @@
       const parents = data.workspace ? (data.workspace.shared_parents || []).join("+") : "";
       document.getElementById("graphCounters").textContent =
         `${data.node_count} NODES · ${data.edge_count} EDGES · ${parents ? "LINKED: " + parents : "ISOLATED"}`;
-      renderGraphSvg(data.nodes.slice(0, 28), data.edges);
+      _allGraphNodes = data.nodes || [];
+      _allGraphEdges = data.edges || [];
+      filterGraphNodes();
 
       const docList = document.getElementById("docList");
       docList.innerHTML = "";
@@ -343,6 +351,29 @@
       await refreshGaps(wsId);
     }
 
+    function filterGraphNodes() {
+      const q = (document.getElementById("kgSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = q
+        ? _allGraphNodes.filter(n =>
+            `${n.name || ""} ${n.clause_ref || ""} ${n.status || ""} ${n.type || ""} ${n.summary || ""}`
+              .toLowerCase()
+              .includes(q)
+          )
+        : _allGraphNodes;
+      renderGraphSvg(filtered.slice(0, 28), _allGraphEdges);
+    }
+
+    function inspectNode(nodeId) {
+      const n = _allGraphNodes.find(x => x.id === nodeId);
+      const box = document.getElementById("nodeInspector");
+      if (!n || !box) return;
+      const status = (n.status || "ACTIVE").toUpperCase();
+      const year = n.effective_year || "N/A";
+      const clause = n.clause_ref || "N/A";
+      box.textContent = `${n.name || n.id} · [${status}] · Year: ${year} · Clause: ${clause} — ${n.summary || ""}`;
+      box.style.display = "block";
+    }
+
     function renderGraphSvg(nodes, edges) {
       const svg = document.getElementById("kgSvg");
       const W = 640, H = 340, cx = W / 2, cy = H / 2;
@@ -377,7 +408,7 @@
         const p = pos[n.id];
         const col = colors[n.type] || "#3133A3";
         const label = (n.name || n.id).slice(0, 20);
-        html += `<g transform="translate(${p.x - 62}, ${p.y - 18})">`;
+        html += `<g style="cursor:pointer;" onclick="inspectNode('${n.id}')" transform="translate(${p.x - 62}, ${p.y - 18})">`;
         html += `<rect width="124" height="36" rx="7" fill="#FFFFFF" stroke="${col}" stroke-width="2.5"/>`;
         html += `<text x="62" y="14" text-anchor="middle" font-family="monospace" font-size="8" font-weight="800" fill="${col}">${n.type}</text>`;
         html += `<text x="62" y="28" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="800" fill="#1B1C4B">${label}</text>`;

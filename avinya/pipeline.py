@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from avinya.config import SUPPORTED_LANGUAGES, settings
@@ -542,6 +543,47 @@ class AvinyaPipeline:
                 live_sarvam_mode=settings.is_live,
             )
 
+        # Step 0.75: Active Conversational Greeting / Thanks Fast-Path (instant reply, zero false abstention!)
+        smalltalk = self._detect_conversational_smalltalk(question, lang_spec.code, active_scope, ws_kind)
+        if smalltalk is not None:
+            st_text, st_emotion = smalltalk
+            st_expr = f"<happy>{st_text}" if st_emotion == "CELEBRATORY" else st_text
+            audio_b64 = None
+            audio_mime = None
+            if include_audio and settings.is_live:
+                tts_res = self.tts.synthesize(
+                    text=st_expr if expressive_tts else st_text,
+                    language_code=lang_spec.code,
+                    expressive=expressive_tts,
+                )
+                audio_b64 = tts_res.audio_base64
+                audio_mime = tts_res.mime_type
+                products_used = ["Bulbul / Sarvam Latest TTS"]
+            else:
+                products_used = ["Active Conversational Fast-Path"]
+            return SaathiAnswer(
+                question=question,
+                language_code=lang_spec.code,
+                verdict="INFORMATIONAL",
+                response_type="INFORMATIONAL",
+                confidence=1.0,
+                is_grounded=True,
+                grounding_score=1.0,
+                summary=st_text,
+                spoken_answer=st_text,
+                expressive_script=st_expr,
+                checklist=[],
+                official_portal_label=default_portal_label,
+                audio_base64=audio_b64,
+                audio_mime_type=audio_mime,
+                traversed_nodes=[],
+                traversed_edges=[],
+                sarvam_products_used=products_used,
+                emotion_tone=st_emotion,
+                latency_ms=int((time.monotonic() - started) * 1000),
+                live_sarvam_mode=settings.is_live,
+            )
+
         # Step 1: Normalize ANY Indic-script question to clean English for KG retrieval
         # (even when UI dropdown is set to en-IN — prevents Marathi/Hindi voice/text from poisoning English sessions!)
         search_query = question
@@ -615,11 +657,45 @@ class AvinyaPipeline:
             portal_label = fallback["portal_label"]
 
         # Step 4: Calibrated Eligibility / Policy Verdict & Anti-Hallucination Grounding Gate (Sarvam Prism)
-        verdict = self.prism.evaluate_policy_verdict(
-            question=search_query,
-            evidence=context_text,
-            draft_answer=spoken_answer,
-        )
+        # Speed optimization: in live audio mode, run Prism grounding check AND speculative TTS concurrently!
+        # If Prism fails, RSI repairs the draft, or privacy/emotion alters the script, we discard and re-synthesize.
+        speculative_tts_res = None
+        speculative_tts_text = None
+        if settings.is_live and context_text and include_audio:
+            cand_spoken = self._condense_spoken_reply(spoken_answer, max_chars=260)
+            if _matches_target_script(cand_spoken, lang_spec.code) and not contains_sensitive_leak(cand_spoken):
+                spec_emo = detect_conversation_emotion(user_text=question, answer_text=cand_spoken, verdict="INFORMATIONAL")
+                speculative_tts_text = apply_emotion_prosody(cand_spoken, spec_emo) if expressive_tts else cand_spoken
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    fut_prism = pool.submit(
+                        self.prism.evaluate_policy_verdict,
+                        search_query,
+                        context_text,
+                        spoken_answer,
+                    )
+                    fut_tts = pool.submit(
+                        self.tts.synthesize,
+                        speculative_tts_text,
+                        lang_spec.code,
+                        expressive_tts,
+                    )
+                    verdict = fut_prism.result()
+                    try:
+                        speculative_tts_res = fut_tts.result()
+                    except Exception:
+                        speculative_tts_res = None
+            else:
+                verdict = self.prism.evaluate_policy_verdict(
+                    question=search_query,
+                    evidence=context_text,
+                    draft_answer=spoken_answer,
+                )
+        else:
+            verdict = self.prism.evaluate_policy_verdict(
+                question=search_query,
+                evidence=context_text,
+                draft_answer=spoken_answer,
+            )
         if settings.is_live:
             products_used.append("Sarvam Prism")
 
@@ -769,17 +845,22 @@ class AvinyaPipeline:
         expressive_script = apply_emotion_prosody(spoken_answer, emotion)
 
         # Step 6: Synthesize voice reply via Bulbul v4 Flash or Sarvam's latest expressive TTS
+        # Reuse speculative concurrent TTS audio if the final verified script matches identically!
         audio_b64 = None
         audio_mime = None
         if include_audio and settings.is_live:
             tts_text = expressive_script if expressive_tts else spoken_answer
-            tts_res = self.tts.synthesize(
-                text=tts_text,
-                language_code=lang_spec.code,
-                expressive=expressive_tts,
-            )
-            audio_b64 = tts_res.audio_base64
-            audio_mime = tts_res.mime_type
+            if speculative_tts_res is not None and speculative_tts_text == tts_text:
+                audio_b64 = speculative_tts_res.audio_base64
+                audio_mime = speculative_tts_res.mime_type
+            else:
+                tts_res = self.tts.synthesize(
+                    text=tts_text,
+                    language_code=lang_spec.code,
+                    expressive=expressive_tts,
+                )
+                audio_b64 = tts_res.audio_base64
+                audio_mime = tts_res.mime_type
             products_used.append("Bulbul / Sarvam Latest TTS")
 
         elapsed_ms = int((time.monotonic() - started) * 1000)
@@ -808,6 +889,74 @@ class AvinyaPipeline:
             latency_ms=elapsed_ms,
             live_sarvam_mode=settings.is_live,
         )
+
+    @staticmethod
+    def _detect_conversational_smalltalk(
+        question: str,
+        language_code: str,
+        active_scope: str,
+        ws_kind: str,
+    ) -> tuple[str, str] | None:
+        """Fast-path pure greetings & gratitude so Avinya responds warmly & instantly without RAG abstention."""
+        raw = re.sub(r"\s+", " ", (question or "").strip())
+        if not raw:
+            return None
+        words = raw.split()
+        low = raw.lower()
+        # Never intercept any substantive domain question!
+        domain_terms = (
+            "patent", "project", "division", "tesseract", "drone", "uav", "dgca", "uin", "rpc",
+            "lipo", "f405", "smoke", "attendance", "backlog", "atkt", "credit", "honours", "honors",
+            "scholarship", "ordinance", "circular", "revaluation", "internship", "ipc", "bns", "bnss",
+            "bsa", "cpc", "fir", "bail", "section", "rule", "rules", "join", "fee", "fees", "hostel",
+            "प्रकल्प", "पेटंट", "विभाग", "ड्रोन", "भरती", "जॉईन", "हजेरी", "अटेंडन्स", "मेडिकल", "धारा", "जमानत",
+            "कंडोनेशन", "क्रेडिट", "नियम", "इंटर्नशिप",
+        )
+        if any(dt in low for dt in domain_terms):
+            return None
+
+        greeting_re = re.compile(
+            r"^(?:hi+|hello+|hey+|heyy+|good\s+(?:morning|afternoon|evening)|namaste|namaskar|"
+            r"नमस्कार|नमस्ते|हाय|हॅलो|हेलो)(?:\s+(?:avinya|saathi|there|जी|अविन्या|साथी))?"
+            r"(?:[\s,!.]*(?:how\s+are\s+you|kashi\s+ahes|kasa\s+ahes|kaisi\s+ho|kaise\s+ho|कशी\s+आहेस|कसा\s+आहेस|कैसी\s+हो|कैसे\s+हो))?[\s!?.।]*$",
+            re.IGNORECASE,
+        )
+        thanks_re = re.compile(
+            r"^(?:ok+|okay|cool|nice|great|awesome|got\s+it)?[\s,!.]*"
+            r"(?:thanks?(?:\s+a\s+lot|\s+so\s+much)?|thank\s+you(?:\s+so\s+much)?|thx|धन्यवाद|थँक्स|शुक्रिया|आभारी\s+आहे|ठीक\s+आहे|समजलं|अच्छा\s+ठीक\s+है)[\s!?.।]*$",
+            re.IGNORECASE,
+        )
+
+        if len(words) <= 7 and greeting_re.match(raw):
+            topic_en = (
+                "Vihang divisions, UAV projects, patents, or DGCA drone rules"
+                if ws_kind.upper() == "CLUB"
+                else (
+                    "BNS 2023, BNSS bail rules, or BSA electronic evidence"
+                    if ws_kind.upper() == "LEGAL"
+                    else f"{active_scope} attendance, credits, scholarships, or ordinances"
+                )
+            )
+            if language_code == "mr-IN":
+                return (
+                    f"नमस्कार! मी अविन्या, तुमच्या सोबतच आहे. आज कशाबद्दल बोलूया — प्रकल्प, पेटंट्स की नियम?",
+                    "WARM_HELPER",
+                )
+            if language_code == "hi-IN":
+                return (
+                    "नमस्ते! मैं अविन्या हूँ, बताइए आज किस बारे में बात करें — नियम, प्रकल्प या कोई और शंका?",
+                    "WARM_HELPER",
+                )
+            return (f"Hey! I'm Avinya, right here with you. Want to talk {topic_en}?", "WARM_HELPER")
+
+        if len(words) <= 5 and thanks_re.match(raw) and "?" not in raw:
+            if language_code == "mr-IN":
+                return ("काही हरकत नाही! अजून काही विचारायचं आहे का?", "CELEBRATORY")
+            if language_code == "hi-IN":
+                return ("कोई बात नहीं! क्या मैं आपकी किसी और सवाल में मदद करूँ?", "CELEBRATORY")
+            return ("Anytime! Got another question I can help you with?", "CELEBRATORY")
+
+        return None
 
     @staticmethod
     def _detect_suggested_workspace(question: str, active_workspace_id: str) -> tuple[str | None, str | None]:

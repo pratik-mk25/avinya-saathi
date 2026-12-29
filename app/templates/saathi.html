@@ -104,8 +104,12 @@
         <div id="tapStatus" class="tap-status mono">● TAP MIC OR PRESS SPACE TO TALK</div>
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; margin-top:4px;">
           <label class="mono" style="font-size:0.72rem; font-weight:800; color:var(--indigo-deep); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-            <input id="autoVadToggle" type="checkbox" checked /> Auto-Stop on Silence (Hands-Free)
+            <input id="autoVadToggle" type="checkbox" checked /> Auto-Stop on Silence
           </label>
+          <label class="mono" style="font-size:0.72rem; font-weight:800; color:var(--indigo-deep); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input id="activeCallToggle" type="checkbox" checked /> Active Call (Auto-Listen)
+          </label>
+          <button id="endCallBtn" type="button" class="cite-tag mono" style="display:none; cursor:pointer; background:#B42318; color:#FFFFFF; border-color:#B42318;" onclick="endActiveCall()">⏹ End Call</button>
           <button id="speedBtn" type="button" class="cite-tag mono" style="cursor:pointer;" onclick="cyclePlaybackSpeed()">Voice: 1.0×</button>
         </div>
         <audio id="replyAudio" controls style="display:none; width: 100%;"></audio>
@@ -483,19 +487,79 @@
       "od-IN": "ବୁଝିଲି — ସଠିକ୍ ନିୟମ ଦେଖୁଛି…",
     };
 
-    // KoljaB turndetect.py-inspired adaptive pause threshold:
-    // - Trailing unfinished word ("and", "or", "but", "because", "ani", "aur", "ki") -> wait longer (2.1s)
-    // - Complete question / closing cue -> snappy human handoff (0.95s)
+    const BACKCHANNEL_CLIPS = {
+      "en-IN": ["/static/audio_proofs/bc_en_1.wav", "/static/audio_proofs/bc_en_2.wav"],
+      "mr-IN": ["/static/audio_proofs/bc_mr_1.wav", "/static/audio_proofs/bc_mr_2.wav"],
+      "hi-IN": ["/static/audio_proofs/bc_hi_1.wav", "/static/audio_proofs/bc_hi_2.wav"],
+    };
+    let backchannelAudio = new Audio();
+    let backchannelIdx = 0;
+    let inActiveVoiceCall = false;
+    let autoListenTimer = null;
+    let lastTurnSawSpeech = false;
+    let lastTurnDurationMs = 0;
+
+    function stopBackchannelAudio() {
+      try {
+        backchannelAudio.pause();
+        backchannelAudio.currentTime = 0;
+      } catch (_) {}
+    }
+
+    function playSpokenBackchannel(lang) {
+      stopBackchannelAudio();
+      const pool = BACKCHANNEL_CLIPS[lang] || BACKCHANNEL_CLIPS["en-IN"];
+      const url = pool[backchannelIdx % pool.length];
+      backchannelIdx += 1;
+      try {
+        backchannelAudio.src = url;
+        backchannelAudio.volume = 0.92;
+        backchannelAudio.play().catch(() => {});
+      } catch (_) {}
+    }
+
+    function updateEndCallButton() {
+      const btn = document.getElementById("endCallBtn");
+      if (btn) btn.style.display = inActiveVoiceCall ? "inline-flex" : "none";
+    }
+
+    function endActiveCall() {
+      inActiveVoiceCall = false;
+      if (autoListenTimer) { clearTimeout(autoListenTimer); autoListenTimer = null; }
+      stopBackchannelAudio();
+      stopVadMonitor();
+      stopLiveMicCaptions();
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        lastTurnSawSpeech = false;
+        mediaRecorder.stop();
+      }
+      isRecording = false;
+      const orb = document.getElementById("orbBtn");
+      if (orb) orb.classList.remove("recording", "speaking");
+      const audioEl = document.getElementById("replyAudio");
+      if (audioEl && !audioEl.paused) {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      }
+      const status = document.getElementById("tapStatus");
+      if (status) status.textContent = "● CALL ENDED — TAP MIC OR PRESS SPACE TO TALK";
+      updateEndCallButton();
+    }
+
+    // Snappy KoljaB turndetect.py-inspired adaptive pause threshold:
+    // - Trailing unfinished word -> wait 1.55s (no premature cutoff)
+    // - Complete question / >=4 words -> snappy 0.68s handoff (minimal silence!)
+    // - Default -> 0.95s
     function computeAdaptiveSilenceMs(partialText) {
       const t = String(partialText || "").trim().toLowerCase();
-      if (!t) return 1350;
+      if (!t) return 950;
       if (/\b(?:and|or|but|because|so|that|if|with|for|to|ani|aur|pan|ki|ya|madhe|mein)\s*$/.test(t)) {
-        return 2100;
+        return 1550;
       }
-      if (/[?।.!]$/.test(t) || t.split(/\s+/).length >= 5) {
-        return 950;
+      if (/[?।.!]$/.test(t) || t.split(/\s+/).length >= 4) {
+        return 680;
       }
-      return 1350;
+      return 950;
     }
 
     function playSoftTurnTone(freqStart = 520, freqEnd = 660) {
@@ -519,6 +583,7 @@
     }
 
     function stopActiveRecording() {
+      if (autoListenTimer) { clearTimeout(autoListenTimer); autoListenTimer = null; }
       stopVadMonitor();
       stopLiveMicCaptions();
       if (mediaRecorder && mediaRecorder.state === "recording") {
@@ -527,8 +592,12 @@
       isRecording = false;
       const orb = document.getElementById("orbBtn");
       if (orb) orb.classList.remove("recording");
+      if (!lastTurnSawSpeech && lastTurnDurationMs < 900) {
+        return;
+      }
       playSoftTurnTone(640, 480);
       const lang = document.getElementById("langSelect")?.value || "en-IN";
+      playSpokenBackchannel(lang);
       const bc = THINKING_BACKCHANNELS[lang] || THINKING_BACKCHANNELS["en-IN"];
       const status = document.getElementById("tapStatus");
       if (status) status.textContent = `● ${bc}`;
@@ -536,10 +605,13 @@
       if (sumEl) sumEl.innerHTML = `<span style="color:var(--muted);">${escapeHtml(bc)}</span><span class="live-caret">▌</span>`;
     }
 
-    async function toggleRecording() {
+    async function toggleRecording(fromAutoListen = false) {
       const orb = document.getElementById("orbBtn");
       const status = document.getElementById("tapStatus");
       const audioEl = document.getElementById("replyAudio");
+
+      if (autoListenTimer) { clearTimeout(autoListenTimer); autoListenTimer = null; }
+      stopBackchannelAudio();
 
       // Instant barge-in: silence any currently playing reply when user starts talking
       if (audioEl && !audioEl.paused) {
@@ -549,13 +621,28 @@
 
       if (!isRecording) {
         try {
+          if (!fromAutoListen) {
+            inActiveVoiceCall = true;
+            updateEndCallButton();
+          }
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           recordedChunks = [];
+          lastTurnSawSpeech = false;
+          lastTurnDurationMs = 0;
+          const startedAt = performance.now();
           mediaRecorder = new MediaRecorder(stream);
           mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
           mediaRecorder.onstop = async () => {
             stopVadMonitor();
             stream.getTracks().forEach(t => t.stop());
+            // Skip blank/silent recordings cleanly instead of hitting STT with empty noise
+            if (!lastTurnSawSpeech && lastTurnDurationMs < 900) {
+              stopBackchannelAudio();
+              if (inActiveVoiceCall) {
+                status.textContent = "● STILL LISTENING — SPEAK OR TAP END CALL";
+              }
+              return;
+            }
             const blob = new Blob(recordedChunks, { type: "audio/webm" });
             await sendVoiceQuery(blob);
           };
@@ -567,10 +654,10 @@
           startLiveMicCaptions(document.getElementById("langSelect")?.value || "en-IN");
           const autoVad = document.getElementById("autoVadToggle")?.checked;
           status.textContent = autoVad
-            ? "● LISTENING... SPEAK NATURALLY (AUTO-STOPS ON SILENCE)"
+            ? "● ACTIVE CALL · SPEAK NATURALLY (AUTO-STOPS ON SILENCE)"
             : "● LISTENING... TAP TO STOP";
 
-          // Real-time WebAudio voice energy meter + hands-free silence auto-stop (VAD)
+          // Real-time WebAudio voice energy meter + snappy hands-free silence auto-stop (VAD)
           try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) {
@@ -580,7 +667,6 @@
               analyser.fftSize = 256;
               src.connect(analyser);
               const buf = new Uint8Array(analyser.fftSize);
-              const startedAt = performance.now();
               let sawSpeech = false;
               let lastSpeechAt = startedAt;
 
@@ -596,13 +682,15 @@
                 const scale = Math.min(1.16, 1 + rms * 1.4);
                 orb.style.transform = `scale(${scale.toFixed(3)})`;
                 const now = performance.now();
-                if (rms > 0.025) {
+                lastTurnDurationMs = now - startedAt;
+                if (rms > 0.018) {
                   sawSpeech = true;
+                  lastTurnSawSpeech = true;
                   lastSpeechAt = now;
                 }
                 const autoEnabled = document.getElementById("autoVadToggle")?.checked;
                 const adaptivePauseMs = computeAdaptiveSilenceMs(liveSpokenPreview);
-                if (autoEnabled && sawSpeech && (now - startedAt) > 1300 && (now - lastSpeechAt) > adaptivePauseMs) {
+                if (autoEnabled && sawSpeech && (now - startedAt) > 650 && (now - lastSpeechAt) > adaptivePauseMs) {
                   stopActiveRecording();
                   return;
                 }
@@ -616,9 +704,12 @@
             }
           } catch (_) {}
         } catch (err) {
+          inActiveVoiceCall = false;
+          updateEndCallButton();
           status.textContent = "MIC UNAVAILABLE — USE QUICK CHIPS OR TYPE BELOW";
         }
       } else {
+        lastTurnSawSpeech = true; // explicit user tap-to-stop should always submit
         stopActiveRecording();
       }
     }
@@ -803,6 +894,7 @@
         audioEl.style.display = "block";
         replayBtn.disabled = false;
         audioEl.onplay = () => {
+          stopBackchannelAudio();
           const orb = document.getElementById("orbBtn");
           if (orb) orb.classList.add("speaking");
           status.textContent = "● SPEAKING REPLY... (TAP MIC OR SPACE TO INTERRUPT)";
@@ -817,8 +909,19 @@
           if (orb) orb.classList.remove("speaking");
           stopReplyTypewriter();
           document.getElementById("verdictSummary").textContent = replyDisplayText;
-          status.textContent = "● TAP MIC OR PRESS SPACE TO TALK";
+          // Hands-free Active Call Loop: auto-reopen mic 350ms after Avinya finishes speaking!
+          if (inActiveVoiceCall && document.getElementById("activeCallToggle")?.checked && !isRecording) {
+            status.textContent = "● YOUR TURN — LISTENING...";
+            autoListenTimer = setTimeout(() => {
+              if (inActiveVoiceCall && !isRecording) {
+                toggleRecording(true);
+              }
+            }, 350);
+          } else {
+            status.textContent = "● TAP MIC OR PRESS SPACE TO TALK";
+          }
         };
+        stopBackchannelAudio();
         audioEl.play().catch(() => {
           startLiveReplyTypewriter(replyDisplayText, null);
         });

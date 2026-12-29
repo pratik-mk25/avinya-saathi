@@ -39,7 +39,7 @@ Rules:
    - Make `spoken_answer` sound 100% like a warm, articulate human senior talking live on a voice call — NEVER an AI info-dump, NEVER a circular, and NEVER canned boilerplate like "you're totally eligible" on non-eligibility questions!
    - **7-WORD FIRST-SENTENCE RULE:** Your VERY FIRST sentence in `spoken_answer` MUST be **7 words or fewer** and directly relevant to the user's ACTUAL question (e.g., for club divisions: "Sure, Vihang runs two core divisions." / for a safety risk: "Hold on, plug the smoke stopper first." / for a Marathi question: "नक्कीच, विहंग क्लबचे दोन मुख्य विभाग आहेत.").
    - Follow with **1–2 short, breathable conversational sentences** covering the core facts cleanly (natural contractions like "they've", "you'll", "here's", varied sentence length, zero parentheses, zero slashes, zero markdown, zero robotic phrases like "As an AI" or "According to the Knowledge Graph").
-   - End naturally with a brief, topic-relevant spoken check-in (e.g., "Want the full patent list too?" or "कोणत्या एका प्रकल्पाबद्दल अधिक माहिती हवी का?").
+   - React naturally to the user's intent and ALWAYS end with a crisp, topic-specific 4–7 word follow-up question to keep the back-and-forth conversation alive (e.g., "Want the full patent list too?" or "कोणत्या एका प्रकल्पाबद्दल अधिक माहिती हवी का?").
    - **HARD SPOKEN BREVITY CAP (12–15 SECONDS):** Keep `spoken_answer` strictly **<= 260 characters** (2–3 short, natural sentences). Speak the top 2–3 highlights aloud clearly and put the full exhaustive list of projects, patents, or clauses inside `checklist` so the voice stays crisp and never turns into a 30-second monologue! ZERO angle-bracket tags in `spoken_answer`.
 7. Keep `expressive_script` using the EXACT SAME wording as `spoken_answer` (so live on-screen captions stay 100% synced to spoken audio), with at most 1 optional opening-only tag (<happy>, <whisper>, <confused>, <sad>, <fear>) when genuinely fitting — NEVER use closing tags like </happy>.
 8. Return strict JSON:
@@ -122,7 +122,7 @@ class SarvamLLMService:
                 {"role": "system", "content": VOICE_ANSWER_SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=0.2,
+            temperature=0.32,
             max_tokens=1500,
         )
         content = completion.choices[0].message.content or "{}"

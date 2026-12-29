@@ -214,3 +214,46 @@ def test_smart_workspace_switch_hint_on_cross_workspace_abstention():
     )
     assert ans_ssgmce.suggested_workspace_id == "vihang_club"
     assert all(n.get("institution") != "VIHANG_CLUB" for n in ans_ssgmce.traversed_nodes)
+
+
+def test_active_conversational_greetings_and_thanks_never_false_abstain():
+    p = _offline_pipeline()
+    for lang, q in (
+        ("en-IN", "Hey Avinya, how are you?"),
+        ("mr-IN", "नमस्कार, कशी आहेस?"),
+        ("hi-IN", "नमस्ते"),
+        ("en-IN", "Thanks!"),
+    ):
+        ans = p.ask_question(q, language_code=lang, workspace_id="vihang_club", include_audio=False)
+        assert ans.verdict == "INFORMATIONAL"
+        assert ans.response_type == "INFORMATIONAL"
+        assert len(ans.spoken_answer) > 10
+        assert "no official record" not in ans.spoken_answer.lower()
+
+    # Greeting + real domain question MUST still run full RAG retrieval!
+    real_q = p.ask_question(
+        "Hi, what are Vihang Club's 4 published patents?",
+        language_code="en-IN",
+        workspace_id="vihang_club",
+        include_audio=False,
+    )
+    assert len(real_q.traversed_nodes) >= 1
+    assert "aerovision" in f"{real_q.spoken_answer} {real_q.summary}".lower()
+
+
+def test_backchannel_audio_clips_and_active_call_ui_hooks():
+    import wave
+    from pathlib import Path
+
+    for fname in ("bc_en_1.wav", "bc_en_2.wav", "bc_mr_1.wav", "bc_mr_2.wav", "bc_hi_1.wav", "bc_hi_2.wav"):
+        wav_path = Path("app/static/audio_proofs") / fname
+        assert wav_path.exists(), f"Missing backchannel clip: {wav_path}"
+        assert wav_path.stat().st_size > 15000
+        with wave.open(str(wav_path), "rb") as wf:
+            assert wf.getnframes() > 0
+
+    r = client.get("/?workspace=vihang_club")
+    assert r.status_code == 200
+    assert "playSpokenBackchannel" in r.text
+    assert "activeCallToggle" in r.text
+    assert "endCallBtn" in r.text

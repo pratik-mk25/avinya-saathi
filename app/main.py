@@ -20,6 +20,11 @@ from avinya.pipeline import AvinyaPipeline
 from avinya.sarvam.client import SarvamServiceError
 from avinya.sarvam.tts import normalize_for_speech
 from avinya.scraper import validate_public_url
+from avinya.tongue_twister_rsi import (
+    clean_phonetic_rhythm,
+    load_tongue_twisters,
+    run_single_tongue_twister_rsi,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -122,6 +127,13 @@ class BetaNormalizeRequest(BaseModel):
     language_code: str = "en-IN"
 
 
+class TongueTwisterRSIRequest(BaseModel):
+    text: str
+    language_code: str = "en-IN"
+    expressive: bool = True
+    run_live_audio: bool = True
+
+
 class VoiceAgentToolRequest(BaseModel):
     workspace_id: str = "ssgmce_shegaon"
     question: str
@@ -222,16 +234,76 @@ async def jury_evidence_dashboard(request: Request):
     )
 
 
+def _load_tongue_twister_benchmark() -> Optional[dict]:
+    bench_path = BASE_DIR / "static" / "benchmarks" / "tongue_twister_11lang_results.json"
+    if not bench_path.exists():
+        return None
+    try:
+        return json.loads(bench_path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 @app.get("/beta-lab", response_class=HTMLResponse)
 async def beta_testers_lab(request: Request):
+    try:
+        dataset = load_tongue_twisters()
+    except Exception:
+        dataset = []
     return templates.TemplateResponse(
         request=request,
         name="beta_lab.html",
         context={
             "is_live": settings.is_live,
             "languages": list(SUPPORTED_LANGUAGES.values()),
+            "tongue_twisters": dataset,
+            "tongue_twister_benchmark": _load_tongue_twister_benchmark(),
         },
     )
+
+
+@app.get("/api/beta/tongue-twisters")
+async def beta_tongue_twisters():
+    return {
+        "dataset": load_tongue_twisters(),
+        "benchmark": _load_tongue_twister_benchmark(),
+    }
+
+
+@app.post("/api/beta/tongue-twister-rsi")
+async def beta_tongue_twister_rsi(req: TongueTwisterRSIRequest):
+    text = (req.text or "").strip()
+    if not text:
+        return JSONResponse(status_code=400, content={"error": "Text cannot be empty."})
+
+    if req.run_live_audio and settings.is_live:
+        try:
+            result = run_single_tongue_twister_rsi(
+                text,
+                language_code=req.language_code,
+                expressive=req.expressive,
+            )
+            return {"live_audio": True, **result}
+        except SarvamServiceError as exc:
+            return JSONResponse(
+                status_code=exc.status_code or 502,
+                content={"error": str(exc)},
+            )
+        except (ValueError, KeyError) as exc:
+            return JSONResponse(status_code=400, content={"error": str(exc)})
+        except Exception as exc:
+            return JSONResponse(
+                status_code=502,
+                content={"error": f"Live tongue-twister RSI run failed: {exc}"},
+            )
+
+    clean_out = clean_phonetic_rhythm(text, language_code=req.language_code)
+    return {
+        "live_audio": False,
+        "language_code": req.language_code,
+        "raw_text": text,
+        **clean_out,
+    }
 
 
 @app.post("/api/beta-lab/normalize")

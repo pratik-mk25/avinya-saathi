@@ -3,169 +3,730 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Avinya — Beta Testers Lab &amp; Acoustic RSI Showcase</title>
+  <title>Avinya — Beta Testers Lab &amp; 11-Language Acoustic RSI Arena</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
     .beta-wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 28px 20px 64px;
+      max-width: 1240px;
+      margin: 18px auto 56px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
+
+    /* Warm Charcoal Espresso Editorial Hero (matching / and /jury) */
     .beta-hero {
-      background: var(--surface);
-      border: 2.5px solid var(--indigo-deep);
-      border-radius: 14px;
-      padding: 24px 28px;
-      box-shadow: 5px 5px 0 var(--indigo-deep);
-      margin-bottom: 24px;
+      background: linear-gradient(150deg, #1C1917 0%, #2C241F 62%, #42281C 100%);
+      color: #FAF7F2;
+      border: 1px solid #3D312B;
+      border-radius: 22px;
+      padding: 22px 28px;
+      box-shadow: 0 18px 46px rgba(28, 25, 23, 0.16);
     }
-    .beta-hero h1 {
-      font-size: 1.75rem;
-      font-weight: 900;
-      color: var(--indigo-deep);
+    body.high-contrast .beta-hero {
+      background: linear-gradient(150deg, #0F172A 0%, #172554 65%, #1E293B 100%);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .hero-kicker {
+      font-size: 0.73rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #F2B880;
       margin-bottom: 8px;
+      text-transform: uppercase;
     }
-    .beta-hero p {
-      color: var(--muted);
-      font-size: 0.98rem;
-      max-width: 78ch;
-    }
-    .metric-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 14px;
-      margin-bottom: 28px;
-    }
-    .metric-card {
-      background: var(--surface);
-      border: 2px solid var(--indigo-deep);
-      border-radius: 12px;
-      padding: 16px 18px;
-      box-shadow: 3px 3px 0 var(--indigo-deep);
-    }
-    .metric-card .metric-val {
-      font-size: 1.45rem;
-      font-weight: 900;
-      color: var(--indigo);
-      line-height: 1.2;
-    }
-    .metric-card.accent .metric-val { color: var(--saffron); }
-    .metric-card.good .metric-val { color: var(--green); }
-    .metric-card .metric-label {
-      margin-top: 6px;
-      font-size: 0.82rem;
+    body.high-contrast .hero-kicker { color: #7DD3FC; }
+    .beta-hero h1 {
+      font-family: var(--font-display);
+      font-size: 1.98rem;
       font-weight: 700;
-      color: var(--muted);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: #FFFFFF;
+      margin-bottom: 10px;
     }
+    .beta-hero .hero-sub {
+      color: #DDD5CC;
+      font-size: 0.96rem;
+      max-width: 82ch;
+      line-height: 1.55;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 11px;
+      margin-top: 15px;
+    }
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .kpi-card.accent {
+      border-color: rgba(232, 153, 84, 0.55);
+      background: rgba(214, 90, 40, 0.16);
+    }
+    .kpi-card.good {
+      border-color: rgba(94, 234, 212, 0.38);
+      background: rgba(15, 118, 110, 0.18);
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.12;
+    }
+    .kpi-lbl {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #F2B880;
+      margin-top: 4px;
+      letter-spacing: 0.04em;
+    }
+    .kpi-card.good .kpi-lbl { color: #5EEAD4; }
+    .kpi-note {
+      font-size: 0.71rem;
+      color: #CFC6BC;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    /* Editorial Section Cards (1px border + soft shadow) */
     .lab-card {
       background: var(--surface);
-      border: 2.5px solid var(--indigo-deep);
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 5px 5px 0 var(--indigo-deep);
-      margin-bottom: 28px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 8px 28px rgba(28, 25, 23, 0.04);
     }
-    .lab-card h2 {
-      font-size: 1.25rem;
-      font-weight: 900;
-      color: var(--indigo-deep);
-      margin-bottom: 6px;
+    body.high-contrast .lab-card {
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
     }
-    .lab-card .sub {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin-bottom: 16px;
-    }
-    .preset-row {
+    .sec-head {
       display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
-    .preset-btn {
+    .lab-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .lab-card .sub {
+      font-size: 0.89rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      line-height: 1.55;
+      max-width: 92ch;
+    }
+
+    /* Editorial Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
       background: var(--soft);
-      color: var(--indigo-deep);
-      border: 2px solid var(--indigo);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      cursor: pointer;
+      color: var(--indigo);
+      white-space: nowrap;
     }
-    .preset-btn:hover {
+    .pill-terracotta {
       background: var(--amber-soft);
-      border-color: var(--saffron);
-      color: var(--saffron);
+      border-color: #F2C7B0;
+      color: #B84518;
     }
-    .input-row {
+    .pill-teal {
+      background: var(--green-soft);
+      border-color: #B5E3DC;
+      color: var(--green);
+    }
+    .pill-danger {
+      background: var(--danger-soft);
+      border-color: #F5C2BC;
+      color: var(--danger);
+    }
+    .pill-dark {
+      background: #1C1917;
+      border-color: #1C1917;
+      color: #F2B880;
+    }
+    body.high-contrast .pill-terracotta {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7DD3FC;
+    }
+    body.high-contrast .pill-teal {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #6EE7B7;
+    }
+
+    /* Indic-friendly typography */
+    .indic-text {
+      font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Tamil",
+        "Noto Sans Telugu", "Noto Sans Bengali", "Noto Sans Gujarati",
+        "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi",
+        "Noto Sans Oriya", system-ui, sans-serif;
+      line-height: 1.72;
+    }
+
+    /* 11-Language Tongue-Twister Acoustic RSI Arena */
+    .arena-toolbar {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      align-items: stretch;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .arena-lang-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .arena-lang-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .arena-select {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid #D8CFC4;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 240px;
+    }
+    .arena-select:focus {
+      outline: none;
+      border-color: var(--saffron);
+      box-shadow: 0 0 0 3px rgba(214, 90, 40, 0.14);
+    }
+    body.high-contrast .arena-select {
+      background: #12192D;
+      border-color: #334155;
+      color: #F1F5F9;
+    }
+
+    .arena-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-pill input {
+      accent-color: var(--saffron);
+      cursor: pointer;
+    }
+
+    .tt-preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .tt-preset-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tt-preset-btn:hover {
+      border-color: var(--saffron);
+      background: var(--amber-soft);
+    }
+    .tt-preset-btn.active {
+      border-color: var(--saffron);
+      background: var(--amber-soft);
+      box-shadow: 0 0 0 1px var(--saffron);
+    }
+    .tt-preset-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--saffron);
+    }
+    .tt-preset-text {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tt-preset-phonemes {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .tt-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      font-size: 0.81rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding: 9px 13px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .tt-meta-strip strong { color: var(--ink); }
+
+    .arena-input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       margin-bottom: 18px;
     }
     .lab-input {
-      flex: 1 1 420px;
-      min-height: 76px;
+      width: 100%;
+      min-height: 74px;
       padding: 12px 14px;
-      border: 2px solid var(--indigo-deep);
-      border-radius: 10px;
-      font-size: 0.95rem;
+      border: 1px solid #D8CFC4;
+      border-radius: 12px;
+      font-size: 0.96rem;
       font-family: inherit;
       resize: vertical;
       background: var(--bg);
       color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .run-btn {
-      background: var(--indigo-deep);
-      color: var(--amber);
-      border: 2px solid var(--ink);
+    .lab-input:focus {
+      outline: none;
+      border-color: var(--saffron);
+      box-shadow: 0 0 0 3px rgba(214, 90, 40, 0.14);
+    }
+    body.high-contrast .lab-input {
+      background: #0E1526;
+      border-color: #334155;
+    }
+
+    .arena-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid #D8CFC4;
       border-radius: 10px;
-      padding: 12px 22px;
-      font-size: 0.92rem;
-      font-weight: 900;
+      padding: 10px 15px;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.83rem;
       cursor: pointer;
-      white-space: nowrap;
+      transition: all 0.15s ease;
     }
-    .run-btn:hover {
-      background: var(--indigo);
-      color: #fff;
-    }
-    .compare-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 16px;
-    }
-    .compare-pane {
-      border: 2px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      background: var(--bg);
-    }
-    .compare-pane.before {
+    .btn-outline:hover {
       border-color: var(--saffron);
       background: var(--amber-soft);
+      color: #9E3712;
+    }
+
+    /* Live RSI Result Card */
+    .rsi-result-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .rsi-result-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rsi-result-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .gate-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .gate-accepted {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+    .gate-held {
+      background: var(--amber-soft);
+      color: #B84518;
+      border: 1px solid #E89954;
+    }
+    .gate-preview {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .intervention-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .intervention-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .compare-pane {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .compare-pane.before {
+      border-color: #F2C7B0;
+      background: #FFFBF7;
     }
     .compare-pane.after {
-      border-color: var(--green);
-      background: var(--green-soft);
+      border-color: #B5E3DC;
+      background: #F4FBF9;
+    }
+    body.high-contrast .compare-pane.before {
+      background: #1A1A26;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    body.high-contrast .compare-pane.after {
+      background: #102424;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
     }
     .pane-title {
-      font-size: 0.78rem;
-      font-weight: 900;
+      font-family: var(--font-display);
+      font-size: 0.77rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin-bottom: 8px;
-      color: var(--indigo-deep);
+      color: var(--ink);
     }
+    .compare-pane.before .pane-title { color: #B84518; }
+    .compare-pane.after .pane-title { color: var(--green); }
+
     .pane-text {
       font-size: 0.96rem;
-      line-height: 1.55;
       color: var(--ink);
       word-break: break-word;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .hl-comma {
+      display: inline-block;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #8CD5CA;
+      font-weight: 800;
+      padding: 0 5px;
+      margin: 0 1px;
+      border-radius: 5px;
+    }
+    .hl-fix {
+      background: #FDE5CE;
+      color: #8F320F;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-weight: 700;
+    }
+
+    .audio-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .audio-wrap audio {
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+    }
+    .audio-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--soft);
+      border: 1px dashed var(--border);
+    }
+
+    .stt-box {
+      font-size: 0.82rem;
+      color: var(--ink);
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .stt-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 11-Language Phonetic Stress Matrix */
+    .matrix-divider {
+      margin-top: 24px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .matrix-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .msum-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+    }
+    .msum-val {
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .msum-val.pos { color: var(--green); }
+    .msum-val.accent { color: var(--saffron); }
+    .msum-lbl {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .findings-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    .findings-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .findings-table th,
+    .findings-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 11px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .findings-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .findings-table th {
+      background: var(--soft);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .findings-table tbody tr:hover td {
+      background: #FCF9F4;
+    }
+    body.high-contrast .findings-table tbody tr:hover td {
+      background: rgba(56, 189, 248, 0.06);
+    }
+    .num {
+      text-align: right !important;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .delta-pos { color: var(--green); font-weight: 700; }
+    .delta-neg { color: var(--danger); font-weight: 700; }
+    .delta-flat { color: var(--muted); font-weight: 600; }
+
+    .mini-audio-pair {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 245px;
+    }
+    .mini-audio-slot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-audio-tag {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      min-width: 46px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .mini-audio-tag.raw {
+      background: var(--amber-soft);
+      color: #B84518;
+      border: 1px solid #F2C7B0;
+    }
+    .mini-audio-tag.clean {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #B5E3DC;
+    }
+    .mini-audio-slot audio {
+      height: 28px;
+      width: 205px;
+    }
+
+    .probe-row-btn {
+      background: var(--soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .probe-row-btn:hover {
+      background: var(--amber-soft);
+      border-color: var(--saffron);
+      color: #9E3712;
+    }
+
+    /* Classic Normalizer Presets & Bug Cards (Restyled Editorial) */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      background: var(--soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover {
+      background: var(--amber-soft);
+      border-color: var(--saffron);
+      color: #9E3712;
+    }
+    .norm-input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+    .norm-input-row .lab-input {
+      flex: 1 1 420px;
     }
     .diff-chip-row {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -173,113 +734,72 @@
     }
     .diff-chip {
       display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 11px;
       border-radius: 999px;
-      background: var(--soft);
-      border: 1.5px solid var(--indigo);
-      color: var(--indigo-deep);
+      background: var(--green-soft);
+      border: 1px solid #B5E3DC;
+      color: var(--green);
     }
     .diff-status {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-top: 8px;
     }
-    .findings-table-wrap {
-      overflow-x: auto;
-    }
-    .findings-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-    .findings-table th,
-    .findings-table td {
-      border: 1.5px solid var(--border);
-      padding: 11px 12px;
-      text-align: left;
-      vertical-align: top;
-    }
-    .findings-table th {
-      background: var(--indigo-deep);
-      color: #fff;
-      font-weight: 800;
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .findings-table tr:nth-child(even) td {
-      background: var(--soft);
-    }
+
     .sev-pill {
       display: inline-block;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 0.74rem;
-      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
     .sev-high {
       background: var(--danger-soft);
       color: var(--danger);
-      border: 1px solid var(--danger);
+      border: 1px solid #F5C2BC;
     }
     .sev-win {
       background: var(--green-soft);
       color: var(--green);
-      border: 1px solid var(--green);
+      border: 1px solid #B5E3DC;
     }
     .sev-warn {
       background: var(--amber-soft);
-      color: var(--saffron);
-      border: 1px solid var(--saffron);
+      color: #B84518;
+      border: 1px solid #F2C7B0;
     }
-    .nav-link-btn {
-      display: inline-block;
-      text-decoration: none;
-      background: var(--soft);
-      color: var(--indigo-deep);
-      border: 2px solid var(--indigo-deep);
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.85rem;
-      font-weight: 800;
-    }
-    .nav-link-btn:hover {
-      background: var(--amber-soft);
-      border-color: var(--saffron);
-      color: var(--saffron);
-    }
-    .hl-fix {
-      background: var(--amber);
-      color: #131313;
-      padding: 1px 4px;
-      border-radius: 4px;
-      font-weight: 800;
-    }
+
     .bug-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 16px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
     .bug-card {
-      background: var(--bg);
-      border: 2px solid var(--indigo-deep);
-      border-radius: 12px;
-      padding: 16px 18px;
-      box-shadow: 3px 3px 0 var(--indigo-deep);
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 12px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .bug-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(28, 25, 23, 0.06);
     }
     .bug-card h3 {
-      font-size: 0.98rem;
-      font-weight: 900;
-      color: var(--indigo-deep);
-      margin-top: 6px;
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 8px;
       margin-bottom: 6px;
     }
     .bug-card p {
@@ -294,87 +814,397 @@
     }
     .copy-bug-btn {
       align-self: flex-start;
-      background: var(--indigo-deep);
-      color: var(--amber);
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-      font-weight: 800;
+      background: #1C1917;
+      color: #FAF7F2;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-family: var(--font-display);
+      font-size: 0.79rem;
+      font-weight: 600;
       cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
     .copy-bug-btn:hover {
-      background: var(--indigo);
-      color: #fff;
+      background: var(--saffron);
+      transform: translateY(-1px);
     }
   </style>
 </head>
 <body>
-  <div class="ux4g-strip">
+  <div class="ux4g-strip mono">
     <div>
       <span class="tricolor" aria-hidden="true">
         <span style="background:#E96C2F"></span>
         <span style="background:#FFFFFF"></span>
         <span style="background:#1E7B4C"></span>
       </span>
-      AVINYA &middot; SARVAM AI BETA TESTERS LAB &middot; NDA-SAFE SHOWCASE
+      TEAM AVINYA &middot; SARVAM AI BETA TESTERS LAB &middot; 11-LANGUAGE ACOUSTIC RSI
     </div>
     <div class="a11y-controls">
-      <button type="button" class="a11y-btn" id="btnContrast" onclick="document.body.classList.toggle('high-contrast')">High Contrast</button>
+      <span>NDA-SAFE SHOWCASE &middot; ALL 11 SARVAM LANGUAGES</span>
+      <button type="button" class="a11y-btn" id="btnContrast" onclick="document.body.classList.toggle('high-contrast')">Dark Studio</button>
     </div>
   </div>
 
   <header class="topbar">
     <div class="brand-group">
+      <svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#1C1917"/>
+        <rect x="7" y="2" width="2" height="3" fill="#E89954"/>
+        <rect x="4" y="4" width="2" height="3" fill="#D65A28"/>
+        <rect x="10" y="4" width="2" height="3" fill="#D65A28"/>
+        <rect x="6" y="5" width="4" height="5" fill="#FAF7F2"/>
+        <rect x="7" y="6" width="2" height="3" fill="#0F766E"/>
+        <rect x="5" y="11" width="6" height="2" fill="#E89954"/>
+      </svg>
       <div class="brand-title">AVINYA</div>
-      <span class="tag-pill">Beta Testers Lab</span>
-      <span class="tag-pill admin">Closed-Loop Acoustic RSI</span>
+      <span class="tag-pill mono">BETA TESTERS LAB</span>
+      <span class="tag-pill admin mono">11-LANG ACOUSTIC RSI</span>
     </div>
     <nav class="nav-actions" aria-label="Primary navigation">
-      <a class="nav-link-btn" href="/hub">&larr; Back to Hub</a>
-      <a class="nav-link-btn" href="/admin">Admin Studio &rarr;</a>
+      <a class="portal-link mono" href="/hub">&larr; Pipeline Hub</a>
+      <a class="btn btn-green mono" style="text-decoration:none;" href="/jury">Jury Proof Lab</a>
+      <a class="btn btn-primary mono" style="text-decoration:none;" href="/?workspace=vihang_club">Live Voice &rarr;</a>
+      <a class="portal-link mono" href="/admin">Admin Studio</a>
     </nav>
   </header>
 
   <main class="beta-wrap">
+    <!-- WARM CHARCOAL ESPRESSO EDITORIAL HERO + KPIS -->
     <section class="beta-hero">
-      <h1>Acoustic RSI &amp; Beta Testers Evaluation Lab</h1>
-      <p>
-        Live diagnostic showcase of Avinya's closed-loop speech normalization pipeline tested with
-        <strong>Sarvam's latest TTS model &rarr; Saaras v4 STT</strong> round-trip acoustic verification.
-        Built to catch Indian English Roman-numeral TN errors, statutory shorthand, and domain G2P OOV compounds
-        before they reach citizens, students, or drone pilots.
+      <div class="hero-kicker mono">AVINYA &middot; CLOSED-LOOP ACOUSTIC RSI &amp; BETA TESTERS EVALUATION LAB</div>
+      <h1>Acoustic RSI &amp; 11-Language Phonetic Stress Lab</h1>
+      <p class="hero-sub">
+        Interactive diagnostic workbench testing <strong>Sarvam's latest TTS model &rarr; Saaras v4 STT</strong> round-trip
+        intelligibility across <strong>all 11 Sarvam languages</strong> (English + 10 Indian languages). Automatically detects
+        breathless alliteration, Indic retroflex/geminate/conjunct overload, Roman-numeral TN traps, and domain OOV compounds
+        before audio reaches citizens, students, or engineers.
       </p>
+
+      <div class="kpi-grid" aria-label="Key evaluation metrics">
+        <div class="kpi-card accent">
+          <div class="kpi-val">
+            {% if tongue_twister_benchmark %}
+              {{ tongue_twister_benchmark.total_languages }} / 11 Langs
+            {% else %}
+              11 / 11 Langs
+            {% endif %}
+          </div>
+          <div class="kpi-lbl mono">TONGUE-TWISTER RSI ARENA</div>
+          <div class="kpi-note">
+            {% if tongue_twister_benchmark and tongue_twister_benchmark.summary %}
+              {% set s = tongue_twister_benchmark.summary %}
+              Avg Δ Word Acc <strong>{{ "%+.1f pp"|format(s.avg_delta_word_acc_pp) }}</strong> &middot;
+              Gate Accepted <strong>{{ s.monotone_accepted_count }}/{{ tongue_twister_benchmark.total_languages }}</strong>
+            {% else %}
+              22 authentic tongue twisters across Latin &amp; 9 Indic scripts
+            {% endif %}
+          </div>
+        </div>
+        <div class="kpi-card good">
+          <div class="kpi-val">96.6%</div>
+          <div class="kpi-lbl mono">V01 LATEST TTS ACCURACY</div>
+          <div class="kpi-note">85.5% &rarr; 96.6% (+11.1 pp) standardized &middot; 0 regressions across 30 cases</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">97.3%</div>
+          <div class="kpi-lbl mono">SARVAM PRISM FAITHFULNESS</div>
+          <div class="kpi-note">Grounded real-corpus eval &middot; 3/3 prompt-injection red-team blocked</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">11x Faster</div>
+          <div class="kpi-lbl mono">SARVAM 105B JSON MODE</div>
+          <div class="kpi-note">Deterministic extraction via <code>reasoning_effort="none"</code></div>
+        </div>
+        <div class="kpi-card good">
+          <div class="kpi-val">612 Pages</div>
+          <div class="kpi-lbl mono">REAL PDFs OCR'D + CI</div>
+          <div class="kpi-note">20/20 emotion dev + 24/24 holdout &middot; 34+ offline CI tests</div>
+        </div>
+      </div>
     </section>
 
-    <section class="metric-strip" aria-label="Key evaluation metrics">
-      <div class="metric-card good">
-        <div class="metric-val">97.3%</div>
-        <div class="metric-label">Sarvam Prism Faithfulness</div>
+    <!-- 01. 11-LANGUAGE TONGUE-TWISTER ACOUSTIC RSI ARENA -->
+    <section class="lab-card" id="tongueTwisterArena" aria-labelledby="arena-heading">
+      <div class="sec-head">
+        <h2 id="arena-heading">01 &middot; 11-Language Tongue-Twister Acoustic RSI Arena (All Sarvam Languages)</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:7px;">
+          <span class="pill pill-terracotta mono">SARVAM'S LATEST TTS MODEL &rarr; SAARAS v4 STT</span>
+          <span class="pill {% if is_live %}pill-teal{% endif %} mono">
+            {% if is_live %}LIVE AUDIO ENABLED{% else %}OFFLINE PHONETIC PREVIEW{% endif %}
+          </span>
+        </div>
       </div>
-      <div class="metric-card accent">
-        <div class="metric-val">+29%</div>
-        <div class="metric-label">Acoustic RSI Gain (65%&rarr;94%)</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-val">11x Faster</div>
-        <div class="metric-label">Sarvam 105B JSON (reasoning_effort="none")</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-val">612 Pages</div>
-        <div class="metric-label">Real PDF Pages OCR'd</div>
-      </div>
-      <div class="metric-card good">
-        <div class="metric-val">17+ CI Tests</div>
-        <div class="metric-label">Passing Offline &amp; Isolation Checks</div>
-      </div>
-    </section>
-
-    <section class="lab-card" aria-labelledby="norm-lab-heading">
-      <h2 id="norm-lab-heading">Interactive Before vs. After Acoustic Normalizer Lab</h2>
       <p class="sub">
-        Pick a flagship domain preset or enter any clause to run <code class="mono">POST /api/beta-lab/normalize</code>
-        using Avinya's <code class="mono">storage/speech_lexicon.json</code> normalizer.
+        Tongue twisters stress-test TTS articulation on dense alliteration, sibilants, and Indic retroflex/geminate conjunct clusters
+        (<code>ழ/ள/ळ/ड़</code> + virama stacks). Select any of Sarvam's 11 languages, pick a classic tongue twister or write your own,
+        and run closed-loop <strong>TTS &rarr; STT &rarr; Clean &rarr; Verify</strong> gated by EVAL-01 <code>unicode_wer</code> &amp; <code>unicode_cer</code>.
+      </p>
+
+      <!-- Language & Execution Controls -->
+      <div class="arena-toolbar">
+        <div class="arena-lang-group">
+          <label for="ttLangSelect" class="arena-lang-label mono">Language</label>
+          <select id="ttLangSelect" class="arena-select" aria-label="Select Sarvam language">
+            {% for lang in languages %}
+            <option value="{{ lang.code }}">{{ lang.name }} ({{ lang.native_name }}) &middot; {{ lang.code }}</option>
+            {% endfor %}
+          </select>
+          <span id="ttScriptBadge" class="pill mono">Script: Latin</span>
+        </div>
+
+        <div class="arena-toggles">
+          <label class="toggle-pill">
+            <input type="checkbox" id="ttExpressiveToggle" checked />
+            <span>Sarvam's latest TTS model</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="ttLiveAudioToggle" {% if is_live %}checked{% endif %} />
+            <span>Live Audio Round-Trip (TTS &rarr; STT)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Clickable Tongue-Twister Preset Pills for Active Language -->
+      <div id="ttPresetRow" class="tt-preset-grid" aria-label="Tongue twister presets"></div>
+      <div id="ttMetaBar" class="tt-meta-strip"></div>
+
+      <!-- Editable Textarea & Action Buttons -->
+      <div class="arena-input-row">
+        <textarea
+          id="ttInput"
+          class="lab-input indic-text"
+          rows="3"
+          aria-label="Tongue twister text to test"
+          placeholder="Select a preset above or type any tongue twister in the chosen language..."
+        ></textarea>
+        <div class="arena-actions">
+          <button type="button" id="ttRunBtn" class="btn btn-primary">
+            Run Live Tongue-Twister RSI (TTS &rarr; STT &rarr; Clean &rarr; Verify)
+          </button>
+          <button type="button" id="ttPreviewBtn" class="btn-outline">
+            Preview Phonetic Clean (Instant Offline)
+          </button>
+          <span id="ttStatusLine" class="mono" style="font-size:0.78rem; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <!-- Live / Saved Side-by-Side Result Card -->
+      <div id="ttResultCard" class="rsi-result-card" aria-live="polite">
+        <div class="rsi-result-head">
+          <div class="rsi-result-badges">
+            <span id="ttResultMode" class="pill pill-dark mono">READY</span>
+            <span id="ttGateBadge" class="gate-badge gate-preview">PREVIEW</span>
+          </div>
+          <div class="rsi-result-badges">
+            <span id="ttWordAccPill" class="pill mono">Word Acc: &mdash;</span>
+            <span id="ttCerPill" class="pill mono">CER: &mdash;</span>
+            <span id="ttParamsPill" class="pill pill-terracotta mono">Stress &mdash; &middot; Pace &mdash; &middot; Temp &mdash;</span>
+          </div>
+        </div>
+
+        <div id="ttInterventionsRow" class="intervention-row">
+          <span class="intervention-label mono">Phonetic Interventions:</span>
+          <span class="pill mono">Waiting for run&hellip;</span>
+        </div>
+
+        <div class="compare-grid">
+          <!-- (a) Raw TTS -->
+          <div class="compare-pane before">
+            <div class="pane-head">
+              <div class="pane-title">(A) Raw TTS Baseline</div>
+              <span class="pill pill-terracotta mono">Pace 1.00&times; &middot; Temp 0.60</span>
+            </div>
+            <div id="ttRawText" class="pane-text indic-text">&mdash;</div>
+            <div class="audio-wrap">
+              <audio id="ttRawAudio" controls preload="none" style="display:none;"></audio>
+              <div id="ttRawAudioEmpty" class="audio-empty mono">
+                Run Live Tongue-Twister RSI to synthesize &amp; play Raw baseline WAV audio.
+              </div>
+            </div>
+            <div class="stt-box">
+              <div class="stt-label mono">
+                <span>Saaras v4 STT Heard (Raw)</span>
+                <span id="ttRawMetrics">&mdash;</span>
+              </div>
+              <div id="ttRawHeard" class="indic-text" style="color:var(--muted);">No live STT transcript yet.</div>
+            </div>
+          </div>
+
+          <!-- (b) RSI-Cleaned TTS -->
+          <div class="compare-pane after">
+            <div class="pane-head">
+              <div class="pane-title">(B) RSI-Cleaned TTS</div>
+              <span id="ttCleanParamsTag" class="pill pill-teal mono">Adaptive Pace &amp; Temp</span>
+            </div>
+            <div id="ttCleanText" class="pane-text indic-text">&mdash;</div>
+            <div class="audio-wrap">
+              <audio id="ttCleanAudio" controls preload="none" style="display:none;"></audio>
+              <div id="ttCleanAudioEmpty" class="audio-empty mono">
+                Run Live Tongue-Twister RSI to synthesize &amp; play RSI-Cleaned WAV audio.
+              </div>
+            </div>
+            <div class="stt-box">
+              <div class="stt-label mono">
+                <span>Saaras v4 STT Heard (RSI-Cleaned)</span>
+                <span id="ttCleanMetrics">&mdash;</span>
+              </div>
+              <div id="ttCleanHeard" class="indic-text" style="color:var(--muted);">No live STT transcript yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAVED 11-LANGUAGE PHONETIC STRESS MATRIX TABLE -->
+      <div class="matrix-divider" id="phoneticStressMatrix">
+        <div class="sec-head" style="margin-bottom:10px;">
+          <h3 style="font-family:var(--font-display); font-size:1.08rem; font-weight:700; color:var(--ink);">
+            Saved 11-Language Phonetic Stress Matrix
+          </h3>
+          {% if tongue_twister_benchmark %}
+          <span class="pill pill-teal mono">
+            {{ tongue_twister_benchmark.total_languages }} LANGUAGES &middot;
+            {{ tongue_twister_benchmark.total_samples }} LIVE SAMPLES &middot;
+            {{ tongue_twister_benchmark.model_label or "Sarvam's latest TTS model" }}
+          </span>
+          {% else %}
+          <span class="pill mono">BENCHMARK SNAPSHOT PENDING</span>
+          {% endif %}
+        </div>
+
+        {% if tongue_twister_benchmark and tongue_twister_benchmark.rows %}
+        {% set sm = tongue_twister_benchmark.summary %}
+        <div class="matrix-summary-strip">
+          <div class="msum-card">
+            <div class="msum-val {% if sm.avg_delta_word_acc_pp >= 0 %}pos{% endif %}">
+              {{ "%.1f%%"|format(sm.avg_raw_word_acc * 100) }} &rarr; {{ "%.1f%%"|format(sm.avg_clean_word_acc * 100) }}
+            </div>
+            <div class="msum-lbl mono">Avg Word Acc ({{ "%+.1f pp"|format(sm.avg_delta_word_acc_pp) }})</div>
+          </div>
+          <div class="msum-card">
+            <div class="msum-val {% if sm.avg_delta_cer_pp <= 0 %}pos{% endif %}">
+              {{ "%.1f%%"|format(sm.avg_raw_cer * 100) }} &rarr; {{ "%.1f%%"|format(sm.avg_clean_cer * 100) }}
+            </div>
+            <div class="msum-lbl mono">Avg CER ({{ "%+.1f pp"|format(sm.avg_delta_cer_pp) }})</div>
+          </div>
+          <div class="msum-card">
+            <div class="msum-val pos">
+              {{ sm.monotone_accepted_count }} / {{ tongue_twister_benchmark.total_languages }}
+            </div>
+            <div class="msum-lbl mono">Monotone Gate Accepted</div>
+          </div>
+          <div class="msum-card">
+            <div class="msum-val accent">
+              {{ sm.improved_count }} Improved &middot; {{ sm.held_count }} Held &middot; {{ sm.regressed_count }} Regressed
+            </div>
+            <div class="msum-lbl mono">Honest Outcome Split (All 11 Languages)</div>
+          </div>
+        </div>
+
+        <div class="findings-table-wrap">
+          <table class="findings-table" aria-label="11-Language Phonetic Stress Matrix">
+            <thead>
+              <tr>
+                <th>Language</th>
+                <th>Target Phonemes &amp; Stress</th>
+                <th class="num">Word Acc (Raw &rarr; Clean)</th>
+                <th class="num">CER (Raw &rarr; Clean)</th>
+                <th class="num">Delta (Acc / CER)</th>
+                <th>Gate</th>
+                <th>Audio Proof (Before / After)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in tongue_twister_benchmark.rows %}
+              <tr>
+                <td>
+                  <div style="font-weight:700; color:var(--ink);">{{ row.language_name }}</div>
+                  <div class="mono" style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
+                    {{ row.language_code }} &middot; {{ row.script_name }}
+                  </div>
+                </td>
+                <td style="max-width:265px;">
+                  <div style="font-size:0.81rem; color:var(--ink); line-height:1.4;">{{ row.target_phonemes }}</div>
+                  <div class="mono" style="font-size:0.71rem; color:var(--muted); margin-top:4px;">
+                    Stress {{ "%.2f"|format(row.stress_score) }} &middot; Pace {{ "%.2f"|format(row.recommended_pace) }}&times;
+                  </div>
+                </td>
+                <td class="num mono">
+                  {{ "%.1f%%"|format(row.raw_word_acc * 100) }} &rarr;
+                  <strong>{{ "%.1f%%"|format(row.clean_word_acc * 100) }}</strong>
+                </td>
+                <td class="num mono">
+                  {{ "%.1f%%"|format(row.raw_cer * 100) }} &rarr;
+                  <strong>{{ "%.1f%%"|format(row.clean_cer * 100) }}</strong>
+                </td>
+                <td class="num mono">
+                  <div class="{% if row.delta_word_acc_pp > 0 %}delta-pos{% elif row.delta_word_acc_pp < 0 %}delta-neg{% else %}delta-flat{% endif %}">
+                    {{ "%+.1f pp"|format(row.delta_word_acc_pp) }} acc
+                  </div>
+                  <div style="font-size:0.74rem;" class="{% if row.delta_cer_pp < 0 %}delta-pos{% elif row.delta_cer_pp > 0 %}delta-neg{% else %}delta-flat{% endif %}">
+                    {{ "%+.1f pp"|format(row.delta_cer_pp) }} CER
+                  </div>
+                </td>
+                <td>
+                  {% if row.accepted %}
+                  <span class="pill pill-teal mono">ACCEPTED</span>
+                  {% else %}
+                  <span class="pill pill-terracotta mono">HELD</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.proof_audio_raw and row.proof_audio_clean %}
+                  <div class="mini-audio-pair">
+                    <div class="mini-audio-slot">
+                      <span class="mini-audio-tag raw mono">Before</span>
+                      <audio controls preload="none" src="{{ row.proof_audio_raw }}"></audio>
+                    </div>
+                    <div class="mini-audio-slot">
+                      <span class="mini-audio-tag clean mono">After</span>
+                      <audio controls preload="none" src="{{ row.proof_audio_clean }}"></audio>
+                    </div>
+                    <div>
+                      <button type="button" class="probe-row-btn mono" data-load-lang="{{ row.language_code }}">
+                        Inspect in Arena &uarr;
+                      </button>
+                    </div>
+                  </div>
+                  {% else %}
+                  <button type="button" class="probe-row-btn mono" data-load-lang="{{ row.language_code }}">
+                    Load in Arena &uarr;
+                  </button>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:14px; background:var(--amber-soft); border:1px solid #F2C7B0; border-radius:12px; padding:13px 16px; font-size:0.83rem; line-height:1.55; color:var(--ink);">
+          <strong>Honest 11-Language Beta Testers Findings:</strong>
+          (1) <strong>Top Gain &mdash; Odia (<code>od-IN</code>):</strong> Word Accuracy jumped <strong>78.6% &rarr; 92.9% (+14.3 pp)</strong> and CER halved <strong>6.7% &rarr; 3.3% (-3.3 pp)</strong> after breath pauses separated rapid velar clusters (raw TTS fused <code>କା କା କଲା</code> into <code>କାକ୍ କଲା</code>).
+          (2) <strong>Monotone Gate Catch &mdash; Malayalam (<code>ml-IN</code>):</strong> Caught a 1-character vowel drift at <code>0.88&times;</code> pace (<code>100.0% &rarr; 88.9%</code>) and automatically <strong>HELD</strong> the candidate &mdash; proving the closed-loop gate blocks regressions in production.
+          (3) <strong>Ceiling Stability:</strong> <code>en-IN</code>, <code>te-IN</code>, <code>kn-IN</code>, and <code>gu-IN</code> all held at <strong>100.0% Word Acc / 0.0% CER</strong> with clearer prosodic pacing.
+        </div>
+        {% else %}
+        <div class="audio-empty mono">
+          Saved 11-language benchmark results (<code>app/static/benchmarks/tongue_twister_11lang_results.json</code>) are not yet present.
+          Use the interactive Arena above to probe any of the 11 Sarvam languages live!
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 02. INTERACTIVE BEFORE VS. AFTER ACOUSTIC NORMALIZER LAB -->
+    <section class="lab-card" aria-labelledby="norm-lab-heading">
+      <div class="sec-head">
+        <h2 id="norm-lab-heading">02 &middot; Interactive Before vs. After Acoustic Normalizer Lab</h2>
+        <span class="pill mono">POST /api/beta-lab/normalize</span>
+      </div>
+      <p class="sub">
+        Pick a flagship domain preset or enter any campus, statutory, or drone engineering clause to inspect Avinya's
+        deterministic TN/G2P pre-TTS normalizer (<code>storage/speech_lexicon.json</code>).
       </p>
 
       <div class="preset-row">
@@ -384,35 +1214,44 @@
         <button type="button" class="preset-btn" data-preset="CPC Order VII Rule 11, BNS §318, BSA §63">
           Legal: "CPC Order VII Rule 11, BNS §318, BSA §63"
         </button>
-        <button type="button" class="preset-btn" data-preset="Micro quadcopter on DigitalSky &amp; SpeedyBee F405">
-          Drone Club: "Micro quadcopter on DigitalSky &amp; SpeedyBee F405"
+        <button type="button" class="preset-btn" data-preset="Micro quadcopter on DigitalSky &amp; SpeedyBee F405, 16L tank, <=2kg">
+          Drone Club: "Micro quadcopter on DigitalSky &amp; SpeedyBee F405, 16L tank, &lt;=2kg"
         </button>
       </div>
 
-      <div class="input-row">
+      <div class="norm-input-row">
         <textarea id="labInput" class="lab-input" aria-label="Raw clause to normalize">VII or VIII semester, Sem IV, >=75%</textarea>
-        <button type="button" id="runNormalizeBtn" class="run-btn">Run Normalizer &rarr;</button>
+        <button type="button" id="runNormalizeBtn" class="btn btn-indigo">Run Normalizer &rarr;</button>
       </div>
 
       <div class="compare-grid">
         <div class="compare-pane before">
-          <div class="pane-title">Before (Raw Clause)</div>
+          <div class="pane-head">
+            <div class="pane-title">Before (Raw Clause)</div>
+          </div>
           <div id="rawOutput" class="pane-text mono">VII or VIII semester, Sem IV, >=75%</div>
         </div>
         <div class="compare-pane after">
-          <div class="pane-title">After (RSI Normalized for Sarvam's latest TTS model)</div>
+          <div class="pane-head">
+            <div class="pane-title">After (RSI Normalized for Sarvam's latest TTS model)</div>
+          </div>
           <div id="normOutput" class="pane-text mono">Click "Run Normalizer" or pick a preset to inspect G2P/TN fixes.</div>
         </div>
       </div>
 
       <div id="diffChips" class="diff-chip-row" aria-live="polite"></div>
-      <div id="diffStatus" class="diff-status"></div>
+      <div id="diffStatus" class="diff-status mono"></div>
     </section>
 
+    <!-- 03. VERIFIED BETA TESTERS FINDINGS TABLE -->
     <section class="lab-card" aria-labelledby="findings-heading">
-      <h2 id="findings-heading">Verified Beta Testers Findings Table</h2>
+      <div class="sec-head">
+        <h2 id="findings-heading">03 &middot; Verified Beta Testers Findings Table</h2>
+        <span class="pill pill-terracotta mono">REPRODUCIBLE SARVAM AI BETA FINDINGS</span>
+      </div>
       <p class="sub">
-        Reproducible issues and wins observed during Sarvam AI beta testing across University, Legal, and Drone Club corpora.
+        Reproducible issues and acoustic wins observed during Sarvam AI beta testing across University, Legal, Drone Club,
+        and 11-Language Phonetic Stress corpora.
       </p>
       <div class="findings-table-wrap">
         <table class="findings-table">
@@ -429,40 +1268,44 @@
             <tr>
               <td><strong>Roman-Numeral TN Bug</strong></td>
               <td><span class="sev-pill sev-high">TN Bug</span></td>
-              <td><code class="mono">VIII</code> read as <code class="mono">AIE</code> / <code class="mono">EIA</code>; <code class="mono">Sem IV</code> read as <code class="mono">Sem RMOO</code> on Sarvam's latest TTS model.</td>
-              <td>Context-aware Roman-numeral expansion in <code class="mono">normalize_for_speech()</code> (<code class="mono">seventh</code>, <code class="mono">eighth</code>, <code class="mono">semester fourth</code>).</td>
-              <td><strong>65% &rarr; 94% (+29%)</strong> acoustic accuracy on IITM/SGBAU clause.</td>
+              <td><code class="mono">VIII</code> read as <code class="mono">AIE</code> / <code class="mono">EIA</code>; <code class="mono">Order VII</code> read as <code class="mono">Order OSIV</code> on Sarvam's latest TTS model.</td>
+              <td>Context-aware Roman-numeral expansion (through <code class="mono">XX</code>) in <code class="mono">normalize_for_speech()</code> (<code class="mono">seventh</code>, <code class="mono">eighth</code>, <code class="mono">Order 7</code>).</td>
+              <td><strong>82.4% &rarr; 98.3% (+16.0 pp)</strong> on V01 Roman Numerals subset.</td>
             </tr>
             <tr>
-              <td><strong>G2P OOV Compound</strong></td>
+              <td><strong>G2P OOV &amp; Measure Expansion</strong></td>
               <td><span class="sev-pill sev-high">G2P OOV</span></td>
-              <td><code class="mono">quadcopter</code> mispronounced as <code class="mono">quadtacter</code>; <code class="mono">DigitalSky</code> / <code class="mono">SpeedyBee F405</code> split inconsistently.</td>
-              <td>Domain lexicon entries in <code class="mono">storage/speech_lexicon.json</code> guide syllable boundaries before TTS synthesis.</td>
-              <td><strong>59% &rarr; 65% (+6%)</strong> Saaras v4 round-trip match on Drone Club probe.</td>
+              <td><code class="mono">16L hexacopter</code> read as <code class="mono">one six L hexactor</code>; <code class="mono">≥8.5</code> &amp; <code class="mono">≤2kg</code> triggered symbol drops.</td>
+              <td>NeMo-style measure/comparator expansion + CamelCase/morpheme splits in <code class="mono">storage/speech_lexicon.json</code>.</td>
+              <td><strong>85.5% &rarr; 96.6% (+11.1 pp)</strong> overall V01 gain with <strong>0 regressions</strong>.</td>
             </tr>
             <tr>
               <td><strong>Sarvam 105B JSON Latency</strong></td>
               <td><span class="sev-pill sev-win">11x Speedup</span></td>
               <td>Default reasoning mode stalled structured JSON extraction for graph &amp; grounded QA calls.</td>
               <td>Set <code class="mono">reasoning_effort="none"</code> on <code class="mono">sarvam-105b</code> for deterministic JSON extraction paths.</td>
-              <td><strong>11x faster</strong> structured JSON latency with high faithfulness.</td>
+              <td><strong>11x faster</strong> structured JSON latency with 97.3% Prism faithfulness.</td>
             </tr>
             <tr>
-              <td><strong>Telugu Code-Mixed Warning</strong></td>
-              <td><span class="sev-pill sev-warn">Caution</span></td>
-              <td>Inline English acronyms and symbols inside Telugu (<code class="mono">te-IN</code>) replies can trigger unstable prosody/switching.</td>
-              <td>Flagged as a beta-testing advisory: keep statutory/technical tokens normalized prior to code-mixed TTS output.</td>
-              <td>Prevents clipped acronyms in multilingual voice replies.</td>
+              <td><strong>Breathless Phonetic Clusters</strong></td>
+              <td><span class="sev-pill sev-warn">Prosody RSI</span></td>
+              <td>Dense alliteration &amp; Indic retroflex/geminate runs (<code class="mono">ழ/ள/ळ</code>, virama stacks) slur at default 1.0&times; pace.</td>
+              <td>Script-aware <code class="mono">clean_phonetic_rhythm()</code> inserts surgical breath commas + adaptive pace/temp (0.88&times; / 0.35), leaving normal text untouched.</td>
+              <td>Closed-loop monotone gate across <strong>all 11 Sarvam languages</strong>.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
+    <!-- 04. COPYABLE BETA TESTERS BUG CARDS -->
     <section class="lab-card" aria-labelledby="bug-cards-heading">
-      <h2 id="bug-cards-heading">Copyable Beta Testers Bug Cards</h2>
+      <div class="sec-head">
+        <h2 id="bug-cards-heading">04 &middot; Copyable Beta Testers Bug Cards</h2>
+        <span class="pill mono">GITHUB &amp; DISCORD MARKDOWN READY</span>
+      </div>
       <p class="sub">
-        One-click GitHub &amp; Discord-ready Markdown bug reports verified on Sarvam's latest TTS model &rarr; Saaras v4 STT.
+        One-click Markdown bug reports verified on Sarvam's latest TTS model &rarr; Saaras v4 STT (strictly NDA-safe).
       </p>
       <div id="bugCards" class="bug-grid">
         <article class="bug-card">
@@ -471,11 +1314,11 @@
             <h3>Roman-Numeral &amp; Legal Symbol TN Failure</h3>
             <p>
               <code class="mono">VIII</code> &rarr; <code class="mono">AIE</code>,
-              <code class="mono">Sem IV</code> &rarr; <code class="mono">RMOO</code>,
+              <code class="mono">Order VII</code> &rarr; <code class="mono">Order OSIV</code>,
               and <code class="mono">&sect;318/&sect;63</code> dropped <code class="mono">"Section"</code>.
             </p>
             <div class="bug-meta">
-              <strong>Fix:</strong> 65% &rarr; 94% (+29%) University &middot; 32% &rarr; 41% (+9%) Legal
+              <strong>Fix:</strong> Roman 82.4% &rarr; 98.3% (+16.0 pp) &middot; Legal 87.7% &rarr; 100.0% (+12.3 pp)
             </div>
           </div>
           <button type="button" class="copy-bug-btn" data-bug="BUG-01">Copy Bug Card (.md)</button>
@@ -484,13 +1327,13 @@
         <article class="bug-card">
           <div>
             <span class="sev-pill sev-high">BUG-02 &middot; G2P OOV</span>
-            <h3>G2P OOV Compound-Word Mis-segmentation</h3>
+            <h3>G2P OOV Compound &amp; Unit Mis-segmentation</h3>
             <p>
-              <code class="mono">quadcopter</code> &rarr; <code class="mono">quadtacter</code>
-              on Sarvam's latest TTS model before lexicon normalization.
+              <code class="mono">16L hexacopter</code> &rarr; <code class="mono">one six L hexactor</code> and
+              <code class="mono">quadcopter</code> &rarr; <code class="mono">quadtacter</code> on Sarvam's latest TTS model.
             </p>
             <div class="bug-meta">
-              <strong>Fix:</strong> morpheme-boundary split (<code class="mono">quad copter</code>, <code class="mono">Digital Sky</code>, <code class="mono">Speedy Bee</code>) &middot; 59% &rarr; 65% (+6%)
+              <strong>Fix:</strong> NeMo unit + morpheme splits (<code class="mono">16 litre</code>, <code class="mono">quad copter</code>, <code class="mono">Digital Sky</code>) &middot; +15.1 pp Acronyms/Units
             </div>
           </div>
           <button type="button" class="copy-bug-btn" data-bug="BUG-02">Copy Bug Card (.md)</button>
@@ -499,14 +1342,13 @@
         <article class="bug-card">
           <div>
             <span class="sev-pill sev-warn">BUG-03 &middot; Code-Mixed QC</span>
-            <h3>Telugu (te-IN) Code-Mixed QC Warning</h3>
+            <h3>Telugu (te-IN) Code-Mixed &amp; Unseen OOD Advisory</h3>
             <p>
-              <code class="mono">&lt;happy&gt;</code> + <code class="mono">UGC NEP 2020</code>,
-              <code class="mono">UG</code>, <code class="mono">40</code>, <code class="mono">160</code>
-              triggered an audio QC warning in Telugu code-mixed synthesis.
+              Unnormalized English acronyms/units inside Indic text (e.g. <code class="mono">≥8.5</code>, <code class="mono">UGC NEP 2020</code>)
+              and motor specs (<code class="mono">1200KV BLDC</code> &rarr; <code class="mono">kilovolt</code>) cause prosody/TN drift.
             </p>
             <div class="bug-meta">
-              <strong>Advisory:</strong> Normalize acronyms/digits prior to code-mixed TTS output.
+              <strong>Advisory:</strong> Pre-normalize operators, acronyms, and phonetic stress clusters before synthesis.
             </div>
           </div>
           <button type="button" class="copy-bug-btn" data-bug="BUG-03">Copy Bug Card (.md)</button>
@@ -515,7 +1357,376 @@
     </section>
   </main>
 
+  <!-- Initial bootstrap data embedded safely for instant render (also fetched via GET /api/beta/tongue-twisters) -->
+  <script id="ttBootstrapData" type="application/json">
+    {{ {"dataset": tongue_twisters, "benchmark": tongue_twister_benchmark, "is_live": is_live} | tojson }}
+  </script>
+
   <script>
+    // =========================================================================
+    // 1. 11-Language Tongue-Twister Acoustic RSI Arena
+    // =========================================================================
+    const bootstrapEl = document.getElementById("ttBootstrapData");
+    const bootstrap = bootstrapEl ? JSON.parse(bootstrapEl.textContent || "{}") : {};
+
+    let ttDataset = Array.isArray(bootstrap.dataset) ? bootstrap.dataset : [];
+    let ttBenchmark = bootstrap.benchmark || null;
+    const isLiveServer = Boolean(bootstrap.is_live);
+
+    const ttLangSelect = document.getElementById("ttLangSelect");
+    const ttScriptBadge = document.getElementById("ttScriptBadge");
+    const ttPresetRow = document.getElementById("ttPresetRow");
+    const ttMetaBar = document.getElementById("ttMetaBar");
+    const ttInput = document.getElementById("ttInput");
+    const ttRunBtn = document.getElementById("ttRunBtn");
+    const ttPreviewBtn = document.getElementById("ttPreviewBtn");
+    const ttExpressiveToggle = document.getElementById("ttExpressiveToggle");
+    const ttLiveAudioToggle = document.getElementById("ttLiveAudioToggle");
+    const ttStatusLine = document.getElementById("ttStatusLine");
+
+    const ttResultMode = document.getElementById("ttResultMode");
+    const ttGateBadge = document.getElementById("ttGateBadge");
+    const ttWordAccPill = document.getElementById("ttWordAccPill");
+    const ttCerPill = document.getElementById("ttCerPill");
+    const ttParamsPill = document.getElementById("ttParamsPill");
+    const ttInterventionsRow = document.getElementById("ttInterventionsRow");
+    const ttRawText = document.getElementById("ttRawText");
+    const ttCleanText = document.getElementById("ttCleanText");
+    const ttCleanParamsTag = document.getElementById("ttCleanParamsTag");
+    const ttRawAudio = document.getElementById("ttRawAudio");
+    const ttCleanAudio = document.getElementById("ttCleanAudio");
+    const ttRawAudioEmpty = document.getElementById("ttRawAudioEmpty");
+    const ttCleanAudioEmpty = document.getElementById("ttCleanAudioEmpty");
+    const ttRawHeard = document.getElementById("ttRawHeard");
+    const ttCleanHeard = document.getElementById("ttCleanHeard");
+    const ttRawMetrics = document.getElementById("ttRawMetrics");
+    const ttCleanMetrics = document.getElementById("ttCleanMetrics");
+
+    let activeBlobUrls = [];
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function clearBlobUrls() {
+      activeBlobUrls.forEach((u) => {
+        try { URL.revokeObjectURL(u); } catch {}
+      });
+      activeBlobUrls = [];
+    }
+
+    function base64ToWavUrl(b64, mimeType = "audio/wav") {
+      if (!b64) return null;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mimeType || "audio/wav" });
+      const url = URL.createObjectURL(blob);
+      activeBlobUrls.push(url);
+      return url;
+    }
+
+    function formatInterventionTag(tag) {
+      return String(tag)
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    }
+
+    function highlightCleanedDiff(raw, cleaned) {
+      if (!cleaned) return "&mdash;";
+      if (raw === cleaned) return escapeHtml(cleaned);
+      // Highlight newly added commas cleanly without breaking Indic grapheme clusters
+      const rawTokens = raw.trim().split(/\s+/);
+      const cleanTokens = cleaned.trim().split(/\s+/);
+      return cleanTokens
+        .map((tok, idx) => {
+          const orig = rawTokens[idx] || "";
+          if (tok.endsWith(",") && !orig.endsWith(",")) {
+            return `${escapeHtml(tok.slice(0, -1))}<span class="hl-comma" title="Inserted prosodic breath pause">,</span>`;
+          }
+          if (tok !== orig) {
+            return `<span class="hl-fix">${escapeHtml(tok)}</span>`;
+          }
+          return escapeHtml(tok);
+        })
+        .join(" ");
+    }
+
+    function setAudioPlayer(audioEl, emptyEl, srcUrl, emptyMessage) {
+      if (srcUrl) {
+        audioEl.src = srcUrl;
+        audioEl.style.display = "block";
+        emptyEl.style.display = "none";
+      } else {
+        audioEl.removeAttribute("src");
+        audioEl.style.display = "none";
+        emptyEl.textContent = emptyMessage;
+        emptyEl.style.display = "block";
+      }
+    }
+
+    function getSavedRowForLang(langCode) {
+      if (!ttBenchmark || !Array.isArray(ttBenchmark.rows)) return null;
+      return ttBenchmark.rows.find((r) => r.language_code === langCode) || null;
+    }
+
+    function renderResultCard(data, sourceLabel) {
+      clearBlobUrls();
+      ttResultMode.textContent = sourceLabel;
+
+      const rawText = data.raw_text || ttInput.value.trim();
+      const cleanedText = data.cleaned_text ?? rawText;
+      const stress = typeof data.stress_score === "number" ? data.stress_score.toFixed(2) : "—";
+      const pace = typeof data.recommended_pace === "number" ? `${data.recommended_pace.toFixed(2)}×` : "—";
+      const temp = typeof data.recommended_temperature === "number" ? data.recommended_temperature.toFixed(2) : "0.35";
+
+      ttRawText.textContent = rawText;
+      ttCleanText.innerHTML = highlightCleanedDiff(rawText, cleanedText);
+      ttParamsPill.textContent = `Stress ${stress} · Pace ${pace} · Temp ${temp}`;
+      ttCleanParamsTag.textContent = `Pace ${pace} · Temp ${temp}`;
+
+      // Interventions
+      const interventions = Array.isArray(data.interventions) ? data.interventions : [];
+      if (interventions.length) {
+        ttInterventionsRow.innerHTML =
+          `<span class="intervention-label mono">Phonetic Interventions:</span>` +
+          interventions
+            .map((tag) => `<span class="pill pill-teal mono">✓ ${escapeHtml(formatInterventionTag(tag))}</span>`)
+            .join("");
+      } else {
+        ttInterventionsRow.innerHTML =
+          `<span class="intervention-label mono">Phonetic Interventions:</span>` +
+          `<span class="pill mono">Low phonetic stress — preserved untouched (zero-corruption guard)</span>`;
+      }
+
+      const hasMetrics = typeof data.raw_word_acc === "number" && typeof data.clean_word_acc === "number";
+      if (hasMetrics) {
+        const rawAcc = (data.raw_word_acc * 100).toFixed(1);
+        const cleanAcc = (data.clean_word_acc * 100).toFixed(1);
+        const dAcc = Number(data.delta_word_acc_pp ?? ((data.clean_word_acc - data.raw_word_acc) * 100));
+        const dAccSign = dAcc >= 0 ? `+${dAcc.toFixed(1)}` : dAcc.toFixed(1);
+
+        const rawCer = (data.raw_cer * 100).toFixed(1);
+        const cleanCer = (data.clean_cer * 100).toFixed(1);
+        const dCer = Number(data.delta_cer_pp ?? ((data.clean_cer - data.raw_cer) * 100));
+        const dCerSign = dCer >= 0 ? `+${dCer.toFixed(1)}` : dCer.toFixed(1);
+
+        ttWordAccPill.textContent = `Word Acc: ${rawAcc}% → ${cleanAcc}% (${dAccSign} pp)`;
+        ttWordAccPill.className = `pill mono ${dAcc > 0 ? "pill-teal" : dAcc < 0 ? "pill-danger" : ""}`;
+
+        ttCerPill.textContent = `CER: ${rawCer}% → ${cleanCer}% (${dCerSign} pp)`;
+        ttCerPill.className = `pill mono ${dCer < 0 ? "pill-teal" : dCer > 0 ? "pill-danger" : ""}`;
+
+        ttRawMetrics.textContent = `Word Acc ${rawAcc}% · CER ${rawCer}%`;
+        ttCleanMetrics.textContent = `Word Acc ${cleanAcc}% · CER ${cleanCer}%`;
+
+        ttRawHeard.textContent = data.raw_stt_heard || "(empty transcript)";
+        ttRawHeard.style.color = "var(--ink)";
+        ttCleanHeard.textContent = data.clean_stt_heard || "(empty transcript)";
+        ttCleanHeard.style.color = "var(--ink)";
+
+        if (data.accepted) {
+          ttGateBadge.textContent = "MONOTONE GATE: ACCEPTED";
+          ttGateBadge.className = "gate-badge gate-accepted";
+        } else {
+          ttGateBadge.textContent = "MONOTONE GATE: HELD";
+          ttGateBadge.className = "gate-badge gate-held";
+        }
+      } else {
+        ttWordAccPill.textContent = "Word Acc: Offline Preview";
+        ttWordAccPill.className = "pill mono";
+        ttCerPill.textContent = "CER: Offline Preview";
+        ttCerPill.className = "pill mono";
+        ttRawMetrics.textContent = "Offline Preview";
+        ttCleanMetrics.textContent = "Offline Preview";
+        ttRawHeard.textContent = "Enable Live Audio Round-Trip to synthesize & verify with Saaras v4 STT.";
+        ttRawHeard.style.color = "var(--muted)";
+        ttCleanHeard.textContent = "Enable Live Audio Round-Trip to synthesize & verify with Saaras v4 STT.";
+        ttCleanHeard.style.color = "var(--muted)";
+        ttGateBadge.textContent = "PHONETIC PREVIEW";
+        ttGateBadge.className = "gate-badge gate-preview";
+      }
+
+      // Audio players: prefer fresh base64 WAVs, else saved proof URLs
+      const rawUrl = data.raw_audio_base64
+        ? base64ToWavUrl(data.raw_audio_base64, data.mime_type)
+        : (data.proof_audio_raw || null);
+      const cleanUrl = data.clean_audio_base64
+        ? base64ToWavUrl(data.clean_audio_base64, data.mime_type)
+        : (data.proof_audio_clean || null);
+
+      setAudioPlayer(
+        ttRawAudio,
+        ttRawAudioEmpty,
+        rawUrl,
+        "Click 'Run Live Tongue-Twister RSI' to synthesize & play Raw WAV audio."
+      );
+      setAudioPlayer(
+        ttCleanAudio,
+        ttCleanAudioEmpty,
+        cleanUrl,
+        "Click 'Run Live Tongue-Twister RSI' to synthesize & play RSI-Cleaned WAV audio."
+      );
+    }
+
+    function renderLanguagePresets(langCode) {
+      const items = ttDataset.filter((item) => item.language_code === langCode);
+      if (!items.length) {
+        ttPresetRow.innerHTML = `<div class="audio-empty mono">No presets found for ${escapeHtml(langCode)}.</div>`;
+        return;
+      }
+
+      ttScriptBadge.textContent = `Script: ${items[0].script_name}`;
+      ttPresetRow.innerHTML = items
+        .map(
+          (item, idx) => `
+          <button type="button" class="tt-preset-btn ${idx === 0 ? "active" : ""}" data-preset-id="${escapeHtml(item.id)}">
+            <div class="tt-preset-top mono">
+              <span>${escapeHtml(item.id.toUpperCase())} &middot; ${escapeHtml(item.language_name)}</span>
+              <span>${idx === 0 ? "PRIMARY BENCHMARK" : "ALT CHALLENGE"}</span>
+            </div>
+            <div class="tt-preset-text indic-text">${escapeHtml(item.text)}</div>
+            <div class="tt-preset-phonemes">${escapeHtml(item.target_phonemes)}</div>
+          </button>
+        `
+        )
+        .join("");
+
+      ttPresetRow.querySelectorAll(".tt-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ttPresetRow.querySelectorAll(".tt-preset-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const item = items.find((i) => i.id === btn.getAttribute("data-preset-id"));
+          if (item) selectPresetItem(item);
+        });
+      });
+
+      selectPresetItem(items[0]);
+    }
+
+    function selectPresetItem(item) {
+      ttInput.value = item.text;
+      ttMetaBar.innerHTML =
+        `<span><strong>Target Phonemes:</strong> ${escapeHtml(item.target_phonemes)}</span>` +
+        `<span><strong>English Gloss:</strong> ${escapeHtml(item.english_gloss)}</span>`;
+
+      const saved = getSavedRowForLang(item.language_code);
+      if (saved && saved.raw_text === item.text) {
+        renderResultCard(saved, "SAVED 11-LANG LIVE BENCHMARK");
+        ttStatusLine.textContent = `Loaded saved live benchmark for ${item.language_code}. Click Run for a fresh probe.`;
+      } else {
+        runTongueTwisterRSI(false);
+      }
+    }
+
+    async function runTongueTwisterRSI(forceLiveAudio) {
+      const text = ttInput.value.trim();
+      const language_code = ttLangSelect.value || "en-IN";
+      const run_live_audio = typeof forceLiveAudio === "boolean" ? forceLiveAudio : ttLiveAudioToggle.checked;
+      const expressive = ttExpressiveToggle.checked;
+
+      if (!text) {
+        ttStatusLine.textContent = "Please enter a tongue twister first.";
+        return;
+      }
+
+      ttRunBtn.disabled = true;
+      ttPreviewBtn.disabled = true;
+      ttStatusLine.textContent = run_live_audio
+        ? `Running live TTS → Saaras v4 STT → Clean → Verify for ${language_code}…`
+        : `Computing phonetic stress & breath pauses for ${language_code}…`;
+
+      try {
+        const res = await fetch("/api/beta/tongue-twister-rsi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            language_code,
+            expressive,
+            run_live_audio,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || data.detail || `HTTP ${res.status}`);
+        }
+        if (data.live_audio) {
+          renderResultCard(data, `FRESH LIVE AUDIO RSI · ${data.tts_label || "Sarvam's latest TTS model"}`);
+          ttStatusLine.textContent = `Live round-trip completed for ${language_code}. Both WAVs ready to play.`;
+        } else {
+          renderResultCard(data, "INSTANT OFFLINE PHONETIC PREVIEW");
+          ttStatusLine.textContent = run_live_audio && !isLiveServer
+            ? "Server is in offline mode (no SARVAM_API_KEY) — showing instant phonetic preview."
+            : `Phonetic rhythm analyzed for ${language_code} (stress ${Number(data.stress_score || 0).toFixed(2)}).`;
+        }
+      } catch (err) {
+        ttStatusLine.textContent = `Error: ${err.message}`;
+      } finally {
+        ttRunBtn.disabled = false;
+        ttPreviewBtn.disabled = false;
+      }
+    }
+
+    async function initTongueTwisterArena() {
+      // Refresh dataset + benchmark cleanly from GET /api/beta/tongue-twisters
+      try {
+        const res = await fetch("/api/beta/tongue-twisters");
+        if (res.ok) {
+          const payload = await res.json();
+          if (Array.isArray(payload.dataset) && payload.dataset.length) {
+            ttDataset = payload.dataset;
+          }
+          if (payload.benchmark) {
+            ttBenchmark = payload.benchmark;
+          }
+        }
+      } catch {
+        // Keep server-bootstrapped data gracefully
+      }
+
+      // Pick the highest-gain saved proof language (with real Before/After WAVs) as showcase default
+      let defaultLang = "en-IN";
+      if (ttBenchmark && Array.isArray(ttBenchmark.rows)) {
+        const bestProof = ttBenchmark.rows.find((r) => r.proof_audio_raw && r.proof_audio_clean && r.delta_word_acc_pp > 0 && r.accepted)
+          || ttBenchmark.rows.find((r) => r.proof_audio_raw && r.proof_audio_clean && r.accepted)
+          || ttBenchmark.rows.find((r) => r.proof_audio_raw && r.proof_audio_clean)
+          || ttBenchmark.rows[0];
+        if (bestProof && bestProof.language_code) {
+          defaultLang = bestProof.language_code;
+        }
+      }
+      ttLangSelect.value = defaultLang;
+      renderLanguagePresets(defaultLang);
+    }
+
+    ttLangSelect.addEventListener("change", () => {
+      renderLanguagePresets(ttLangSelect.value);
+    });
+    ttRunBtn.addEventListener("click", () => runTongueTwisterRSI(ttLiveAudioToggle.checked));
+    ttPreviewBtn.addEventListener("click", () => runTongueTwisterRSI(false));
+
+    document.querySelectorAll("[data-load-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const lang = btn.getAttribute("data-load-lang");
+        if (!lang) return;
+        ttLangSelect.value = lang;
+        renderLanguagePresets(lang);
+        document.getElementById("tongueTwisterArena").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+
+    initTongueTwisterArena();
+
+    // =========================================================================
+    // 2. Classic Interactive Before vs. After Acoustic Normalizer Lab
+    // =========================================================================
     const inputEl = document.getElementById("labInput");
     const rawEl = document.getElementById("rawOutput");
     const normEl = document.getElementById("normOutput");
@@ -523,20 +1734,12 @@
     const statusEl = document.getElementById("diffStatus");
     const runBtn = document.getElementById("runNormalizeBtn");
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     function detectRuleChips(raw, normalized) {
       const checks = [
-        { label: "Roman Numeral TN", match: /\b(VII|VIII|IV|VI|IX|XI)\b/.test(raw) && raw !== normalized },
+        { label: "Roman Numeral TN", match: /\b(VII|VIII|IV|VI|IX|XI|XIV|XV|XIX)\b/.test(raw) && raw !== normalized },
         { label: "Statutory § → Section", match: raw.includes("§") && /section/i.test(normalized) },
-        { label: "Operator >= / ≥", match: /(>=|≥)/.test(raw) && normalized !== raw },
-        { label: "G2P OOV Compound (quadcopter / DigitalSky / SpeedyBee)", match: /(quadcopter|digitalsky|speedybee)/i.test(raw) },
+        { label: "Comparator & Units (≥/≤/L/kg)", match: /(>=|<=|≥|≤|\d+L|\d+kg)/i.test(raw) && normalized !== raw },
+        { label: "G2P OOV Compound (quadcopter / DigitalSky / SpeedyBee)", match: /(quadcopter|hexacopter|digitalsky|speedybee|indiacode|aerovision)/i.test(raw) },
       ];
       return checks.filter((c) => c.match).map((c) => c.label);
     }
@@ -544,13 +1747,15 @@
     function renderHighlighted(raw, normalized) {
       const rawTokens = new Set(raw.toLowerCase().split(/\s+/).filter(Boolean));
       const parts = normalized.split(/(\s+)/);
-      return parts.map((part) => {
-        if (/^\s+$/.test(part)) return part;
-        if (!rawTokens.has(part.toLowerCase())) {
-          return `<span class="hl-fix">${escapeHtml(part)}</span>`;
-        }
-        return escapeHtml(part);
-      }).join("");
+      return parts
+        .map((part) => {
+          if (/^\s+$/.test(part)) return part;
+          if (!rawTokens.has(part.toLowerCase())) {
+            return `<span class="hl-fix">${escapeHtml(part)}</span>`;
+          }
+          return escapeHtml(part);
+        })
+        .join("");
     }
 
     async function runNormalize() {
@@ -602,26 +1807,29 @@
 
     runNormalize();
 
+    // =========================================================================
+    // 3. Copyable Beta Testers Bug Cards
+    // =========================================================================
     const BUG_CARD_MD = {
       "BUG-01": [
         "### BUG-01 · Roman-Numeral & Legal Symbol TN Failure",
         "- **Model:** Sarvam's latest TTS model (verified via Saaras v4 STT round-trip)",
-        "- **Observed (Before):** `VIII` -> `AIE`, `Sem IV` -> `RMOO`, and `§318`/`§63` dropped `\"Section\"`.",
+        "- **Observed (Before):** `VIII` -> `AIE`, `Order VII` -> `Order OSIV`, and `§318`/`§63` dropped `\"Section\"`.",
         "- **Mitigation (After):** Context-aware Roman-numeral & statutory symbol expansion in `normalize_for_speech()`.",
-        "- **Verified Gain:** University **65% -> 94% (+29%)** · Legal **32% -> 41% (+9%)**",
+        "- **Verified Gain:** Roman **82.4% -> 98.3% (+16.0 pp)** · Legal **87.7% -> 100.0% (+12.3 pp)**",
       ].join("\n"),
       "BUG-02": [
-        "### BUG-02 · G2P OOV Compound-Word Mis-segmentation",
+        "### BUG-02 · G2P OOV Compound & Unit Mis-segmentation",
         "- **Model:** Sarvam's latest TTS model (verified via Saaras v4 STT round-trip)",
-        "- **Observed (Before):** `quadcopter` -> `quadtacter`.",
-        "- **Mitigation (After):** Morpheme-boundary split (`quad copter`, `Digital Sky`, `Speedy Bee`) in `storage/speech_lexicon.json`.",
-        "- **Verified Gain:** Drone Club **59% -> 65% (+6%)**",
+        "- **Observed (Before):** `16L hexacopter` -> `one six L hexactor`, `quadcopter` -> `quadtacter`.",
+        "- **Mitigation (After):** NeMo-style measure expansion + morpheme splits (`16 litre`, `quad copter`, `Digital Sky`, `Speedy Bee`) in `storage/speech_lexicon.json`.",
+        "- **Verified Gain:** V01 Latest TTS overall **85.5% -> 96.6% (+11.1 pp)**, 0 regressions across 30 cases",
       ].join("\n"),
       "BUG-03": [
-        "### BUG-03 · Telugu (te-IN) Code-Mixed QC Warning",
-        "- **Model:** Sarvam's latest TTS model (`te-IN`)",
-        "- **Observed:** `<happy>` + `UGC NEP 2020`, `UG`, `40`, `160` triggered an audio QC warning.",
-        "- **Advisory:** Normalize inline English acronyms and numbers before code-mixed TTS synthesis.",
+        "### BUG-03 · Code-Mixed Indic & Technical Spec Advisory",
+        "- **Model:** Sarvam's latest TTS model (`te-IN` / `ta-IN` / `en-IN`)",
+        "- **Observed:** Unnormalized comparators (`>=8.5`), acronyms (`UGC NEP 2020`), and specs (`1200KV BLDC` -> `kilovolt`) cause TN drift.",
+        "- **Advisory:** Pre-normalize operators, acronyms, and phonetic stress clusters before synthesis.",
       ].join("\n"),
     };
 

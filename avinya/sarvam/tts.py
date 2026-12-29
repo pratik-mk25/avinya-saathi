@@ -253,6 +253,18 @@ def normalize_for_speech(text: str, language_code: str = "en-IN") -> str:
     out = _ADJACENT_ACRONYM_RE.sub(r"\1, \2", out)
 
     out = re.sub(r"\s+", " ", out).strip()
+
+    # 7. Auto-insert gentle prosodic breath pauses ONLY for high phonetic-stress tongue-twisters
+    #    (stress_score >= 0.55) across all 11 supported languages; normal queries stay 100% untouched.
+    try:
+        from avinya.tongue_twister_rsi import clean_phonetic_rhythm
+
+        rhythm = clean_phonetic_rhythm(out, language_code=language_code)
+        if rhythm["stress_score"] >= 0.55:
+            out = rhythm["cleaned_text"]
+    except Exception:
+        pass
+
     return out
 
 
@@ -338,6 +350,8 @@ class BulbulTTSService:
         expressive: bool = False,
         speaker: str | None = None,
         normalize_speech: bool = True,
+        pace: float | None = None,
+        temperature: float | None = None,
     ) -> TTSResult:
         if not settings.is_live:
             raise SarvamServiceError(
@@ -351,7 +365,24 @@ class BulbulTTSService:
         use_expressive = expressive and settings.uses_expressive_tts
         model_id = settings.expressive_tts_model if use_expressive else settings.tts_model
         prepared_text = sanitize_expressive_script(text) if use_expressive else strip_performance_tags(text)
+
+        effective_pace = 0.96 if pace is None else pace
+        effective_temp = 0.45 if temperature is None else temperature
+
         if normalize_speech:
+            # Measure phonetic stress before breath commas are inserted so pace/temp auto-adjust smoothly
+            if pace is None or temperature is None:
+                try:
+                    from avinya.tongue_twister_rsi import clean_phonetic_rhythm
+
+                    rhythm = clean_phonetic_rhythm(prepared_text, language_code=lang_spec.code)
+                    if rhythm["stress_score"] >= 0.55:
+                        if pace is None:
+                            effective_pace = rhythm["recommended_pace"]
+                        if temperature is None:
+                            effective_temp = rhythm["recommended_temperature"]
+                except Exception:
+                    pass
             prepared_text = normalize_for_speech(prepared_text, language_code=lang_spec.code)
 
         chunks = chunk_for_tts(prepared_text)[:MAX_TTS_CHUNKS]
@@ -368,8 +399,8 @@ class BulbulTTSService:
                 language_code=lang_spec.code,
                 model=model_id,
                 speaker=chosen_speaker,
-                temperature=0.45,
-                pace=0.96,
+                temperature=effective_temp,
+                pace=effective_pace,
                 enable_preprocessing=True,
             )
             audios = getattr(response, "audios", None) or []

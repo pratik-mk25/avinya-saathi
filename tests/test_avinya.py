@@ -767,3 +767,148 @@ def test_conversational_speech_rhythm_cleanup_and_voice_ui_vad():
     assert "startGuidedTour" in r_ui.text
     assert "sampleTryBtn" in r_ui.text
     assert "fb-pill" in r_ui.text
+
+
+def test_tongue_twisters_dataset_covers_all_11_languages_with_at_least_two_each():
+    from collections import Counter
+    from avinya.tongue_twister_rsi import load_tongue_twisters
+
+    dataset = load_tongue_twisters()
+    assert len(dataset) >= 22
+    counts = Counter(entry["language_code"] for entry in dataset)
+    for code in SUPPORTED_LANGUAGES:
+        assert counts[code] >= 2, f"Expected >=2 tongue twisters for {code}, got {counts[code]}"
+
+    required_fields = (
+        "id",
+        "language_code",
+        "language_name",
+        "script_name",
+        "text",
+        "english_gloss",
+        "target_phonemes",
+    )
+    for entry in dataset:
+        for field in required_fields:
+            assert isinstance(entry.get(field), str) and entry[field].strip(), (
+                f"Entry {entry.get('id')} missing non-empty field {field}"
+            )
+
+
+def test_clean_phonetic_rhythm_detects_tongue_twisters_and_preserves_normal_sentences():
+    from avinya.tongue_twister_rsi import clean_phonetic_rhythm, load_tongue_twisters
+
+    by_id = {entry["id"]: entry for entry in load_tongue_twisters()}
+    for sample_id in ("mr-01", "hi-01", "ta-01", "en-01"):
+        entry = by_id[sample_id]
+        out = clean_phonetic_rhythm(entry["text"], language_code=entry["language_code"])
+        assert out["stress_score"] >= 0.55, f"{sample_id} stress too low: {out['stress_score']}"
+        assert "," in out["cleaned_text"], f"{sample_id} missing prosodic breath comma"
+        assert out["cleaned_text"] != entry["text"]
+        assert len(out["interventions"]) >= 1
+        assert 0.85 <= out["recommended_pace"] < 0.96
+        assert 0.30 <= out["recommended_temperature"] < 0.45
+
+        # Idempotent on already-paused text
+        second = clean_phonetic_rhythm(out["cleaned_text"], language_code=entry["language_code"])
+        assert second["cleaned_text"] == out["cleaned_text"]
+
+    # Normal short/technical sentences must remain 100% unchanged
+    normal = "Use 5V power for IITM ATKT test"
+    out_normal = clean_phonetic_rhythm(normal, language_code="en-IN")
+    assert out_normal["cleaned_text"] == normal
+    assert out_normal["stress_score"] < 0.3
+    assert out_normal["interventions"] == []
+    assert normalize_for_speech(normal, "en-IN") == normal
+
+
+def test_beta_tongue_twisters_api_and_benchmark_audio_proofs():
+    import wave
+    from pathlib import Path
+
+    res = client.get("/api/beta/tongue-twisters")
+    assert res.status_code == 200
+    body = res.json()
+
+    dataset = body["dataset"]
+    assert len(dataset) >= 22
+    assert set(SUPPORTED_LANGUAGES).issubset({d["language_code"] for d in dataset})
+
+    bench = body["benchmark"]
+    assert bench is not None
+    assert bench["total_languages"] == 11
+    assert bench["total_samples"] == 22
+    assert bench["model_label"] == "Sarvam's latest TTS model"
+
+    summary = bench["summary"]
+    for key in (
+        "avg_raw_word_acc",
+        "avg_clean_word_acc",
+        "avg_delta_word_acc_pp",
+        "avg_raw_cer",
+        "avg_clean_cer",
+        "avg_delta_cer_pp",
+        "monotone_accepted_count",
+    ):
+        assert key in summary
+
+    rows = bench["rows"]
+    assert len(rows) == 11
+    assert {r["language_code"] for r in rows} == set(SUPPORTED_LANGUAGES)
+
+    proof_count = 0
+    for r in rows:
+        assert "raw_audio_base64" not in r and "clean_audio_base64" not in r
+        for field in ("proof_audio_raw", "proof_audio_clean"):
+            url = r.get(field)
+            if url:
+                assert url.startswith("/static/audio_proofs/tt_") and url.endswith(".wav")
+                wav_path = Path("app") / url.lstrip("/")
+                assert wav_path.exists() and wav_path.stat().st_size > 1000
+                with wave.open(str(wav_path), "rb") as wf:
+                    assert wf.getnframes() > 0
+                    assert wf.getframerate() > 0
+                proof_count += 1
+    assert proof_count >= 6  # At least 3 Before/After WAV pairs
+
+
+def test_beta_tongue_twister_rsi_offline_endpoint():
+    from avinya.tongue_twister_rsi import load_tongue_twisters
+
+    mr_twister = next(e for e in load_tongue_twisters() if e["id"] == "mr-01")
+    res = client.post(
+        "/api/beta/tongue-twister-rsi",
+        json={
+            "text": mr_twister["text"],
+            "language_code": "mr-IN",
+            "expressive": True,
+            "run_live_audio": False,
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["live_audio"] is False
+    assert body["language_code"] == "mr-IN"
+    assert "," in body["cleaned_text"]
+    assert isinstance(body["interventions"], list) and len(body["interventions"]) >= 1
+    assert isinstance(body["recommended_pace"], float) and 0.85 <= body["recommended_pace"] < 0.96
+    assert body["stress_score"] >= 0.55
+
+    # Empty input must cleanly return 400
+    r_empty = client.post(
+        "/api/beta/tongue-twister-rsi",
+        json={"text": "   ", "language_code": "en-IN", "run_live_audio": False},
+    )
+    assert r_empty.status_code == 400
+
+
+def test_beta_lab_renders_11lang_tongue_twister_acoustic_rsi_arena():
+    res = client.get("/beta-lab")
+    assert res.status_code == 200
+    html = res.text
+    assert "11-Language Tongue-Twister Acoustic RSI Arena" in html
+    assert "Saved 11-Language Phonetic Stress Matrix" in html
+    assert "/api/beta/tongue-twister-rsi" in html
+    assert "/api/beta/tongue-twisters" in html
+    assert "/static/audio_proofs/tt_od_clean.wav" in html
+    assert "Sarvam's latest TTS model" in html

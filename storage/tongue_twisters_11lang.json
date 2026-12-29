@@ -1,0 +1,200 @@
+[
+  {
+    "id": "en-01",
+    "language_code": "en-IN",
+    "language_name": "English (India)",
+    "script_name": "Latin",
+    "text": "She sells seashells by the seashore while six slick slim slender saplings shimmer softly",
+    "english_gloss": "She sells seashells by the seashore while six slick slim slender saplings shimmer softly.",
+    "target_phonemes": "English sibilant sh/s alternation & sl consonant clusters"
+  },
+  {
+    "id": "en-02",
+    "language_code": "en-IN",
+    "language_name": "English (India)",
+    "script_name": "Latin",
+    "text": "Peter Piper picked a peck of pickled peppers while Betty Botter bought a bit of better bitter butter",
+    "english_gloss": "Peter Piper picked a peck of pickled peppers while Betty Botter bought a bit of better bitter butter.",
+    "target_phonemes": "English bilabial plosives p/b & rapid alveolar t/d articulation"
+  },
+  {
+    "id": "hi-01",
+    "language_code": "hi-IN",
+    "language_name": "Hindi",
+    "script_name": "Devanagari",
+    "text": "चंदू के चाचा ने चंदू की चाची को चाँदनी चौक में चाँदी की चम्मच से चटनी चटाई",
+    "english_gloss": "Chandu's uncle fed chutney to Chandu's aunt with a silver spoon in Chandni Chowk.",
+    "target_phonemes": "Hindi palatal affricate च alliteration, geminate म्म & retroflex ट"
+  },
+  {
+    "id": "hi-02",
+    "language_code": "hi-IN",
+    "language_name": "Hindi",
+    "script_name": "Devanagari",
+    "text": "खड़क सिंह के खड़कने से खड़कती हैं खिड़कियाँ खिड़कियों के खड़कने से खड़कता है खड़क सिंह",
+    "english_gloss": "With the rattling of Khadak Singh the windows rattle, and with the rattling of the windows Khadak Singh rattles.",
+    "target_phonemes": "Hindi aspirated velar ख, retroflex flap ड़ & velar क alternation"
+  },
+  {
+    "id": "mr-01",
+    "language_code": "mr-IN",
+    "language_name": "Marathi",
+    "script_name": "Devanagari",
+    "text": "काकांनी काकूंना काचेच्या कपाटातून कच्चे काकडीचे काप काढून काळ्या कापडात बांधले",
+    "english_gloss": "Uncle took raw cucumber slices out of the glass cupboard for Aunt and tied them in a black cloth.",
+    "target_phonemes": "Marathi velar क clusters, geminate च्च, palatal conjunct च्या & retroflex ळ"
+  },
+  {
+    "id": "mr-02",
+    "language_code": "mr-IN",
+    "language_name": "Marathi",
+    "script_name": "Devanagari",
+    "text": "काळ्या कावळ्याचे काळे पिल्लू काळ्या काठीवर बसून काळ्या कापडातले काळे कडधान्य खाते",
+    "english_gloss": "The black crow's black chick sits on a black stick and eats black pulses from a black cloth.",
+    "target_phonemes": "Marathi retroflex ळ vs alveolar ल/ल्ल alternation & velar क clusters"
+  },
+  {
+    "id": "ta-01",
+    "language_code": "ta-IN",
+    "language_name": "Tamil",
+    "script_name": "Tamil",
+    "text": "ஏழைக் கிழவன் பள்ளி வாசலில் வாழைப்பழத் தோலில் வழுக்கி விழுந்து பழைய குளத்தில் உருண்டான்",
+    "english_gloss": "The poor old man slipped on a banana peel at the school gate and rolled into the old pond.",
+    "target_phonemes": "Tamil retroflex ழ/ள/ல alternation & geminate stops ப்ப/க்க"
+  },
+  {
+    "id": "ta-02",
+    "language_code": "ta-IN",
+    "language_name": "Tamil",
+    "script_name": "Tamil",
+    "text": "கொக்கு நெட்ட கொக்கு நெட்ட கொக்கு இட்ட முட்டை கட்ட முட்டை",
+    "english_gloss": "Stork, tall stork; the egg laid by the tall stork is a stubby egg.",
+    "target_phonemes": "Tamil geminate velar க்க & retroflex ட்ட stop clusters"
+  },
+  {
+    "id": "te-01",
+    "language_code": "te-IN",
+    "language_name": "Telugu",
+    "script_name": "Telugu",
+    "text": "నల్లని నక్క నల్లని నేల మీద నల్లని నల్లేరు నములుతూ నడుస్తూ నవ్వింది",
+    "english_gloss": "The black fox walked and laughed while chewing black veld grape on black soil.",
+    "target_phonemes": "Telugu dental nasal న alliteration, geminates ల్ల/క్క/వ్వి & conjunct స్తూ"
+  },
+  {
+    "id": "te-02",
+    "language_code": "te-IN",
+    "language_name": "Telugu",
+    "script_name": "Telugu",
+    "text": "గడప గడపకు గవ్వల గంపలో గట్టి గారెలు గలగలమంటూ గిన్నెలో పడ్డాయి",
+    "english_gloss": "Crisp vadas from the cowrie-shell basket at every doorstep clattered into the bowl.",
+    "target_phonemes": "Telugu velar గ alliteration & retroflex geminates ట్ట/డ్డ/వ్వ"
+  },
+  {
+    "id": "bn-01",
+    "language_code": "bn-IN",
+    "language_name": "Bengali",
+    "script_name": "Bengali",
+    "text": "পাখি পাকা পেঁপে খায় পাকা পেঁপে খেয়ে পাখি পুকুরপাড়ে পাখা মেলে পালায়",
+    "english_gloss": "The bird eats ripe papaya; having eaten ripe papaya, the bird spreads its wings by the pond and flies away.",
+    "target_phonemes": "Bengali bilabial প & aspirated velar খ alliteration with retroflex ড়"
+  },
+  {
+    "id": "bn-02",
+    "language_code": "bn-IN",
+    "language_name": "Bengali",
+    "script_name": "Bengali",
+    "text": "চাঁচা চটা চামচে চটপট চটচটে চানাচুর চিবিয়ে চাচা চাচীর কাছে চা চাইল",
+    "english_gloss": "Quickly chewing sticky chanachur with a carved bamboo spoon, Uncle asked Aunt for tea.",
+    "target_phonemes": "Bengali palatal affricate চ alliteration & retroflex ট alternation"
+  },
+  {
+    "id": "gu-01",
+    "language_code": "gu-IN",
+    "language_name": "Gujarati",
+    "script_name": "Gujarati",
+    "text": "કાકાએ કાકીને કાચના કબાટમાંથી કાચી કાકડીના કટકા કાપીને કાળી કટોરીમાં ખાવા આપ્યા",
+    "english_gloss": "Uncle cut raw cucumber pieces from the glass cupboard and served them to Aunt in a black bowl.",
+    "target_phonemes": "Gujarati velar ક alliteration, retroflex ડ/ટ/ળ & medial conjuncts"
+  },
+  {
+    "id": "gu-02",
+    "language_code": "gu-IN",
+    "language_name": "Gujarati",
+    "script_name": "Gujarati",
+    "text": "પીળા પપૈયાના પીળા પાન પર પીળું પંખી પીળા ફૂલ પાસે પાંખ ફફડાવીને બેઠું",
+    "english_gloss": "On the yellow leaf of the yellow papaya, a yellow bird flapped its wings and sat beside the yellow flower.",
+    "target_phonemes": "Gujarati bilabial પ/ફ alliteration & retroflex ળ/ડ/ઠ clusters"
+  },
+  {
+    "id": "kn-01",
+    "language_code": "kn-IN",
+    "language_name": "Kannada",
+    "script_name": "Kannada",
+    "text": "ಕಪ್ಪು ಕುರಿ ಕೆಂಪು ಕುರಿ ಕಪ್ಪು ಕುರಿ ಕೆಂಪು ಕುರಿ ಕಾಡಿನ ಕಲ್ಲಿನ ಕಣಿವೆಯಲ್ಲಿ ಕುಣಿದು ಕುಪ್ಪಳಿಸಿದವು",
+    "english_gloss": "The black sheep and red sheep danced and leaped through the rocky valley of the forest.",
+    "target_phonemes": "Kannada velar ಕ alliteration, geminates ಪ್ಪ/ಲ್ಲ & retroflex ಡ/ಣ/ಳ"
+  },
+  {
+    "id": "kn-02",
+    "language_code": "kn-IN",
+    "language_name": "Kannada",
+    "script_name": "Kannada",
+    "text": "ಸಂಪಿಗೆ ಸಸಿಯ ಸುತ್ತ ಸಣ್ಣ ಸೊಳ್ಳೆಗಳು ಸದ್ದು ಮಾಡುತ್ತಾ ಸಂಜೆಯ ಸೂರ್ಯನ ಸುತ್ತ ಸುಳಿದಾಡಿದವು",
+    "english_gloss": "Tiny mosquitoes buzzed and hovered around the champak sapling under the evening sun.",
+    "target_phonemes": "Kannada sibilant ಸ alliteration & retroflex geminates ಣ್ಣ/ಳ್ಳೆ/ತ್ತಾ"
+  },
+  {
+    "id": "ml-01",
+    "language_code": "ml-IN",
+    "language_name": "Malayalam",
+    "script_name": "Malayalam",
+    "text": "പച്ചപ്പനന്തത്ത പച്ചപ്പനയിൽ പറന്നു പറന്ന് പഴുത്ത പഴം കൊത്തിപ്പറിച്ച് പടിഞ്ഞാറോട്ട് പറന്നുപോയി",
+    "english_gloss": "The green palm parrot flew onto the green palm tree, plucked the ripe fruit, and flew westward.",
+    "target_phonemes": "Malayalam bilabial പ alliteration, dense geminates ച്ച/പ്പ/ത്ത/റ്റ & retroflex ഴ/ട"
+  },
+  {
+    "id": "ml-02",
+    "language_code": "ml-IN",
+    "language_name": "Malayalam",
+    "script_name": "Malayalam",
+    "text": "ആന അലറോടലറൽ അലറിയപ്പോൾ അടുത്തുള്ള ആൽമരത്തിലെ അണ്ണാൻ അമ്പരന്ന് അകലേക്ക് ഓടിപ്പോയി",
+    "english_gloss": "When the elephant trumpeted with a mighty roar, the squirrel on the nearby banyan tree ran away in fright.",
+    "target_phonemes": "Malayalam trill റ vs lateral ല/ള alternation & geminates ണ്ണ/ള്ള/പ്പ"
+  },
+  {
+    "id": "pa-01",
+    "language_code": "pa-IN",
+    "language_name": "Punjabi",
+    "script_name": "Gurmukhi",
+    "text": "ਚੰਦੂ ਦੇ ਚਾਚੇ ਨੇ ਚੰਦੂ ਦੀ ਚਾਚੀ ਨੂੰ ਚਾਂਦਨੀ ਚੌਕ ਵਿੱਚ ਚਾਂਦੀ ਦੇ ਚਮਚੇ ਨਾਲ ਚਟਨੀ ਚਟਾਈ",
+    "english_gloss": "Chandu's uncle fed chutney to Chandu's aunt with a silver spoon in Chandni Chowk.",
+    "target_phonemes": "Punjabi Gurmukhi palatal ਚ alliteration, addak gemination ਵਿੱਚ & retroflex ਟ"
+  },
+  {
+    "id": "pa-02",
+    "language_code": "pa-IN",
+    "language_name": "Punjabi",
+    "script_name": "Gurmukhi",
+    "text": "ਕੱਚਾ ਪਾਪੜ ਪੱਕਾ ਪਾਪੜ ਕੱਚਾ ਪਾਪੜ ਪੱਕਾ ਪਾਪੜ ਪਕਾਉਂਦੇ ਪਕਾਉਂਦੇ ਪੱਪੂ ਦੇ ਪਿਤਾ ਪਰੇਸ਼ਾਨ ਹੋ ਗਏ",
+    "english_gloss": "While repeatedly cooking raw papad and crisp papad, Pappu's father got exasperated.",
+    "target_phonemes": "Punjabi Gurmukhi addak geminates ਕੱਚਾ/ਪੱਕਾ/ਪੱਪੂ, bilabial ਪ & retroflex ੜ"
+  },
+  {
+    "id": "od-01",
+    "language_code": "od-IN",
+    "language_name": "Odia",
+    "script_name": "Odia",
+    "text": "କଳା କଉଆ କଳା କାଠି ଉପରେ ବସି କଳା କପଡ଼ାରୁ କଳା କୋଳି ଖାଇ କା କା କଲା",
+    "english_gloss": "The black crow sat on the black stick, ate black berries from the black cloth, and cawed.",
+    "target_phonemes": "Odia velar କ alliteration, retroflex lateral ଳ & retroflex stops ଠ/ଡ଼"
+  },
+  {
+    "id": "od-02",
+    "language_code": "od-IN",
+    "language_name": "Odia",
+    "script_name": "Odia",
+    "text": "ପାଚିଲା ପଣସ ପତ୍ର ତଳେ ପଡ଼ିଥିବା ପିଜୁଳିକୁ ପାରା ପକ୍ଷୀ ପହଞ୍ଚି ପେଟପୂରା ପାଟିରେ ପୂରାଇଲା",
+    "english_gloss": "The pigeon reached the guava lying under the ripe jackfruit leaf and ate its fill.",
+    "target_phonemes": "Odia bilabial ପ alliteration, retroflex ଣ/ଳ/ଡ଼/ଟ & conjuncts ତ୍ର/କ୍ଷ"
+  }
+]

@@ -109,6 +109,9 @@
           <label class="mono" style="font-size:0.72rem; font-weight:800; color:var(--indigo-deep); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
             <input id="activeCallToggle" type="checkbox" checked /> Active Call (Auto-Listen)
           </label>
+          <label class="mono" style="font-size:0.72rem; font-weight:800; color:#0F766E; display:inline-flex; align-items:center; gap:5px; cursor:pointer;" title="When local workspace docs don't cover a question, safely fall back to live public web search (Wikipedia + DuckDuckGo Instant API)">
+            <input id="webSearchToggle" type="checkbox" checked /> 🌐 Live Web Fallback
+          </label>
           <button id="endCallBtn" type="button" class="cite-tag mono" style="display:none; cursor:pointer; background:#B42318; color:#FFFFFF; border-color:#B42318;" onclick="endActiveCall()">⏹ End Call</button>
           <button id="speedBtn" type="button" class="cite-tag mono" style="cursor:pointer;" onclick="cyclePlaybackSpeed()">Voice: 1.0×</button>
         </div>
@@ -153,9 +156,16 @@
         <p id="verdictSummary" style="font-weight:600; margin-top:4px;">
           Select a question or tap the mic orb to hear a verified, source-cited reply in your language.
         </p>
-        <div id="wsSuggestRow" style="display:none; margin-top:10px;">
-          <button id="wsSuggestBtn" type="button" class="fb-pill mono" style="background:var(--amber-soft); border-color:var(--saffron); color:#9E3712;" onclick="switchToSuggestedWorkspace()">
+        <div id="detailedExplanationBox" class="detail-explain-box" style="display:none;">
+          <div class="mono" style="font-size:0.7rem; font-weight:800; color:var(--saffron); margin-bottom:4px;">DETAILED EXPLANATION</div>
+          <div id="detailedExplanationText"></div>
+        </div>
+        <div id="wsSuggestRow" style="display:none; margin-top:10px; gap:8px; flex-wrap:wrap;">
+          <button id="wsSuggestBtn" type="button" class="fb-pill mono" style="display:none; background:var(--amber-soft); border-color:var(--saffron); color:#9E3712;" onclick="switchToSuggestedWorkspace()">
             Switch workspace &amp; re-ask →
+          </button>
+          <button id="webFallbackBtn" type="button" class="fb-pill mono" style="display:none; background:#EBF8F6; border-color:#99DDD3; color:#0F6A62;" onclick="retryWithWebSearch()">
+            🌐 Search Live Web for this →
           </button>
         </div>
 
@@ -261,12 +271,25 @@
     }
 
     function openWorkspacePortal() {
+      const lastAns = window._lastRenderedAnswer;
+      if (lastAns && lastAns.used_web_search && (lastAns.web_sources || []).length && lastAns.web_sources[0].url) {
+        window.open(lastAns.web_sources[0].url, "_blank", "noopener");
+        return;
+      }
       const ws = getActiveWorkspace();
       const firstUrl = (ws.portal_urls || [])[0];
       if (firstUrl) {
         window.open(firstUrl, "_blank", "noopener");
       } else {
         window.location.href = `/admin?workspace=${encodeURIComponent(ws.id)}`;
+      }
+    }
+
+    async function retryWithWebSearch() {
+      const toggle = document.getElementById("webSearchToggle");
+      if (toggle) toggle.checked = true;
+      if (lastQuestion) {
+        await askText(lastQuestion, false, true);
       }
     }
 
@@ -734,6 +757,7 @@
       fd.append("workspace_id", wsId);
       fd.append("expressive_tts", "true");
       fd.append("history_json", JSON.stringify(conversationHistory.slice(-3)));
+      fd.append("allow_web_search", document.getElementById("webSearchToggle")?.checked ? "true" : "false");
 
       const res = await fetch("/api/saathi/voice", { method: "POST", body: fd });
       const data = await res.json();
@@ -756,13 +780,14 @@
       if (q) await askText(q, true);
     }
 
-    async function askText(question, includeHistory = true) {
+    async function askText(question, includeHistory = true, forceWebSearch = null) {
       const status = document.getElementById("tapStatus");
       status.textContent = "● CHECKING VERIFIED RULES...";
       document.getElementById("spokenText").textContent = `“${question}”`;
 
       const lang = document.getElementById("langSelect").value;
       const wsId = document.getElementById("wsSelect").value;
+      const allowWeb = forceWebSearch !== null ? Boolean(forceWebSearch) : Boolean(document.getElementById("webSearchToggle")?.checked);
       const res = await fetch("/api/saathi/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -772,6 +797,7 @@
           workspace_id: wsId,
           include_audio: true,
           expressive_tts: true,
+          allow_web_search: allowWeb,
           history: includeHistory ? conversationHistory.slice(-3) : [],
         }),
       });
@@ -789,11 +815,11 @@
       document.getElementById("spokenText").textContent = `“${data.question}”`;
 
       const badge = document.getElementById("verdictBadge");
-      badge.textContent = data.verdict.replaceAll("_", " ");
+      badge.textContent = data.verdict === "WEB_SEARCH" ? "🌐 LIVE WEB VERIFIED" : data.verdict.replaceAll("_", " ");
       badge.className = `verdict-badge verdict-${data.verdict} mono`;
 
       const confPct = Math.round((data.confidence || 0.9) * 100);
-      document.getElementById("confPill").textContent = `${confPct}% VERIFIED`;
+      document.getElementById("confPill").textContent = data.used_web_search ? "PUBLIC WEB FALLBACK" : `${confPct}% VERIFIED`;
       const emoPill = document.getElementById("emotionPill");
       if (emoPill && data.emotion_tone) {
         emoPill.textContent = `TONE: ${data.emotion_tone.replaceAll("_", " ")}`;
@@ -801,17 +827,41 @@
       }
       const replyDisplayText = data.spoken_answer || data.summary || "";
       document.getElementById("verdictSummary").textContent = replyDisplayText;
+
+      // Show Detailed Explanation panel whenever summary offers richer explanation than spoken_answer
+      const detailBox = document.getElementById("detailedExplanationBox");
+      const detailTxt = document.getElementById("detailedExplanationText");
+      const sumClean = String(data.summary || "").trim();
+      if (detailBox && detailTxt) {
+        if (sumClean && sumClean !== String(replyDisplayText).trim() && sumClean.length > 40) {
+          detailTxt.textContent = sumClean;
+          detailBox.style.display = "block";
+        } else {
+          detailBox.style.display = "none";
+        }
+      }
+
       const suggestRow = document.getElementById("wsSuggestRow");
       const suggestBtn = document.getElementById("wsSuggestBtn");
-      if (suggestRow && suggestBtn) {
-        if (data.suggested_workspace_id && data.suggested_workspace_name) {
+      const webFallbackBtn = document.getElementById("webFallbackBtn");
+      if (suggestRow) {
+        let showRow = false;
+        if (suggestBtn && data.suggested_workspace_id && data.suggested_workspace_name) {
           suggestBtn.dataset.wsId = data.suggested_workspace_id;
           suggestBtn.dataset.question = data.question || "";
           suggestBtn.textContent = `Looking for ${data.suggested_workspace_name}? Switch & re-ask →`;
-          suggestRow.style.display = "block";
-        } else {
-          suggestRow.style.display = "none";
+          suggestBtn.style.display = "inline-flex";
+          showRow = true;
+        } else if (suggestBtn) {
+          suggestBtn.style.display = "none";
         }
+        if (webFallbackBtn && data.verdict === "NEEDS_OFFICIAL_CHECK" && !data.used_web_search && !data.suggested_workspace_id) {
+          webFallbackBtn.style.display = "inline-flex";
+          showRow = true;
+        } else if (webFallbackBtn) {
+          webFallbackBtn.style.display = "none";
+        }
+        suggestRow.style.display = showRow ? "flex" : "none";
       }
       document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
       document.getElementById("latencyBadge").textContent = `~₹0.04/query · ${data.latency_ms}ms · 0 tenant leaks`;
@@ -821,7 +871,7 @@
       (data.checklist || []).forEach(item => {
         const li = document.createElement("li");
         const tagClass = item.is_senior_tip ? "cite-tag senior mono" : "cite-tag mono";
-        li.innerHTML = `<span>☑ ${item.step}</span><span class="${tagClass}">${item.citation}</span>`;
+        li.innerHTML = `<span>☑ ${escapeHtml(item.step)}</span><span class="${tagClass}">${escapeHtml(item.citation)}</span>`;
         list.appendChild(li);
       });
 
@@ -829,7 +879,18 @@
       if (sourcesList) {
         sourcesList.innerHTML = "";
         const nodes = data.traversed_nodes || [];
-        if (!nodes.length) {
+        const webSources = data.web_sources || [];
+        if (webSources.length) {
+          webSources.forEach(w => {
+            const link = document.createElement("a");
+            link.href = w.url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.className = "web-source-link";
+            link.innerHTML = `<div class="mono" style="font-size:0.72rem; font-weight:800;">🌐 ${escapeHtml(w.title || "Web Source")} · ${escapeHtml(w.source || "Public Web")} ↗</div><div style="margin-top:3px; color:var(--ink);">${escapeHtml((w.snippet || "").slice(0, 220))}</div>`;
+            sourcesList.appendChild(link);
+          });
+        } else if (!nodes.length) {
           const empty = document.createElement("span");
           empty.style.color = "var(--muted)";
           empty.textContent = "No exact source nodes retrieved for this query.";
@@ -998,9 +1059,11 @@
       const checklistLines = (data.checklist || []).map(
         item => `- [ ] ${item.step} (${item.citation || "Official Record"})`
       );
-      const sourceLines = (data.traversed_nodes || []).map(
-        n => `### ${n.name || "Rule"}${n.clause_ref ? " — " + n.clause_ref : ""}\n${n.summary || ""}`
-      );
+      const sourceLines = (data.web_sources || []).length
+        ? (data.web_sources || []).map(w => `### ${w.title || "Web Source"} (${w.source || "Public Web"})\n${w.url}\n${w.snippet || ""}`)
+        : (data.traversed_nodes || []).map(
+            n => `### ${n.name || "Rule"}${n.clause_ref ? " — " + n.clause_ref : ""}\n${n.summary || ""}`
+          );
       const md = [
         `# ${ws.name} — Avinya Verified Report`,
         ``,

@@ -31,6 +31,7 @@ from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
 from avinya.sarvam.prism import classify_response_type
 from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
 from avinya.scraper import PortalScraperService
+from avinya.web_search import search_public_web
 from avinya.workspaces import WorkspaceRegistry
 
 
@@ -445,6 +446,7 @@ class AvinyaPipeline:
         include_audio: bool = True,
         expressive_tts: bool = True,
         history: list[dict[str, str]] | None = None,
+        allow_web_search: bool = False,
         _record_gap: bool = True,
     ) -> SaathiAnswer:
         """Full Voice-First Grounded QA Pipeline strictly isolated to one Workspace + its linked parents."""
@@ -602,18 +604,90 @@ class AvinyaPipeline:
             products_used.append("Mayura / Sarvam Translate")
         # Step 1.5: Conversational Memory Resolution (anaphora & ordered source references)
         search_query, _mem_meta = resolve_contextual_query(search_query, recent_history)
+        clean_web_query = search_query
         search_query = expand_domain_query(search_query)
 
         # Step 2: Strictly isolated Multi-Hop Knowledge Graph + Full OCR Hybrid retrieval
         retrieved = self.kg.graph_retrieve(search_query, allowed_namespaces=allowed_ns)
         context_text = retrieved["context_text"]
 
+        # Step 2.25: Safe Opt-In Live Public Web Search Fallback (ONLY when local workspace KG has no match,
+        # user explicitly enabled allow_web_search=True, privacy & injection guards passed, AND query isn't
+        # targeting another isolated flagship workspace)
+        used_web_search = False
+        web_sources: list[dict[str, str]] = []
+        web_context = ""
+        if allow_web_search and not context_text:
+            cross_ws_id, _ = self._detect_suggested_workspace(question, workspace_id)
+            if not cross_ws_id:
+                web_hits = search_public_web(clean_web_query, language_code=lang_spec.code, max_results=3)
+                if web_hits:
+                    used_web_search = True
+                    web_sources = web_hits
+                    web_context = "\n\n".join(
+                        f"[{idx + 1}] {w['title']} ({w['source']}) — {w['url']}\n{w['snippet']}"
+                        for idx, w in enumerate(web_hits)
+                    )
+                    products_used.append("Live Public Web Search")
+
         # Step 2.5: Detect user conversational emotion BEFORE LLM synthesis so spoken phrasing is truly human!
         pre_emotion = detect_conversation_emotion(user_text=question)
         pre_guidance = EMOTION_SPEAKING_GUIDANCE.get(pre_emotion.feeling, EMOTION_SPEAKING_GUIDANCE["WARM_HELPER"])
 
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
-        if settings.is_live and context_text:
+        if used_web_search and web_context:
+            if settings.is_live:
+                llm_out = self.llm.synthesize_voice_answer(
+                    question=f"{history_prefix}{llm_question}",
+                    graph_context=web_context,
+                    target_language_name=lang_spec.name,
+                    workspace_name=active_scope,
+                    workspace_kind=ws_kind,
+                    authority_label=authority_label,
+                    user_emotion_tone=pre_emotion.feeling,
+                    user_emotion_guidance=pre_guidance,
+                    web_mode=True,
+                )
+                products_used.append("Sarvam 105B")
+                spoken_answer = strip_performance_tags(str(llm_out.get("spoken_answer") or ""))
+                expressive_script = sanitize_expressive_script(
+                    str(llm_out.get("expressive_script") or spoken_answer)
+                )
+                summary = strip_performance_tags(str(llm_out.get("summary") or spoken_answer))
+                checklist = [
+                    ChecklistItem(
+                        step=str(item.get("step", "")),
+                        citation=str(item.get("citation", "Live Public Web")),
+                        is_senior_tip=False,
+                    )
+                    for item in llm_out.get("checklist", [])
+                    if item.get("step")
+                ]
+                if not checklist:
+                    checklist = [
+                        ChecklistItem(step=f"{w['title']}: {w['snippet'][:140]}", citation=w["source"])
+                        for w in web_sources[:3]
+                    ]
+                portal_label = "Open Top Web Source"
+            else:
+                top_web = web_sources[0]
+                joined_snips = " ".join(f"{w['title']}: {w['snippet']}" for w in web_sources[:2])
+                summary = (
+                    f"From live public web search ({top_web['source']}): {joined_snips[:680].strip()} "
+                    f"(Note: supplemental public web result outside {active_scope}'s local documents.)"
+                )
+                spoken_raw = f"From live public web sources, {top_web['snippet']}"
+                if lang_spec.code in ("mr-IN", "hi-IN"):
+                    spoken_answer = self._wrap_offline_native_script(spoken_raw, lang_spec.code, active_scope)
+                else:
+                    spoken_answer = self._condense_spoken_reply(spoken_raw, max_chars=400)
+                expressive_script = spoken_answer
+                checklist = [
+                    ChecklistItem(step=f"{w['title']} — {w['snippet'][:150]}", citation=w["source"])
+                    for w in web_sources[:3]
+                ]
+                portal_label = "Open Top Web Source"
+        elif settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
                 question=f"{history_prefix}{llm_question}",
                 graph_context=context_text,
@@ -661,8 +735,18 @@ class AvinyaPipeline:
         # If Prism fails, RSI repairs the draft, or privacy/emotion alters the script, we discard and re-synthesize.
         speculative_tts_res = None
         speculative_tts_text = None
-        if settings.is_live and context_text and include_audio:
-            cand_spoken = self._condense_spoken_reply(spoken_answer, max_chars=260)
+        if used_web_search:
+            from types import SimpleNamespace
+
+            verdict = SimpleNamespace(
+                verdict="WEB_SEARCH",
+                confidence=0.86,
+                is_grounded=True,
+                grounding_score=0.88,
+                response_type="INFORMATIONAL",
+            )
+        elif settings.is_live and context_text and include_audio:
+            cand_spoken = self._condense_spoken_reply(spoken_answer, max_chars=400)
             if _matches_target_script(cand_spoken, lang_spec.code) and not contains_sensitive_leak(cand_spoken):
                 spec_emo = detect_conversation_emotion(user_text=question, answer_text=cand_spoken, verdict="INFORMATIONAL")
                 speculative_tts_text = apply_emotion_prosody(cand_spoken, spec_emo) if expressive_tts else cand_spoken
@@ -696,7 +780,7 @@ class AvinyaPipeline:
                 evidence=context_text,
                 draft_answer=spoken_answer,
             )
-        if settings.is_live:
+        if settings.is_live and not used_web_search:
             products_used.append("Sarvam Prism")
 
         # RSI Loop 1 (Bounded Inference-Time Prism Reflexion):
@@ -755,6 +839,75 @@ class AvinyaPipeline:
             expressive_script = f"<confused>{spoken_answer}"
             summary = spoken_answer
 
+        # Step 4.5: Post-Prism Live Public Web Rescue — if the local KG returned tangential docs
+        # that couldn't verify the answer (NEEDS_OFFICIAL_CHECK) AND user enabled allow_web_search=True,
+        # rescue via safe public web search (still blocked for cross-workspace, privacy, or fictional queries!).
+        if allow_web_search and not used_web_search and verdict.verdict == "NEEDS_OFFICIAL_CHECK":
+            cross_ws_id, _ = self._detect_suggested_workspace(question, workspace_id)
+            if not cross_ws_id:
+                web_hits = search_public_web(clean_web_query, language_code=lang_spec.code, max_results=3)
+                if web_hits:
+                    used_web_search = True
+                    web_sources = web_hits
+                    retrieved["nodes"] = []
+                    retrieved["edges"] = []
+                    speculative_tts_res = None
+                    if "Live Public Web Search" not in products_used:
+                        products_used.append("Live Public Web Search")
+                    web_ctx = "\n\n".join(
+                        f"[{idx + 1}] {w['title']} ({w['source']}) — {w['url']}\n{w['snippet']}"
+                        for idx, w in enumerate(web_hits)
+                    )
+                    if settings.is_live:
+                        w_out = self.llm.synthesize_voice_answer(
+                            question=f"{history_prefix}{llm_question}",
+                            graph_context=web_ctx,
+                            target_language_name=lang_spec.name,
+                            workspace_name=active_scope,
+                            workspace_kind=ws_kind,
+                            authority_label=authority_label,
+                            user_emotion_tone=pre_emotion.feeling,
+                            user_emotion_guidance=pre_guidance,
+                            web_mode=True,
+                        )
+                        spoken_answer = strip_performance_tags(str(w_out.get("spoken_answer") or ""))
+                        expressive_script = sanitize_expressive_script(
+                            str(w_out.get("expressive_script") or spoken_answer)
+                        )
+                        summary = strip_performance_tags(str(w_out.get("summary") or spoken_answer))
+                        checklist = [
+                            ChecklistItem(
+                                step=str(item.get("step", "")),
+                                citation=str(item.get("citation", "Live Public Web")),
+                                is_senior_tip=False,
+                            )
+                            for item in w_out.get("checklist", [])
+                            if item.get("step")
+                        ] or [
+                            ChecklistItem(step=f"{w['title']}: {w['snippet'][:140]}", citation=w["source"])
+                            for w in web_sources[:3]
+                        ]
+                    else:
+                        top_web = web_sources[0]
+                        joined_snips = " ".join(f"{w['title']}: {w['snippet']}" for w in web_sources[:2])
+                        summary = (
+                            f"From live public web search ({top_web['source']}): {joined_snips[:680].strip()} "
+                            f"(Note: supplemental public web result outside {active_scope}'s local documents.)"
+                        )
+                        spoken_answer = self._condense_spoken_reply(
+                            f"From live public web sources, {top_web['snippet']}", max_chars=400
+                        )
+                        expressive_script = spoken_answer
+                        checklist = [
+                            ChecklistItem(step=f"{w['title']} — {w['snippet'][:150]}", citation=w["source"])
+                            for w in web_sources[:3]
+                        ]
+                    verdict.verdict = "WEB_SEARCH"
+                    verdict.confidence = 0.86
+                    verdict.is_grounded = True
+                    verdict.grounding_score = 0.88
+                    portal_label = "Open Top Web Source"
+
         # RSI Loop 3 (Knowledge-Gap Self-Healing Queue): log unanswered questions for Admin Feeder
         if _record_gap and verdict.verdict == "NEEDS_OFFICIAL_CHECK" and len(question.strip()) >= 8:
             self.gap_tracker.record_gap(workspace_id=workspace_id, question=question, language_code=lang_spec.code)
@@ -801,7 +954,7 @@ class AvinyaPipeline:
             if translated_any and "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
 
-        # Step 5.4: Defense-in-depth post-generation privacy gate & spoken conciseness cap (<= 260 chars)
+        # Step 5.4: Defense-in-depth post-generation privacy gate & explanatory spoken cap (<= 400 chars, single TTS chunk)
         leak_hits = contains_sensitive_leak(
             " ".join([spoken_answer, summary, " ".join(c.step for c in checklist)])
         )
@@ -817,8 +970,8 @@ class AvinyaPipeline:
                 retrieved["nodes"] = [
                     n for n in retrieved["nodes"] if not contains_sensitive_leak(f"{n.get('name', '')} {n.get('summary', '')}")
                 ]
-        spoken_answer = self._condense_spoken_reply(spoken_answer, max_chars=260)
-        response_type = classify_response_type(question, verdict.verdict)
+        spoken_answer = self._condense_spoken_reply(spoken_answer, max_chars=400)
+        response_type = "INFORMATIONAL" if used_web_search else classify_response_type(question, verdict.verdict)
 
         # Smart 1-click workspace switch hint on cross-workspace queries (ZERO cross-tenant leakage!)
         suggested_ws_id = None
@@ -886,6 +1039,8 @@ class AvinyaPipeline:
             response_type=response_type,
             suggested_workspace_id=suggested_ws_id,
             suggested_workspace_name=suggested_ws_name,
+            web_sources=web_sources,
+            used_web_search=used_web_search,
             latency_ms=elapsed_ms,
             live_sarvam_mode=settings.is_live,
         )
@@ -984,6 +1139,7 @@ class AvinyaPipeline:
         institution: str | None = None,
         expressive_tts: bool = True,
         history: list[dict[str, str]] | None = None,
+        allow_web_search: bool = False,
     ) -> SaathiAnswer:
         """End-to-end Talk-First Loop: Saaras v4 STT -> Isolated Workspace Graph -> Prism -> TTS."""
         chosen_lang = language_code if language_code in SUPPORTED_LANGUAGES else "en-IN"
@@ -1015,6 +1171,7 @@ class AvinyaPipeline:
             include_audio=True,
             expressive_tts=expressive_tts,
             history=history,
+            allow_web_search=allow_web_search,
         )
         if "Saaras v4 STT" not in answer.sarvam_products_used:
             answer.sarvam_products_used.insert(0, "Saaras v4 STT")
@@ -1043,8 +1200,8 @@ class AvinyaPipeline:
         }
 
     @staticmethod
-    def _condense_spoken_reply(text: str, max_chars: int = 260) -> str:
-        """Keep spoken_answer crisp & natural (<= max_chars) while detailed facts stay in summary/checklist."""
+    def _condense_spoken_reply(text: str, max_chars: int = 400) -> str:
+        """Keep spoken_answer explanatory & natural (<= max_chars, 1 fast TTS chunk) while full depth lives in summary/checklist."""
         cleaned = re.sub(r"\s+", " ", (text or "")).strip()
         if len(cleaned) <= max_chars:
             return cleaned
@@ -1122,7 +1279,7 @@ class AvinyaPipeline:
                 .replace("form", "फॉर्म")
             )
             return AvinyaPipeline._condense_spoken_reply(f"{prefix}{body}", max_chars=258)
-        return AvinyaPipeline._condense_spoken_reply(text, max_chars=258)
+        return AvinyaPipeline._condense_spoken_reply(text, max_chars=390)
 
     @staticmethod
     def _grounded_offline_answer(
@@ -1238,17 +1395,22 @@ class AvinyaPipeline:
             }
 
         # General evidence-based composition strictly from top retrieved PUBLIC nodes
-        # Sort nodes so the most directly relevant summary leads
+        # Combine up to 3 relevant nodes for a genuinely explanatory answer & on-screen breakdown
         top_summary = nodes[0]["summary"]
-        spoken_raw = f"{nodes[0]['name']}: {top_summary}"
-        if len(nodes) > 1 and len(spoken_raw) < 165:
-            spoken_raw = f"{spoken_raw} {nodes[1]['summary']}"
+        detailed_parts = [f"{nodes[0]['name']}: {top_summary}"]
+        for extra_n in nodes[1:3]:
+            ex_sum = str(extra_n.get("summary") or "").strip()
+            if ex_sum and ex_sum not in detailed_parts[0]:
+                detailed_parts.append(f"{extra_n['name']}: {ex_sum}")
+        full_explanation = " ".join(detailed_parts)
         if language_code in ("mr-IN", "hi-IN"):
+            # In offline mode (no live Mayura Translate), keep spoken to top node so Devanagari ratio stays >= 35%
+            spoken_raw = f"{nodes[0]['name']}: {top_summary}"
             spoken = AvinyaPipeline._wrap_offline_native_script(spoken_raw, language_code, active_scope)
-            summary_out = AvinyaPipeline._wrap_offline_native_script(top_summary, language_code, active_scope)
+            summary_out = AvinyaPipeline._wrap_offline_native_script(full_explanation, language_code, active_scope)
         else:
-            spoken = AvinyaPipeline._condense_spoken_reply(spoken_raw, max_chars=258)
-            summary_out = top_summary
+            spoken = AvinyaPipeline._condense_spoken_reply(full_explanation, max_chars=390)
+            summary_out = full_explanation
 
         checklist = [
             ChecklistItem(

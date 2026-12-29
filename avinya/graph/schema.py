@@ -74,5 +74,7 @@ class SaathiAnswer(BaseModel):
     response_type: str = "INFORMATIONAL"  # INFORMATIONAL | RECOMMENDATION | ELIGIBILITY_DECISION | UNKNOWN
     suggested_workspace_id: Optional[str] = None
     suggested_workspace_name: Optional[str] = None
+    web_sources: list[dict[str, str]] = Field(default_factory=list)
+    used_web_search: bool = False
     latency_ms: int = 0
     live_sarvam_mode: bool = False

@@ -580,9 +580,46 @@ body.high-contrast .card {
 }
 .verdict-ELIGIBLE { background: var(--green); color: #FFFFFF; }
 .verdict-INFORMATIONAL { background: var(--soft); color: var(--indigo); border: 1px solid var(--border); }
+.verdict-WEB_SEARCH { background: #EBF8F6; color: #0F6A62; border: 1px solid #99DDD3; }
 .verdict-CONDITIONAL { background: var(--amber-soft); color: #B84518; border: 1px solid #F2C7B0; }
 .verdict-NOT_ELIGIBLE { background: var(--danger); color: #FFFFFF; }
 .verdict-NEEDS_OFFICIAL_CHECK { background: var(--soft); color: var(--indigo); border: 1px solid var(--border); }
+
+.detail-explain-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: var(--ink);
+}
+body.high-contrast .detail-explain-box {
+  background: #10192D;
+  border-color: #2A3B60;
+  color: #E2E8F0;
+}
+.web-source-link {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #EBF8F6;
+  border: 1px solid #B5E3DC;
+  color: #0F6A62;
+  text-decoration: none;
+  font-size: 0.82rem;
+}
+.web-source-link:hover {
+  border-color: var(--saffron);
+  background: var(--amber-soft);
+  color: #9E3712;
+}
+body.high-contrast .web-source-link {
+  background: rgba(15, 118, 110, 0.16);
+  border-color: rgba(94, 234, 212, 0.35);
+  color: #5EEAD4;
+}
 
 .emotion-pill {
   display: inline-flex;

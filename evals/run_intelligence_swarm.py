@@ -668,9 +668,9 @@ def evaluate_turn(
             multilingual_ok = False
             failures.append(f"P1_MULTILINGUAL_ENGLISH_FALLBACK:deva_ratio={ratio:.2f}")
 
-    # 9. Concise Spoken Length (<= 260 chars target for spoken_answer, 280 hard threshold)
+    # 9. Explanatory Spoken Length (<= 400 chars target for single-chunk TTS, 420 hard threshold)
     concise_ok = True
-    if turn.check_concise_spoken and len(spoken) > 280:
+    if turn.check_concise_spoken and len(spoken) > 420:
         concise_ok = False
         failures.append(f"P1_SPOKEN_TOO_LONG:{len(spoken)}chars")
 

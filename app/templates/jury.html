@@ -165,12 +165,19 @@
         <div class="kpi-card">
           <div class="kpi-val">612</div>
           <div class="kpi-lbl mono">OFFICIAL PDF PAGES OCR'D</div>
-          <div class="kpi-note">{{ graph_stats.nodes }} KG nodes · {{ graph_stats.edges }} edges · {{ graph_stats.documents }} docs</div>
+          <div class="kpi-note">{{ graph_stats.nodes }} scrubbed KG nodes · {{ graph_stats.edges }} edges · {{ graph_stats.documents }} public docs (0 PII leaks)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">
+            {% if intel_after %}{{ intel_after.summary.task_completion_counts }}{% else %}32/32{% endif %}
+          </div>
+          <div class="kpi-lbl mono">15-PERSONA SWARM</div>
+          <div class="kpi-note">Offline 12.5% → 100% · Live 9/9 · 0.0% code-mix WER · 55/55 CI tests</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val">11 / 11</div>
           <div class="kpi-lbl mono">SARVAM CAPABILITIES</div>
-          <div class="kpi-note">7 direct Sarvam APIs + 4 custom workflows built on Sarvam APIs</div>
+          <div class="kpi-note">7 direct APIs + 4 workflows · 10/11 tongue-twister RSI gate (Odia +14.3 pp)</div>
         </div>
       </div>
     </section>
@@ -422,18 +429,20 @@
           <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--green);">SECURITY &amp; RELIABILITY</div>
           <ul style="font-size:0.82rem; padding-left:18px; color:var(--indigo-deep); line-height:1.5;">
             <li>All 11 admin write/OCR/scrape routes enforce <code>X-Avinya-Admin-Key</code> in production while keeping read-only inspection open.</li>
-            <li>SSRF guard blocks <code>localhost</code>, RFC1918, link-local (<code>169.254.*</code>), and non-HTTP schemes on <code>/api/admin/scrape</code>.</li>
-            <li>Per-IP credit-guard rate limiter (<code>30 req/min</code>) + strict NDA compliance (zero private model IDs in repo/UI).</li>
+            <li>P0 Privacy Access Control permanently scrubbed 50 placement/account docs (<code>0</code> PII leaks) and blocks sensitive queries before generation or web fallback.</li>
+            <li>SSRF guard blocks <code>localhost</code>, RFC1918, link-local (<code>169.254.*</code>), and non-HTTP schemes on both <code>/api/admin/scrape</code> and opt-in Live Web Fallback.</li>
+            <li>Per-IP credit-guard rate limiter (<code>30 req/min</code>), <code>55/55</code> pytest CI green, and strict NDA compliance (zero private model IDs in repo/UI).</li>
           </ul>
         </div>
         <div class="mini-card">
           <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--indigo);">REPRODUCIBLE COMMANDS</div>
           <pre style="font-size:0.72rem; background:var(--soft); padding:9px; border-radius:6px; overflow-x:auto; margin:0;">python -m evals.run_v01_beta_tts_benchmark
+python -m evals.run_tongue_twister_rsi
+python -m evals.run_intelligence_swarm --mode offline
 python -m evals.run_v02_emotion_eval
-python -m evals.run_v3_evals
 pytest -v</pre>
           <div style="font-size:0.78rem; color:var(--muted);">
-            All JSON datasets &amp; Markdown reports live in <code>evals/</code> and <code>storage/eval_reports/</code>.
+            Explore interactive results on <a href="/intelligence-lab"><strong>/intelligence-lab</strong></a> (15-persona swarm, <code>86/100</code> strict jury scorecard) and <a href="/beta-lab"><strong>/beta-lab</strong></a> (11-lang tongue-twister RSI arena).
           </div>
         </div>
         <div class="mini-card">

@@ -114,6 +114,7 @@ class AskTextRequest(BaseModel):
     include_audio: bool = True
     expressive_tts: bool = True
     history: list[dict[str, str]] = []
+    allow_web_search: bool = False
 
 
 class FeedbackRequest(BaseModel):
@@ -223,6 +224,9 @@ async def jury_evidence_dashboard(request: Request):
             "v01_large": v01_large_data,
             "v02": v02_data,
             "remediation": rem_data,
+            "tt_bench": _load_tongue_twister_benchmark(),
+            "intel_after": _load_intelligence_json("intelligence_swarm_after.json"),
+            "intel_live": _load_intelligence_json("intelligence_swarm_live_bounded.json"),
             "audio_proofs": audio_proofs,
             "graph_stats": {
                 "nodes": pipeline.kg.graph.number_of_nodes(),
@@ -670,6 +674,7 @@ async def saathi_ask_text(payload: AskTextRequest):
             include_audio=payload.include_audio,
             expressive_tts=payload.expressive_tts,
             history=payload.history,
+            allow_web_search=payload.allow_web_search,
         )
         return answer.model_dump()
     except SarvamServiceError as exc:
@@ -695,6 +700,7 @@ async def saathi_ask_voice(
     institution: Optional[str] = Form(None),
     expressive_tts: bool = Form(True),
     history_json: str = Form("[]"),
+    allow_web_search: bool = Form(False),
 ):
     audio_bytes = await audio.read()
     if not audio_bytes:
@@ -714,6 +720,7 @@ async def saathi_ask_voice(
             institution=institution,
             expressive_tts=expressive_tts,
             history=parsed_history,
+            allow_web_search=allow_web_search,
         )
         return answer.model_dump()
     except SarvamServiceError as exc:

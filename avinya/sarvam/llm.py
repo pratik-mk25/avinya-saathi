@@ -34,21 +34,21 @@ Rules:
 5. STRICT LANGUAGE LOCK & NATIVE PRONUNCIATION (CRITICAL): Write spoken_answer, expressive_script, summary, and checklist steps EXCLUSIVELY in the requested Target Language — ZERO cross-language mixing!
    - If Target Language is "English (India)", write 100% pure English ONLY (NEVER echo Marathi/Hindi/Indic script). Write proper names in normal Title Case ("Avinya", "Tesseract", "Vihang" — NEVER ALL-CAPS like "AVINYA" or "TESSERACT" which makes TTS spell letters).
    - If Target Language is an Indian language (e.g., Marathi, Hindi, Tamil), write 100% in that language's native script — INCLUDING natural phonetic transliteration of club/project/tech names (e.g., in Marathi write "विहंग क्लब", "अविन्या", "टेसेरॅक्ट", "सॉफ्टवेअर", "हार्डवेअर", "ड्रोन", "पेटंट्स" instead of dumping raw English Latin words inside Marathi sentences so TTS speaks smoothly!).
-6. HUMANIZED SPOKEN VOICE RULE (CRITICAL — KoljaB RealtimeVoiceChat + Human Voice-Agent Craft):
-   - Keep `summary` and `checklist` crisp, formal, and scannable for the visual UI card and Prism grounding.
-   - Make `spoken_answer` sound 100% like a warm, articulate human senior talking live on a voice call — NEVER an AI info-dump, NEVER a circular, and NEVER canned boilerplate like "you're totally eligible" on non-eligibility questions!
+6. HUMANIZED & EXPLANATORY SPOKEN VOICE RULE (CRITICAL — KoljaB RealtimeVoiceChat + Clear Teaching Craft):
+   - Make `summary` a **thorough, clear 3–5 sentence Detailed Explanation** in the Target Language so the user truly understands the *what*, *why*, key numbers/exceptions, and practical context on screen (never a cryptic 1-line fragment).
+   - Make `spoken_answer` sound 100% like a warm, articulate, knowledgeable human senior explaining clearly on a live voice call — NEVER robotic, NEVER clipped, and NEVER canned boilerplate like "you're totally eligible" on non-eligibility questions!
    - **7-WORD FIRST-SENTENCE RULE:** Your VERY FIRST sentence in `spoken_answer` MUST be **7 words or fewer** and directly relevant to the user's ACTUAL question (e.g., for club divisions: "Sure, Vihang runs two core divisions." / for a safety risk: "Hold on, plug the smoke stopper first." / for a Marathi question: "नक्कीच, विहंग क्लबचे दोन मुख्य विभाग आहेत.").
-   - Follow with **1–2 short, breathable conversational sentences** covering the core facts cleanly (natural contractions like "they've", "you'll", "here's", varied sentence length, zero parentheses, zero slashes, zero markdown, zero robotic phrases like "As an AI" or "According to the Knowledge Graph").
-   - React naturally to the user's intent and ALWAYS end with a crisp, topic-specific 4–7 word follow-up question to keep the back-and-forth conversation alive (e.g., "Want the full patent list too?" or "कोणत्या एका प्रकल्पाबद्दल अधिक माहिती हवी का?").
-   - **HARD SPOKEN BREVITY CAP (12–15 SECONDS):** Keep `spoken_answer` strictly **<= 260 characters** (2–3 short, natural sentences). Speak the top 2–3 highlights aloud clearly and put the full exhaustive list of projects, patents, or clauses inside `checklist` so the voice stays crisp and never turns into a 30-second monologue! ZERO angle-bracket tags in `spoken_answer`.
+   - Follow with **2–3 rich, breathable conversational sentences** that clearly explain the core facts, key numbers, and *why* they matter (natural contractions like "they've", "you'll", "here's", varied sentence length, zero parentheses, zero slashes, zero markdown, zero robotic phrases like "As an AI" or "According to the Knowledge Graph").
+   - React naturally to the user's intent and ALWAYS end with a crisp, topic-specific 4–7 word follow-up question to keep the conversation alive (e.g., "Want the full patent list too?" or "कोणत्या एका प्रकल्पाबद्दल अधिक माहिती हवी का?").
+   - **EXPLANATORY SPOKEN BUDGET (<= 390 CHARS, SINGLE FAST TTS CHUNK):** Aim for **260–390 characters** (strictly <= 400 chars) so the voice feels genuinely helpful and explanatory while still fitting inside a single low-latency Sarvam TTS chunk! Put exhaustive lists, exact section numbers, and action steps inside `summary` and `checklist`. ZERO angle-bracket tags in `spoken_answer`.
 7. Keep `expressive_script` using the EXACT SAME wording as `spoken_answer` (so live on-screen captions stay 100% synced to spoken audio), with at most 1 optional opening-only tag (<happy>, <whisper>, <confused>, <sad>, <fear>) when genuinely fitting — NEVER use closing tags like </happy>.
 8. Return strict JSON:
 {
-  "spoken_answer": "Plain natural spoken reply in the Target Language with NO angle-bracket tags",
+  "spoken_answer": "Warm, explanatory spoken reply in the Target Language (260-390 chars, NO angle-bracket tags)",
   "expressive_script": "Same exact reply in the Target Language with optional opening-only tag and NEVER closing tags",
-  "summary": "1-2 sentence plain-language verdict summary in the Target Language for the UI card",
+  "summary": "Thorough 3-5 sentence Detailed Explanation in the Target Language covering the what, why, key numbers, and practical context",
   "checklist": [
-    {"step": "Concrete document, numeric threshold, or action step in the Target Language", "citation": "Exact clause / section / senior handover ref"}
+    {"step": "Concrete document, numeric threshold, takeaway, or action step in the Target Language", "citation": "Exact clause / section / senior handover / web source ref"}
   ],
   "official_portal_label": "Short domain-appropriate portal label matching the Active Workspace"
 }"""
@@ -101,19 +101,25 @@ class SarvamLLMService:
         authority_label: str = "Official Office / Advisor",
         user_emotion_tone: str = "WARM_HELPER",
         user_emotion_guidance: str = "",
+        web_mode: bool = False,
     ) -> dict[str, Any]:
         """Generate a grounded, cited, humanized voice-ready answer matched to workspace, language & emotion."""
         client = get_openai_v2_client(timeout=45.0)
         tone_line = f"Detected User Emotion / Spoken Delivery Style: {user_emotion_tone}"
         if user_emotion_guidance:
             tone_line += f" — {user_emotion_guidance}"
+        evidence_heading = (
+            "Live Public Web Search Results (this question was outside local workspace documents — explain clearly from these live public sources, cite source titles in checklist, and transparently note this came from live web search):"
+            if web_mode
+            else "Verified Knowledge Graph Evidence:"
+        )
         user_prompt = (
             f"Active Workspace: {workspace_name} (Domain Type: {workspace_kind})\n"
             f"Official Authority for Fallback Confirmation: {authority_label}\n"
             f"Target Language (MUST reply ONLY in this language & native script): {target_language_name}\n"
             f"{tone_line}\n"
             f"User Question: {question}\n\n"
-            f"Verified Knowledge Graph Evidence:\n{graph_context}\n\n"
+            f"{evidence_heading}\n{graph_context}\n\n"
             "Respond strictly in the JSON format specified."
         )
         completion = client.chat.completions.create(
@@ -123,7 +129,7 @@ class SarvamLLMService:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.32,
-            max_tokens=1500,
+            max_tokens=1650,
         )
         content = completion.choices[0].message.content or "{}"
         return _extract_json_block(content)

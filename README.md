@@ -2,9 +2,9 @@
 
 > **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Team Avinya · Track: `Beta Testers`**  
 > **Jury Evidence Brief (Start Here — Playable Audio Proofs + 520-Sample Benchmarks):** https://avinya-saathi.vercel.app/jury  
-> **Live Front Door (`/hub`):** https://avinya-saathi.vercel.app/hub · **Demo & Shot List:** [`DEMO.md`](DEMO.md)  
-> **Interactive Beta Testers Lab:** https://avinya-saathi.vercel.app/beta-lab · **Admin Studio (Read-Only Jury Mode):** https://avinya-saathi.vercel.app/admin  
-> **Interactive OpenAPI Docs:** https://avinya-saathi.vercel.app/docs
+> **Avinya Intelligence Lab (15-Persona Evaluation Swarm):** https://avinya-saathi.vercel.app/intelligence-lab · **Live Front Door (`/hub`):** https://avinya-saathi.vercel.app/hub  
+> **11-Language Tongue-Twister Acoustic RSI Arena:** https://avinya-saathi.vercel.app/beta-lab · **Admin Studio (Read-Only Jury Mode):** https://avinya-saathi.vercel.app/admin  
+> **Interactive OpenAPI Docs:** https://avinya-saathi.vercel.app/docs · **Demo & Shot List:** [`DEMO.md`](DEMO.md)
 
 ## Product Showcase (Live Production Screenshots)
 
@@ -41,7 +41,7 @@ To remain transparent during jury inspection, we clearly distinguish **7 direct 
 | :- | :--- | :--- | :--- |
 | 1 | **Document AI** | `/doc-ai/v1` Parse (`client.doc_ai.parse`) | OCR'd **612 real official PDF pages** (UGC, IIT Madras, SGBAU/SSGMCE, Vihang Club incl. a 134 MB / 158p patent PDF) with auto 25-page chunking & SHA-256 disk caching. |
 | 2 | **Sarvam 105B** | `sarvam-105b` & `sarvam-105b-conversations` (`/v2/chat/completions`) | Typed Knowledge Graph entity/edge extraction (`reasoning_effort="none"` + JSON mode: `9.2s → 0.83s`) and grounded answer synthesis. |
-| 3 | **Token Factory** | `embeddinggemma-2` (`/v2/embeddings`) | Dual-level semantic retrieval over **455 nodes & 450 docs**, quantized into a **1.48 MB float16 `.npz`** (`1,078` vectors) for zero-cost Vercel cold starts. |
+| 3 | **Token Factory** | `embeddinggemma-2` (`/v2/embeddings`) | Dual-level semantic retrieval over **434 scrubbed public nodes & 400 public docs** (`50` restricted placement/account docs permanently scrubbed; `0` PII leaks), quantized into a **1.48 MB float16 `.npz`** for zero-cost Vercel cold starts. |
 | 4 | **Sarvam Prism** | `sarvam-prism` (`/v2/systemone`) | Calibrated verdicts (`ELIGIBLE` / `CONDITIONAL` / `NOT_ELIGIBLE` / `NEEDS_OFFICIAL_CHECK`), faithfulness scoring (`97.3%` on 8-case live eval), and RSI Loop 1 Reflexion. |
 | 5 | **Saaras** | `saaras:v4` (`/speech-to-text`) | Multilingual voice queries across 10 Indian languages + English, senior voice handovers, and the objective acoustic verifier in our TTS benchmarks. |
 | 6 | **Bulbul / Sarvam's Latest TTS** | `bulbul:v4-flash` & Sarvam's latest expressive TTS model (via encrypted env) | Expressive multilingual voice replies paired with Avinya's Roman-numeral, legal-symbol, and compound-word normalizer. |
@@ -105,13 +105,23 @@ Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"
 - **Response Policy:** When a user is frustrated or sarcastic, Avinya detects `SARCASTIC` and responds calmly/empathetically — never sarcastically.
 - **Implemented vs. Roadmap:** Tier 1 phrase-first overrides, negation-scope hazard scrubbing, and Tier 2 multi-cue blended scoring (`550+` cues) are **implemented today**. A Tier 3 LLM discourse pragmatics classifier and large-scale human A/B preference study remain **future roadmap work**.
 
-### 3. Retrieval, Grounding, Security & CI Regression Summary
+### 3. 11-Language Tongue-Twister Acoustic RSI & 15-Persona Intelligence Lab
+- **11-Language Tongue-Twister Acoustic RSI Engine (`/beta-lab`, `avinya/tongue_twister_rsi.py`, `storage/tongue_twisters_11lang.json`):** Stress-tested **22 classic tongue twisters across all 11 Sarvam languages** (`en`, `hi`, `mr`, `ta`, `te`, `bn`, `gu`, `kn`, `ml`, `pa`, `od`) using `clean_phonetic_rhythm()` + monotone acoustic gate (`TTS → Saaras v4`): **10/11 languages accepted**, **Odia `+14.29 pp`** (`78.6% → 92.9%`, CER `6.7% → 3.3%`), and a **Malayalam regression transparently caught & rejected** by the gate. Includes playable Before/After `.wav` proof pairs in English, Hindi, Marathi, and Odia.
+- **Avinya Intelligence Lab — 15-Persona Autonomous Evaluation Swarm (`/intelligence-lab`, `evals/run_intelligence_swarm.py`):** 15 independent multi-turn personas (32 turns across EN/MR/HI/Hinglish, distress, sarcasm, memory, hallucination, privacy, isolation, and strict jury) drove systematic P0/P1 hardening:
+  - **Offline 15-Persona Swarm (32 turns):** **`12.5% (4/32) → 100.0% (32/32)`**, **`0` privacy leaks**, **`0` workspace isolation failures**, **`0` regressions** (`SWARM_BASELINE.md`, `SWARM_FAILURES.md`, `SWARM_IMPROVEMENTS.md`, `SWARM_FINAL_REPORT.md`, `JURY_SCORECARD.md` — honest strict score **`86/100`**).
+  - **Bounded Live Cloud Batch (4 personas / 9 turns + 3 noisy 14 dB SNR synthetic audio probes):** **`100.0% (9/9)`** task completion and **`0.0%`** average Code-Mix Normalized WER (`codemix_normalized_wer`).
+- **Active Voice Call UX & Safe Opt-In Live Web Fallback (`/?workspace=vihang_club`):**
+  - Pre-synthesized **real Sarvam voice backchannels** (`<100 ms`), hands-free **`Active Call (Auto-Listen)`** loop with adaptive VAD silence detection (`0.68s / 0.95s / 1.55s`), greeting fast-path (`1.63s`), concurrent `ThreadPoolExecutor` Prism + speculative TTS (`3.88s`), audio-synced live captions, Warm Ivory Editorial UI + Dark Mode, and **explanatory voice + Detailed Explanation screen breakdowns**.
+  - **Opt-In Live Public Web Fallback (`avinya/web_search.py`):** Safely falls back to SSRF-guarded Wikipedia + DuckDuckGo Instant JSON APIs (`allow_web_search=True` toggle in UI, `False` by default in API for closed-book evals), gated strictly behind prompt-injection, privacy, and workspace-isolation guards with `LIVE WEB VERIFIED` badges and clickable URLs.
+
+### 4. Retrieval, Grounding, Security & CI Regression Summary
 | Eval / Test Suite | Scope | Verified Result | File |
 | :--- | :--- | :--- | :--- |
 | **Live Sarvam Prism Eval** | 8 real-corpus queries across 127 OCR'd UGC + IITM + SGBAU pages | **`97.3%` avg faithfulness · `2.7%` hallucination risk · `+25.0 pp` recall vs Naive RAG** | `evals/run_live_evals.py` |
+| **15-Persona Intelligence Swarm** | 15 personas (32 offline turns) + bounded live (9 turns + 3 noisy audio probes) | **Offline `12.5% → 100.0% (32/32)` · Live `9/9` · `0.0%` code-mix WER · `0` PII/isolation leaks** | `evals/run_intelligence_swarm.py` |
 | **v3 Multi-Product & Red-Team Eval** | Multi-workspace + 3 prompt-injection probes + 5 blueprints | **`95.2%` recall (`+13.1 pp`) · `0` isolation leaks · `3/3` prompt-injection probes blocked · `5/5` blueprints (`0.38 ms`)** | `storage/eval_reports/v3_eval_report.md` |
-| **Single-Clause Acoustic RSI** | 3 flagship clauses (`TTS → Saaras v4`) | **University: `65% → 94% (+29 pp)` · Legal: `32% → 41% (+9 pp)` · Drone: `59% → 65% (+6 pp)`** | `storage/eval_reports/acoustic_rsi_report.md` |
-| **Automated Pytest Suite** | Isolation, bi-temporal staleness, NeMo/Whisper TN, Unicode/polarity scorer, 6-stage emotion (20 dev + 24 holdout), multi-chunk WAV stitching, Hindi/Marathi lock, RSI, auth, SSRF, `/jury`, MCP | **`33/33` PASSED** | `tests/test_avinya.py` |
+| **11-Lang Tongue-Twister RSI** | 22 tongue twisters across all 11 Sarvam languages (`TTS → Saaras v4`) | **`10/11` monotone gate accepted · Odia `+14.29 pp` (`78.6% → 92.9%`) · Malayalam regression rejected** | `evals/run_tongue_twister_rsi.py` |
+| **Automated Pytest Suite** | Isolation, P0 privacy scrub, bi-temporal staleness, NeMo/Whisper TN, Unicode/polarity scorer, 6-stage emotion (20 dev + 24 holdout), multi-chunk WAV stitching, 11-lang tongue-twister RSI, memory, active call backchannels, opt-in web search, auth, SSRF, `/jury`, `/intelligence-lab`, MCP | **`55/55` PASSED** | `tests/` |
 
 ---
 

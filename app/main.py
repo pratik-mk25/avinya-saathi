@@ -188,9 +188,13 @@ async def jury_evidence_dashboard(request: Request):
     v02_path = bench_dir / "v02_emotion_results.json"
     if not v02_path.exists():
         v02_path = Path("evals/v02_emotion_results.json")
+    rem_path = bench_dir / "eval_remediation_results.json"
+    if not rem_path.exists():
+        rem_path = Path("evals/eval_remediation_results.json")
     v01_data = json.loads(v01_path.read_text(encoding="utf-8")) if v01_path.exists() else None
     v01_large_data = json.loads(v01_large_path.read_text(encoding="utf-8")) if v01_large_path.exists() else None
     v02_data = json.loads(v02_path.read_text(encoding="utf-8")) if v02_path.exists() else None
+    rem_data = json.loads(rem_path.read_text(encoding="utf-8")) if rem_path.exists() else None
 
     audio_proofs = []
     if v01_data:
@@ -206,6 +210,7 @@ async def jury_evidence_dashboard(request: Request):
             "v01": v01_data,
             "v01_large": v01_large_data,
             "v02": v02_data,
+            "remediation": rem_data,
             "audio_proofs": audio_proofs,
             "graph_stats": {
                 "nodes": pipeline.kg.graph.number_of_nodes(),

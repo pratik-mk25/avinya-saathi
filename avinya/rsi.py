@@ -530,21 +530,42 @@ def _fold_english_numbers(tokens: list[str]) -> list[str]:
     return merged
 
 
-def standardize_for_acoustic_eval(text: str) -> list[str]:
-    """Symmetric Whisper/NeMo-ITN/Indic-NLP normalization applied identically to expected & heard.
+_UNICODE_TOKEN_RE = re.compile(r"\d+\.\d+|[a-z0-9]+|[\u0900-\u0D7F]+")
 
-    Eliminates harmless ASR orthography variance without hiding real pronunciation errors:
-    - Spoken English cardinals/ordinals/decimals <-> digits ('three hundred and eighteen' <-> '318')
-    - '%' <-> 'percent'
-    - Spaced acronyms <-> collapsed ('B N S S' <-> 'BNSS', 'C P C' <-> 'CPC', 'e F I R' <-> 'EFIR')
-    - Measure units ('2kg' <-> '2 kilogram', '16L' <-> '16 litre', '5V' <-> '5 volt', '4S' <-> 'four S')
-    - Intra-code hyphens ('STM-32' <-> 'STM32') and split compounds ('quad copter' <-> 'quadcopter')
-    - Common Devanagari/Tamil/Telugu code-switched words <-> Romanized equivalents
+
+def standardize_for_acoustic_eval(text: str) -> list[str]:
+    """Unicode-aware, polarity/comparator/currency-preserving acoustic standardization (EVAL-01).
+
+    Applied symmetrically to expected & heard across all conditions (A/B/C/D):
+    - Preserves ALL Indian scripts (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu,
+      Kannada, Malayalam) so non-Latin tokens NEVER collapse into empty arrays.
+    - Preserves polarity ('-12 volts' -> 'minus 12 volt' != '12 volt').
+    - Preserves comparators ('>=' -> 'gte', '<=' -> 'lte', '>' -> 'gt', '<' -> 'lt', '!=' -> 'neq').
+    - Preserves currency ('₹500' -> 'rupees 500' != '500', '$50' -> 'dollars 50').
+    - Folds spoken English cardinals/ordinals/decimals <-> digits, '%' <-> 'percent',
+      spaced acronyms <-> collapsed, and standard SI/Indian measure units.
     """
     s = _normalize_indic_digits_and_script(text)
 
-    # 1. Collapse spaced uppercase acronyms BEFORE lowercasing so 'a B S A' -> 'a BSA' (not 'absa')
-    #    and 'Speedy B F405' does NOT merge 'B' into alphanumeric code 'F405'.
+    # 1. Preserve comparators & negative polarity BEFORE stripping punctuation!
+    s = re.sub(r"(?:>=|≥)", " gte ", s)
+    s = re.sub(r"(?:<=|≤)", " lte ", s)
+    s = re.sub(r"(?:!=|≠)", " neq ", s)
+    s = s.replace(">", " gt ").replace("<", " lt ")
+    # Negative sign on numbers (ASCII '-' or Unicode minus '−' U+2212) when not preceded by alphanumeric
+    s = re.sub(r"(?<![A-Za-z0-9])[-−]\s*(\d+(?:\.\d+)?)", r" minus \1", s)
+
+    # 2. Preserve currency markers explicitly so '₹500' != '500'
+    s = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Ll]\b", r"\1 lakh rupees", s)
+    s = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Cc][Rr]\b", r"\1 crore rupees", s)
+    s = re.sub(r"₹\s*(\d[\d,]*(?:\.\d+)?)", lambda m: f" rupees {m.group(1).replace(',', '')} ", s)
+    s = re.sub(r"\b(?:rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)", lambda m: f" rupees {m.group(1).replace(',', '')} ", s, flags=re.I)
+    s = re.sub(r"\$\s*(\d[\d,]*(?:\.\d+)?)", lambda m: f" dollars {m.group(1).replace(',', '')} ", s)
+    s = s.replace("₹", " rupees ")
+    # Normalize commas inside numbers ('50,000' -> '50000')
+    s = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", s)
+
+    # 3. Collapse spaced uppercase acronyms BEFORE lowercasing so 'a B S A' -> 'a BSA'
     s = re.sub(r"\be\s+F\s+I\s+R\b", "EFIR", s)
     s = re.sub(
         r"(?<![A-Za-z0-9])([A-Z](?:\s+[A-Z]){1,6})(?![A-Za-z0-9])",
@@ -552,58 +573,155 @@ def standardize_for_acoustic_eval(text: str) -> list[str]:
         s,
     )
 
-    # 2. Expand '%' and Indian rupee shorthand symmetrically
-    s = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Ll]\b", r"\1 lakh rupees", s)
+    # 4. Expand '%' and '§' symmetrically
+    s = re.sub(r"§\s*(\d+(?:\.\d+)*)", r" section \1 ", s)
     s = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"\1 percent", s)
     s = s.replace("%", " percent ")
 
-    # 3. Lowercase and normalize hyphens:
-    #    - Keep letter-hyphen-digit joined for hardware codes like 'STM-32' -> 'stm32'
-    #    - Turn all other hyphens (like 'sixty-three', 'e-FIR', 'UGC-NEP', '10218-E') into spaces
+    # 5. Lowercase and normalize remaining hyphens
     s = s.lower()
+    s = re.sub(r"\bnegative\s+(\d+(?:\.\d+)?)", r"minus \1", s)
+    s = re.sub(r"\bgreater\s+than\s+or\s+equal\s+to\b", "gte", s)
+    s = re.sub(r"\bless\s+than\s+or\s+equal\s+to\b", "lte", s)
+    s = re.sub(r"\bat\s+least\b", "gte", s)
+    s = re.sub(r"\bup\s+to\b", "lte", s)
+    s = re.sub(r"\bgreater\s+than\b", "gt", s)
+    s = re.sub(r"\bless\s+than\b", "lt", s)
     s = re.sub(r"(?<=[a-z])-(?=\d)", "", s)
-    s = s.replace("-", " ")
+    s = s.replace("-", " ").replace("−", " ")
 
-    # 4. Collapse any remaining all-lowercase spaced acronyms that don't start with 'a' or 'i'
+    # 6. Collapse remaining all-lowercase spaced acronyms (excluding leading 'a'/'i')
     s = re.sub(
         r"(?<![a-z0-9])([b-hj-z](?:\s+[a-z]){1,6})(?![a-z0-9])",
         lambda m: m.group(1).replace(" ", ""),
         s,
     )
 
-    # 5. Tokenize preserving decimal numbers ('8.5', '1.8', '3.8') as atomic tokens
-    raw_tokens = re.findall(r"\d+\.\d+|[a-z0-9]+", s)
+    # 7. Unicode-aware tokenization (keeps ALL Indic scripts + decimals + Latin/digits)
+    raw_tokens = _UNICODE_TOKEN_RE.findall(s)
 
-    # 6. Whisper-style spoken number -> digit conversion
+    # 8. Whisper-style spoken number -> digit conversion
     num_tokens = _fold_english_numbers(raw_tokens)
 
-    # 7. Canonicalize measures/units & known split compounds on rejoined text
+    # 9. Canonicalize measures/units & known split compounds
     joined = " ".join(num_tokens)
     joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:kilograms?|kgs?)\b", r"\1 kg", joined)
+    joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:milligrams?|mgs?)\b", r"\1 mg", joined)
+    joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:grams?|gms?|g)\b", r"\1 g", joined)
     joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:litres?|liters?|l)\b", r"\1 litre", joined)
     joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:volts?|v)\b", r"\1 volt", joined)
     joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:kilometres?|kilometers?|km)\b", r"\1 km", joined)
     joined = re.sub(r"\b(\d+(?:\.\d+)?)\s*(?:feet|foot|ft)\b", r"\1 feet", joined)
     joined = re.sub(r"\b([1-9]\d?)\s+s\b", r"\1s", joined)
+    # Normalize currency order: '500 rupees' == 'rupees 500' -> 'rupees 500'
+    joined = re.sub(r"\b(\d+(?:\.\d+)?)\s+rupees\b", r"rupees \1", joined)
+    joined = re.sub(r"\b(\d+(?:\.\d+)?)\s+dollars\b", r"dollars \1", joined)
 
     for pat, repl in _COMPOUND_CANON_PATTERNS:
         joined = pat.sub(repl, joined)
 
-    return re.findall(r"\d+\.\d+|[a-z0-9]+", joined)
+    return _UNICODE_TOKEN_RE.findall(joined)
+
+
+def _edit_distance(seq_a: list[str] | str, seq_b: list[str] | str) -> int:
+    n, m = len(seq_a), len(seq_b)
+    if n == 0:
+        return m
+    if m == 0:
+        return n
+    prev = list(range(m + 1))
+    curr = [0] * (m + 1)
+    for i in range(1, n + 1):
+        curr[0] = i
+        a_i = seq_a[i - 1]
+        for j in range(1, m + 1):
+            cost = 0 if a_i == seq_b[j - 1] else 1
+            curr[j] = min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
+        prev, curr = curr, prev
+    return prev[m]
+
+
+def unicode_wer(reference: str, hypothesis: str) -> float:
+    """Exact Unicode-aware Levenshtein Word Error Rate over standardized tokens."""
+    ref_t = standardize_for_acoustic_eval(reference)
+    hyp_t = standardize_for_acoustic_eval(hypothesis)
+    if not ref_t:
+        return 0.0 if not hyp_t else 1.0
+    return round(_edit_distance(ref_t, hyp_t) / len(ref_t), 4)
+
+
+def unicode_cer(reference: str, hypothesis: str) -> float:
+    """Exact Unicode-aware Levenshtein Character Error Rate (whitespace-normalized)."""
+    ref_c = " ".join(standardize_for_acoustic_eval(reference))
+    hyp_c = " ".join(standardize_for_acoustic_eval(hypothesis))
+    if not ref_c:
+        return 0.0 if not hyp_c else 1.0
+    return round(_edit_distance(ref_c, hyp_c) / len(ref_c), 4)
+
+
+def critical_fact_preservation(reference: str, hypothesis: str) -> dict[str, float | None]:
+    """Regulatory safety sub-metrics: numbers+polarity, comparators, units/currency, legal sections."""
+    ref_t = standardize_for_acoustic_eval(reference)
+    hyp_t = standardize_for_acoustic_eval(hypothesis)
+    ref_s = " ".join(ref_t)
+    hyp_s = " ".join(hyp_t)
+
+    def _recall(items_ref: list[str], items_hyp: list[str]) -> float | None:
+        if not items_ref:
+            return None
+        hits = sum((Counter(items_ref) & Counter(items_hyp)).values())
+        return round(hits / len(items_ref), 4)
+
+    # 1. Signed numbers (keeps 'minus 12' distinct from '12')
+    num_pat = re.compile(r"(?:minus\s+)?\d+(?:\.\d+)?")
+    nums_ref = [m.group(0) for m in num_pat.finditer(ref_s)]
+    nums_hyp = [m.group(0) for m in num_pat.finditer(hyp_s)]
+
+    # 2. Comparators & polarity
+    comp_set = {"gt", "lt", "gte", "lte", "neq", "minus"}
+    comp_ref = [t for t in ref_t if t in comp_set]
+    comp_hyp = [t for t in hyp_t if t in comp_set]
+
+    # 3. Units & currency
+    unit_set = {"rupees", "dollars", "lakh", "crore", "volt", "kg", "mg", "g", "litre", "percent", "km", "feet"}
+    unit_ref = [t for t in ref_t if t in unit_set]
+    unit_hyp = [t for t in hyp_t if t in unit_set]
+
+    # 4. Regulatory sections/orders/rules/articles
+    sec_pat = re.compile(r"\b(?:section|order|rule|article|clause|chapter|schedule|part|semester)\s+\d+(?:\.\d+)?")
+    sec_ref = [m.group(0) for m in sec_pat.finditer(ref_s)]
+    sec_hyp = [m.group(0) for m in sec_pat.finditer(hyp_s)]
+
+    return {
+        "numerical_accuracy": _recall(nums_ref, nums_hyp),
+        "comparator_polarity_accuracy": _recall(comp_ref, comp_hyp),
+        "unit_currency_accuracy": _recall(unit_ref, unit_hyp),
+        "regulatory_section_accuracy": _recall(sec_ref, sec_hyp),
+    }
 
 
 def acoustic_standardized_accuracy(expected_text: str, heard_text: str) -> float:
-    """Zero-bias standardized acoustic token accuracy (Whisper/NeMo-ITN style).
+    """Zero-bias Unicode-aware standardized acoustic accuracy (EVAL-01).
 
-    Applies standardize_for_acoustic_eval() symmetrically to both expected_text and heard_text
-    and computes multiset token recall so repeated required terms (e.g. two 'Section' clauses)
-    are scored faithfully across both raw and normalized TTS conditions.
+    Applies standardize_for_acoustic_eval() symmetrically to expected_text and heard_text
+    and computes exact precision/recall-aware F1 (penalizing both missing required tokens
+    AND hallucinated polarity/currency/comparator insertions like '-12' vs '12' or '₹500' vs '500').
     """
     exp = standardize_for_acoustic_eval(expected_text)
-    if not exp:
-        return 1.0
     hrd = standardize_for_acoustic_eval(heard_text)
+    if not exp:
+        return 1.0 if not hrd else 0.0
+    if not hrd:
+        return 0.0
     exp_counts = Counter(exp)
     hrd_counts = Counter(hrd)
     hits = sum((exp_counts & hrd_counts).values())
+    # Exact check: if expected and heard differ ONLY on critical polarity/comparator/currency tags,
+    # precision penalty guarantees score < 1.0 (e.g., '12 volts' vs '-12 volts' or '500' vs '₹500').
+    crit = {"minus", "gt", "lt", "gte", "lte", "neq", "rupees", "dollars"}
+    exp_crit = Counter(t for t in exp if t in crit)
+    hrd_crit = Counter(t for t in hrd if t in crit)
+    if exp_crit != hrd_crit:
+        denom = max(len(exp), len(hrd))
+        return round(min(hits / denom, 0.9), 4)
     return round(hits / len(exp), 4)

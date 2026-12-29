@@ -49,8 +49,18 @@ def _has_indic_script(text: str) -> bool:
     return any(0x0900 <= ord(ch) <= 0x0D7F for ch in (text or ""))
 
 
+_MARATHI_MARKERS: tuple[str, ...] = (
+    "ळ", "आहे", "आहेत", "नाही", "साठी", "मध्ये", "चे", "च्या", "लागते",
+    "करावी", "कराव्यात", "असणे", "उपस्थिती", "पडताळणी", "माहिती", "आणि", "सांगा",
+)
+_HINDI_MARKERS: tuple[str, ...] = (
+    "है", "हैं", "नहीं", "लिए", "में", "का", "की", "के", "करें", "चाहिए",
+    "होता", "होती", "अनुसार", "जरूरी", "कृपया", "और", "बताइए",
+)
+
+
 def _detect_indic_script_lang(text: str) -> str:
-    """Infer a valid Sarvam BCP-47 source language code from the dominant Indic Unicode block."""
+    """Infer a valid Sarvam BCP-47 language code from Unicode script + Devanagari Hindi/Marathi markers."""
     counts: dict[str, int] = {}
     for ch in text or "":
         cp = ord(ch)
@@ -60,11 +70,19 @@ def _detect_indic_script_lang(text: str) -> str:
                 break
     if not counts:
         return "hi-IN"
-    return max(counts.items(), key=lambda kv: kv[1])[0]
+    best = max(counts.items(), key=lambda kv: kv[1])[0]
+    if best in ("hi-IN", "mr-IN"):
+        # Distinguish Marathi vs Hindi within shared Devanagari block
+        if "ळ" in text:
+            return "mr-IN"
+        mr_score = sum(1 for tok in _MARATHI_MARKERS if tok in text)
+        hi_score = sum(1 for tok in _HINDI_MARKERS if tok in text)
+        return "mr-IN" if mr_score > hi_score else "hi-IN"
+    return best
 
 
 def _matches_target_script(text: str, lang_code: str, min_ratio: float = 0.35) -> bool:
-    """True if text is predominantly written in the expected script for lang_code (prevents mixed-script leakage)."""
+    """True if text matches the expected script AND (for hi-IN vs mr-IN) doesn't leak the sibling Devanagari language."""
     if not text or not text.strip():
         return True
     if lang_code == "en-IN":
@@ -77,7 +95,20 @@ def _matches_target_script(text: str, lang_code: str, min_ratio: float = 0.35) -
     if not alpha_chars:
         return True
     target_chars = sum(1 for ch in alpha_chars if lo <= ord(ch) <= hi)
-    return (target_chars / len(alpha_chars)) >= min_ratio
+    if (target_chars / len(alpha_chars)) < min_ratio:
+        return False
+    # Guard against Hindi/Marathi cross-leak inside shared Devanagari script
+    if lang_code in ("hi-IN", "mr-IN"):
+        detected = _detect_indic_script_lang(text)
+        if detected != lang_code:
+            mr_score = sum(1 for tok in _MARATHI_MARKERS if tok in text)
+            hi_score = sum(1 for tok in _HINDI_MARKERS if tok in text)
+            # Only flag mismatch when sibling language has clear lexical evidence (>=2 markers or 'ळ')
+            if lang_code == "hi-IN" and ("ळ" in text or mr_score >= hi_score + 2):
+                return False
+            if lang_code == "mr-IN" and hi_score >= mr_score + 2 and "ळ" not in text:
+                return False
+    return True
 
 
 WORKSPACE_DOMAIN_META: dict[str, tuple[str, str]] = {

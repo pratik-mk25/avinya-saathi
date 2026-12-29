@@ -9,7 +9,9 @@ natural ordinals/numbers instead of spelling out letters like 'V-I-I'.
 from __future__ import annotations
 
 import base64
+import io
 import re
+import wave
 from dataclasses import dataclass
 
 from avinya.config import SUPPORTED_LANGUAGES, settings
@@ -19,6 +21,7 @@ from .client import SarvamServiceError, get_sarvam_client
 PERFORMANCE_TAG_RE = re.compile(r"</?(?:happy|sad|angry|fear|confused|lust|whisper|shout)>|\[[A-Z_]+\]")
 CLOSING_TAG_RE = re.compile(r"</(?:happy|sad|angry|fear|confused|lust|whisper|shout)>")
 MAX_TTS_CHUNK_CHARS = 480  # Safe margin under 500-char per-request limit (tags included)
+MAX_TTS_CHUNKS = 4         # Stitch up to ~1,920 chars losslessly so long answers are never truncated
 
 ROMAN_TO_INT: dict[str, int] = {
     "I": 1,
@@ -33,6 +36,14 @@ ROMAN_TO_INT: dict[str, int] = {
     "X": 10,
     "XI": 11,
     "XII": 12,
+    "XIII": 13,
+    "XIV": 14,
+    "XV": 15,
+    "XVI": 16,
+    "XVII": 17,
+    "XVIII": 18,
+    "XIX": 19,
+    "XX": 20,
 }
 
 ORDINAL_WORDS: dict[int, str] = {
@@ -48,9 +59,17 @@ ORDINAL_WORDS: dict[int, str] = {
     10: "tenth",
     11: "eleventh",
     12: "twelfth",
+    13: "thirteenth",
+    14: "fourteenth",
+    15: "fifteenth",
+    16: "sixteenth",
+    17: "seventeenth",
+    18: "eighteenth",
+    19: "nineteenth",
+    20: "twentieth",
 }
 
-ROMAN_TOKEN = r"(?:XII|XI|IX|X|VIII|VII|VI|IV|V|III|II|I)"
+ROMAN_TOKEN = r"(?:XX|XIX|XVIII|XVII|XVI|XV|XIV|XIII|XII|XI|IX|X|VIII|VII|VI|IV|V|III|II|I)"
 
 # Matches: "Semester V", "Sem IV", "Semesters III and IV", "Section II", "Order VII", "Part IV", "Annex III", "Schedule VI"
 PREFIXED_ROMAN_RE = re.compile(
@@ -244,13 +263,21 @@ def chunk_for_tts(text: str, max_chars: int = MAX_TTS_CHUNK_CHARS) -> list[str]:
             words = sent.split()
             buf = ""
             for word in words:
+                if len(word) > max_chars:
+                    if buf:
+                        chunks.append(buf)
+                        buf = ""
+                    # Preserve every character of overlong tokens (zero truncation!)
+                    for start in range(0, len(word), max_chars):
+                        chunks.append(word[start : start + max_chars])
+                    continue
                 candidate = f"{buf} {word}".strip()
                 if len(candidate) <= max_chars:
                     buf = candidate
                 else:
                     if buf:
                         chunks.append(buf)
-                    buf = word[:max_chars]
+                    buf = word
             if buf:
                 chunks.append(buf)
         elif len(f"{current} {sent}".strip()) <= max_chars:
@@ -262,6 +289,27 @@ def chunk_for_tts(text: str, max_chars: int = MAX_TTS_CHUNK_CHARS) -> list[str]:
     if current:
         chunks.append(current.strip())
     return chunks
+
+
+def _concat_wav_bytes(wav_parts: list[bytes]) -> bytes:
+    """Losslessly concatenate multiple PCM WAV audio chunks using Python stdlib `wave`."""
+    if len(wav_parts) == 1:
+        return wav_parts[0]
+    frames: list[bytes] = []
+    params = None
+    for part in wav_parts:
+        with wave.open(io.BytesIO(part), "rb") as wf:
+            if params is None:
+                params = wf.getparams()
+            frames.append(wf.readframes(wf.getnframes()))
+    if params is None:
+        return wav_parts[0]
+    out_buf = io.BytesIO()
+    with wave.open(out_buf, "wb") as out_wf:
+        out_wf.setparams(params)
+        for fr in frames:
+            out_wf.writeframes(fr)
+    return out_buf.getvalue()
 
 
 class BulbulTTSService:
@@ -294,34 +342,37 @@ class BulbulTTSService:
         if normalize_speech:
             prepared_text = normalize_for_speech(prepared_text, language_code=lang_spec.code)
 
-        chunks = chunk_for_tts(prepared_text)
+        chunks = chunk_for_tts(prepared_text)[:MAX_TTS_CHUNKS]
         if not chunks:
             raise SarvamServiceError("Cannot synthesize empty text.")
 
         client = get_sarvam_client(timeout=90.0)
         warnings: list[str] = []
+        wav_parts: list[bytes] = []
 
-        response = client.text_to_speech.convert(
-            text=chunks[0],
-            language_code=lang_spec.code,
-            model=model_id,
-            speaker=chosen_speaker,
-        )
-        audios = getattr(response, "audios", None) or []
-        if not audios:
-            raise SarvamServiceError("Sarvam TTS returned no audio payload.")
+        for chunk in chunks:
+            response = client.text_to_speech.convert(
+                text=chunk,
+                language_code=lang_spec.code,
+                model=model_id,
+                speaker=chosen_speaker,
+            )
+            audios = getattr(response, "audios", None) or []
+            if not audios:
+                raise SarvamServiceError("Sarvam TTS returned no audio payload.")
+            resp_warnings = getattr(response, "warnings", None)
+            if resp_warnings:
+                warnings.extend(str(w) for w in resp_warnings)
+            wav_parts.append(base64.b64decode(audios[0]))
 
-        resp_warnings = getattr(response, "warnings", None)
-        if resp_warnings:
-            warnings.extend(str(w) for w in resp_warnings)
-
-        base64.b64decode(audios[0])
+        stitched_wav = _concat_wav_bytes(wav_parts)
+        stitched_b64 = base64.b64encode(stitched_wav).decode("ascii")
         return TTSResult(
-            audio_base64=audios[0],
+            audio_base64=stitched_b64,
             mime_type="audio/wav",
             language_code=lang_spec.code,
             speaker=chosen_speaker,
             expressive_mode=use_expressive,
             warnings=warnings,
-            normalized_text=chunks[0],
+            normalized_text=" ".join(chunks),
         )

@@ -661,3 +661,92 @@ def test_strict_bidirectional_language_lock_prevents_script_leakage():
     assert _matches_target_script(mixed_leak, "mr-IN") is False
     clean_mr = "ATKT आणि वैद्यकीय उपस्थिती सवलतीसाठी प्रथम विभागाच्या HOD ची स्वाक्षरी आवश्यक आहे."
     assert _matches_target_script(clean_mr, "mr-IN") is True
+
+
+def test_eval01_scorer_distinguishes_polarity_comparators_currency_and_all_indic_scripts():
+    from avinya.rsi import (
+        acoustic_standardized_accuracy,
+        critical_fact_preservation,
+        standardize_for_acoustic_eval,
+        unicode_cer,
+        unicode_wer,
+    )
+
+    assert acoustic_standardized_accuracy("-12 volts", "12 volts") < 1.0
+    assert acoustic_standardized_accuracy("x > 5", "x < 5") < 1.0
+    assert acoustic_standardized_accuracy("₹500", "500") < 1.0
+    assert unicode_wer("-12 volts", "12 volts") > 0.0
+    assert unicode_cer("Section 318", "Section 381") > 0.0
+
+    # Non-Latin Indic scripts must NEVER collapse to empty token arrays
+    for sample in (
+        "স্কলারশিপ পাওয়ার জন্য",
+        "ਪੰਜਾਬੀ ਯੂਨੀਵਰਸਿਟੀ ਨਿਯਮ",
+        "ಕನ್ನಡ ವಿಶ್ವವಿದ್ಯಾಲಯ ನಿಯಮ",
+        "മലയാളം സർവകലാശാല നിയമം",
+        "ଓଡ଼ିଆ ବିଶ୍ୱବିଦ୍ୟାଳୟ ନିୟମ",
+        "ગુજરાતી યુનિવર્સિટી નિયમ",
+    ):
+        assert len(standardize_for_acoustic_eval(sample)) >= 3
+
+    facts = critical_fact_preservation("Under Section 318 pay ₹500 and keep >=75%", "Under Section 318 pay ₹500 and keep >=75%")
+    assert facts["numerical_accuracy"] == 1.0
+    assert facts["unit_currency_accuracy"] == 1.0
+    assert facts["regulatory_section_accuracy"] == 1.0
+
+
+def test_eval02_emotion_6stage_passes_all_24_independent_holdout_cases():
+    import json
+    from pathlib import Path
+    from avinya.emotion import detect_conversation_emotion
+
+    cases = json.loads(Path("evals/emotion_holdout_24.json").read_text(encoding="utf-8"))
+    assert len(cases) == 24
+    for c in cases:
+        prof = detect_conversation_emotion(
+            user_text=c["user_text"],
+            answer_text=c.get("answer_text", ""),
+            verdict=c.get("verdict", ""),
+        )
+        assert prof.feeling == c["expected_feeling"], f"{c['id']}: got {prof.feeling} expected {c['expected_feeling']}"
+
+
+def test_eval03_tts_multi_chunk_wav_stitching_overlong_tokens_and_roman_xiv():
+    import io
+    import wave
+    from avinya.sarvam.tts import _concat_wav_bytes
+
+    # Roman numerals beyond XII (XIV, XV, XIX, XX)
+    assert "Schedule 14" in normalize_for_speech("Review Schedule XIV and Chapter XIX rules.", "en-IN")
+    assert "Chapter 19" in normalize_for_speech("Review Schedule XIV and Chapter XIX rules.", "en-IN")
+
+    # Overlong single token must NOT lose characters during chunking
+    long_tok = "A" * 1050
+    chunks = chunk_for_tts(long_tok, max_chars=480)
+    assert "".join(chunks) == long_tok
+    assert all(len(c) <= 480 for c in chunks)
+
+    # Lossless WAV stitching preserves total PCM frame count
+    def _make_wav(n_frames: int) -> bytes:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(16000)
+            wf.writeframes(b"\x00\x00" * n_frames)
+        return buf.getvalue()
+
+    stitched = _concat_wav_bytes([_make_wav(100), _make_wav(250)])
+    with wave.open(io.BytesIO(stitched), "rb") as wf:
+        assert wf.getnframes() == 350
+
+
+def test_eval03b_hindi_vs_marathi_devanagari_separation():
+    from avinya.pipeline import _detect_indic_script_lang, _matches_target_script
+
+    hi_text = "अटेंडेंस कम होने के लिए मेडिकल सर्टिफिकेट जमा करना जरूरी है और HOD की अनुमति चाहिए।"
+    mr_text = "उपस्थिती सवलतीसाठी वैद्यकीय प्रमाणपत्र सादर करणे आवश्यक आहे आणि परीक्षा विभागाची पडताळणी लागते."
+    assert _detect_indic_script_lang(hi_text) == "hi-IN"
+    assert _detect_indic_script_lang(mr_text) == "mr-IN"
+    assert _matches_target_script(mr_text, "hi-IN") is False
+    assert _matches_target_script(hi_text, "mr-IN") is False

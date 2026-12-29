@@ -1593,8 +1593,8 @@
       "category": "Corpus: VIHANG_CLUB",
       "lang": "en-IN",
       "was_modified": false,
-      "raw": "Vihang Club internship and placement record documenting a graduate engineer trainee joining Plastic Omnium Auto Exteriors.",
-      "normalized": "Vihang Club internship and placement record documenting a graduate engineer trainee joining Plastic Omnium Auto Exteriors.",
+      "raw": "Vihang Club internship and placement record documenting a graduate engineer trainee joining [REDACTED_COMPANY] Auto Exteriors.",
+      "normalized": "Vihang Club internship and placement record documenting a graduate engineer trainee joining [REDACTED_COMPANY] Auto Exteriors.",
       "A_word_acc": 0.9375,
       "B_word_acc": 1.0,
       "C_word_acc": 0.9375,
@@ -1602,8 +1602,8 @@
       "exp_delta_pp": -6.2,
       "C_wer": 0.0625,
       "D_wer": 0.125,
-      "exp_raw_heard": "Vihang, Club Internship and Placement Record Documenting a Graduate Engineer Trainee Joining Plastic Omnium Auto Exosomes,",
-      "exp_norm_heard": "Vihang, Club Internship and Placement Record documenting a graduate engineer trainee joining Plastic Omnium Autoacteurs."
+      "exp_raw_heard": "Vihang, Club Internship and Placement Record Documenting a Graduate Engineer Trainee Joining [REDACTED_COMPANY] Auto Exosomes,",
+      "exp_norm_heard": "Vihang, Club Internship and Placement Record documenting a graduate engineer trainee joining [REDACTED_COMPANY] Autoacteurs."
     },
     {
       "id": "CORP-38",
@@ -1755,8 +1755,8 @@
       "category": "Corpus: VIHANG_CLUB",
       "lang": "en-IN",
       "was_modified": false,
-      "raw": "The monthly gross salary is fixed at INR 38,913.",
-      "normalized": "The monthly gross salary is fixed at INR 38,913.",
+      "raw": "The monthly gross salary is fixed at INR [REDACTED].",
+      "normalized": "The monthly gross salary is fixed at INR [REDACTED].",
       "A_word_acc": 0.7,
       "B_word_acc": 0.7,
       "C_word_acc": 0.7,

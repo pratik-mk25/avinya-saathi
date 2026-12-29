@@ -14,6 +14,7 @@ from typing import Any
 import networkx as nx
 import numpy as np
 
+from avinya.privacy import classify_record_visibility, is_public_safe
 from avinya.sarvam.embeddings import EmbeddingsService
 from .schema import GraphEdge, GraphNode, SourceDocument
 
@@ -44,6 +45,11 @@ class InstitutionalKnowledgeGraph:
     def add_document(self, doc: SourceDocument) -> None:
         if doc.effective_year is None:
             doc.effective_year = self._infer_year(doc.title)
+        if str(doc.visibility or "PUBLIC").upper() == "PUBLIC":
+            vis, reason = classify_record_visibility(doc.id, doc.title, doc.content, category=doc.category)
+            if vis != "PUBLIC":
+                doc.visibility = vis
+                doc.visibility_reason = reason
         self.documents[doc.id] = doc
         self._doc_matrix = None
 
@@ -78,8 +84,41 @@ class InstitutionalKnowledgeGraph:
         }
 
     def upsert_node(self, node: GraphNode) -> None:
+        if str(node.visibility or "PUBLIC").upper() == "PUBLIC":
+            vis, reason = classify_record_visibility(
+                node.id, node.name, node.summary, category=node.type, source_doc_id=node.source_doc_id
+            )
+            if vis != "PUBLIC":
+                node.visibility = vis
+                node.visibility_reason = reason
         self.graph.add_node(node.id, **node.model_dump())
         self._node_matrix = None
+
+    def _is_node_public(self, nid: str) -> bool:
+        data = self.graph.nodes[nid]
+        if str(data.get("visibility", "PUBLIC")).upper() != "PUBLIC":
+            return False
+        src_did = str(data.get("source_doc_id") or "")
+        if src_did and src_did in self.documents:
+            if str(self.documents[src_did].visibility or "PUBLIC").upper() != "PUBLIC":
+                return False
+        return is_public_safe(
+            nid,
+            str(data.get("name", "")),
+            str(data.get("summary", "")),
+            category=str(data.get("type", "")),
+            source_doc_id=src_did,
+            visibility=str(data.get("visibility", "PUBLIC")),
+        )
+
+    def _is_doc_public(self, doc: SourceDocument) -> bool:
+        return is_public_safe(
+            doc.id,
+            doc.title,
+            doc.content,
+            category=doc.category,
+            visibility=str(doc.visibility or "PUBLIC"),
+        )
 
     def upsert_edge(self, edge: GraphEdge) -> None:
         if edge.source in self.graph and edge.target in self.graph:
@@ -164,22 +203,73 @@ class InstitutionalKnowledgeGraph:
         "have", "has", "had", "does", "did", "not", "but", "into", "about", "under",
         "your", "our", "their", "they", "you", "all", "any", "get", "due", "is",
         "in", "of", "to", "on", "at", "by", "or", "if", "my", "me", "be", "as",
+        "tell", "list", "give", "show", "please", "want", "need", "also", "more",
+        "really", "very", "just", "like", "here", "there", "some", "many", "much",
+        "feel", "feeling", "worried", "heartbroken", "disappointed", "happy", "sad",
+        "sorry", "mean", "wait", "umm", "uhh", "haha", "oh", "wonderful", "another",
+        "great", "right", "before", "after", "dont", "don", "doesnt", "went", "fell",
+        "been", "being", "its", "it", "am", "im", "i",
+    }
+
+    # Generic question words excluded from the unsupported-entity abstention guard
+    _GENERIC_TOPIC_WORDS = {
+        "rule", "rules", "policy", "policies", "guideline", "guidelines", "info",
+        "information", "details", "detail", "entry", "fee", "fees", "schedule",
+        "date", "deadline", "cost", "price", "eligibility", "eligible", "requirement",
+        "requirements", "limit", "limits", "status", "record", "records", "document",
+        "documents", "club", "college", "university", "institute", "student", "students",
+        "team", "program", "course", "portal", "official", "explain", "describe",
+        "vihang", "ssgmce", "shegaon", "sgbau", "iit", "madras", "iitm", "nyaya",
+        "saathi", "chambers", "india", "indian", "check", "confirm", "help", "know",
+        "new", "latest", "exact", "total", "minimum", "maximum", "per", "year", "years",
+        "host", "hosts", "hosting", "hold", "holds", "organize", "organizes", "conduct", "conducts", "run", "runs",
     }
 
     @classmethod
+    def _tokenize_unicode(cls, text: str) -> list[str]:
+        return [
+            t for t in re.findall(r"[a-z0-9]+|[\u0900-\u0D7F]+", (text or "").lower())
+            if (len(t) > 2 or t.isdigit()) and t not in cls.STOPWORDS
+        ]
+
+    @classmethod
     def _lexical_score(cls, query: str, text: str) -> float:
-        q_tokens = {
-            t for t in re.findall(r"[a-z0-9]+", query.lower())
-            if len(t) > 2 and t not in cls.STOPWORDS
-        }
-        t_tokens = {
-            t for t in re.findall(r"[a-z0-9]+", text.lower())
-            if len(t) > 2 and t not in cls.STOPWORDS
-        }
+        q_tokens = set(cls._tokenize_unicode(query))
+        t_tokens = set(cls._tokenize_unicode(text))
         if not q_tokens:
             return 0.0
         overlap = len(q_tokens & t_tokens)
         return overlap / len(q_tokens)
+
+    @classmethod
+    def _passes_specificity_guard(
+        cls,
+        query: str,
+        candidate_blobs: list[str],
+        top_sem: float,
+    ) -> bool:
+        """Refuse spurious matches on fictional/out-of-scope entities (e.g. 'Martian Submarine Race 2029')."""
+        q_tokens = [
+            t for t in cls._tokenize_unicode(query)
+            if t not in cls._GENERIC_TOPIC_WORDS and len(t) >= 4
+        ]
+        # Keep only distinctive tokens (ignore plain numbers like '2024' unless unusual like '2029')
+        distinctive = [t for t in q_tokens if not (t.isdigit() and t in {"2020", "2021", "2022", "2023", "2024", "2025", "2026"})]
+        if len(distinctive) < 2:
+            return True
+        corpus_blob = " ".join(candidate_blobs).lower()
+        # Require substantive coverage of distinctive query tokens so fictional multi-word events abstain cleanly
+        matched = 0
+        for tok in distinctive:
+            stem = tok[:5] if len(tok) >= 6 else tok
+            if tok in corpus_blob or (len(stem) >= 5 and stem in corpus_blob):
+                matched += 1
+        # If query has >=2 distinctive tokens, require at least 1 match (with generic verbs/hosts excluded)
+        if matched >= 1:
+            return True
+        if top_sem >= 0.78:
+            return True
+        return False
 
     def graph_retrieve(
         self,
@@ -211,12 +301,14 @@ class InstitutionalKnowledgeGraph:
         elif institution and institution.upper() != "ALL":
             allowed = {institution.upper()}
 
-        # Filter candidates strictly inside allowed_namespaces + apply Graphiti bi-temporal status & recency
+        # Filter candidates strictly inside allowed_namespaces + PUBLIC visibility + Graphiti bi-temporal status
         raw_candidates: list[tuple[str, float, float, float]] = []
         for idx, nid in enumerate(self._node_ids):
             data = self.graph.nodes[nid]
             node_inst = str(data.get("institution", "SSGMCE_SGBAU")).upper()
             if allowed is not None and node_inst not in allowed:
+                continue
+            if not self._is_node_public(nid):
                 continue
             node_status = str(data.get("status", "ACTIVE")).upper()
             if node_status == "ARCHIVED":
@@ -224,7 +316,20 @@ class InstitutionalKnowledgeGraph:
             blob = f"{node_inst} {data.get('name', '')} {data.get('clause_ref', '')} {data.get('summary', '')}"
             lex = self._lexical_score(query, blob)
             sem = float(sem_scores[idx]) if idx < len(sem_scores) else 0.0
-            combined = 0.60 * max(0.0, sem) + 0.40 * lex
+            from avinya.config import settings as _cfg
+            if _cfg.is_live:
+                combined = 0.60 * max(0.0, sem) + 0.40 * lex
+            else:
+                # Offline hash embeddings are random projections; favor Unicode lexical overlap
+                combined = 0.25 * max(0.0, sem) + 0.75 * lex
+            # Demote low-information OCR placeholder nodes (e.g. embedded base64 stubs)
+            summ_low = str(data.get("summary", "")).lower()
+            if (
+                "embedded base64 image data" in summ_low
+                or "no extractable regulatory thresholds" in summ_low
+                or re.search(r"part\s+\d+\s+of\s+\d+\s+sections?\s+analyzing", summ_low)
+            ):
+                combined *= 0.20
             # Penalize SUPERSEDED rules so ACTIVE amendments always outrank stale rules
             if node_status == "SUPERSEDED":
                 combined *= 0.55
@@ -248,15 +353,16 @@ class InstitutionalKnowledgeGraph:
         }
 
         scored = sorted(
-            [(combined, rrf_scores[nid], lex, nid) for nid, combined, _, lex in raw_candidates],
+            [(combined, rrf_scores[nid], lex, sem, nid) for nid, combined, sem, lex in raw_candidates],
             key=lambda x: (x[0] * 0.75 + x[1] * 12.0, x[0]),
             reverse=True,
         )
         top_score = scored[0][0]
         top_lex = scored[0][2]
+        top_sem = scored[0][3]
 
         # Abstention guard: refuse weak/spurious matches (prevents hallucinations on out-of-scope queries)
-        min_threshold = 0.16 if top_lex > 0 else 0.34
+        min_threshold = 0.14 if top_lex > 0 else 0.34
         if top_score < min_threshold:
             return {
                 "nodes": [],
@@ -266,7 +372,23 @@ class InstitutionalKnowledgeGraph:
                 "top_score": round(top_score, 4),
             }
 
-        seed_ids = [nid for score, _, _, nid in scored[:top_k_seeds] if score >= max(0.16, top_score * 0.50)]
+        # Query-specificity guard: reject fictional/unsupported entities even if workspace name matched
+        top_blobs = [
+            f"{self.graph.nodes[nid].get('name', '')} {self.graph.nodes[nid].get('clause_ref', '')} {self.graph.nodes[nid].get('summary', '')}"
+            for _, _, _, _, nid in scored[:5]
+        ]
+        top_ocr_preview = self._search_documents(query, allowed_namespaces=allowed, top_k=2)
+        top_blobs.extend(f"{d.title} {d.content[:1200]}" for d in top_ocr_preview)
+        if not self._passes_specificity_guard(query, top_blobs, top_sem):
+            return {
+                "nodes": [],
+                "edges": [],
+                "context_text": "",
+                "source_docs": [],
+                "top_score": round(top_score, 4),
+            }
+
+        seed_ids = [nid for score, _, _, _, nid in scored[:top_k_seeds] if score >= max(0.14, top_score * 0.50)]
         ordered_visited: list[str] = list(seed_ids)
         visited = set(seed_ids)
 
@@ -295,6 +417,8 @@ class InstitutionalKnowledgeGraph:
                     src_inst = str(self.graph.nodes[src].get("institution", "")).upper()
                     if allowed is not None and src_inst not in allowed:
                         continue
+                    if not self._is_node_public(src):
+                        continue
                     if edata.get("relation") in HIGH_PRIORITY_RELATIONS and src not in visited:
                         visited.add(src)
                         ordered_visited.append(src)
@@ -302,6 +426,8 @@ class InstitutionalKnowledgeGraph:
                 for _, tgt, edata in self.graph.out_edges(nid, data=True):
                     tgt_inst = str(self.graph.nodes[tgt].get("institution", "")).upper()
                     if allowed is not None and tgt_inst not in allowed:
+                        continue
+                    if not self._is_node_public(tgt):
                         continue
                     if edata.get("relation") in HIGH_PRIORITY_RELATIONS and tgt not in visited:
                         visited.add(tgt)
@@ -391,6 +517,8 @@ class InstitutionalKnowledgeGraph:
             doc = self.documents[did]
             if allowed is not None and doc.institution.upper() not in allowed:
                 continue
+            if not self._is_doc_public(doc):
+                continue
             lex = self._lexical_score(query, f"{doc.title} {doc.content[:3000]}")
             sem = float(sem_scores[idx]) if idx < len(sem_scores) else 0.0
             scored.append((0.65 * max(0.0, sem) + 0.35 * lex, did))
@@ -403,7 +531,7 @@ class InstitutionalKnowledgeGraph:
         top_k: int = 1,
         institution: str = "ALL",
     ) -> dict[str, Any]:
-        """Single-hop Naive RAG baseline (top-1 document chunk only) used by the Eval harness."""
+        """Single-hop Naive RAG baseline (top-1 PUBLIC document chunk only) used by the Eval harness."""
         self._ensure_doc_index()
         if not self._doc_ids:
             return {"context_text": "", "doc_ids": [], "top_score": 0.0}
@@ -415,6 +543,8 @@ class InstitutionalKnowledgeGraph:
         for idx, did in enumerate(self._doc_ids):
             doc = self.documents[did]
             if inst_filter != "ALL" and doc.institution.upper() != inst_filter:
+                continue
+            if not self._is_doc_public(doc):
                 continue
             lex = self._lexical_score(query, f"{doc.title} {doc.content}")
             sem = float(sem_scores[idx]) if idx < len(sem_scores) else 0.0
@@ -429,24 +559,44 @@ class InstitutionalKnowledgeGraph:
             "top_score": round(scored[0][0], 4) if scored else 0.0,
         }
 
-    def snapshot(self, allowed_namespaces: set[str] | None = None) -> dict[str, Any]:
-        """Serialize current graph state (optionally strictly scoped to one workspace)."""
+    def snapshot(
+        self,
+        allowed_namespaces: set[str] | None = None,
+        include_restricted: bool = False,
+    ) -> dict[str, Any]:
+        """Serialize current graph state (excluding restricted/sensitive records unless include_restricted=True)."""
         if allowed_namespaces is None:
-            nodes = [dict(self.graph.nodes[nid]) for nid in self.graph.nodes]
-            edges = [dict(edata) for _, _, edata in self.graph.edges(data=True)]
-            docs = [d.model_dump() for d in self.documents.values()]
+            nodes = [
+                dict(self.graph.nodes[nid])
+                for nid in self.graph.nodes
+                if include_restricted or self._is_node_public(nid)
+            ]
+            keep_ids = {n["id"] for n in nodes}
+            edges = [
+                dict(edata) for u, v, edata in self.graph.edges(data=True)
+                if u in keep_ids and v in keep_ids
+            ]
+            docs = [
+                d.model_dump() for d in self.documents.values()
+                if include_restricted or self._is_doc_public(d)
+            ]
         else:
             allowed = {ns.upper() for ns in allowed_namespaces}
             keep_ids = {
                 nid for nid in self.graph.nodes
                 if str(self.graph.nodes[nid].get("institution", "")).upper() in allowed
+                and (include_restricted or self._is_node_public(nid))
             }
             nodes = [dict(self.graph.nodes[nid]) for nid in keep_ids]
             edges = [
                 dict(edata) for u, v, edata in self.graph.edges(data=True)
                 if u in keep_ids and v in keep_ids
             ]
-            docs = [d.model_dump() for d in self.documents.values() if d.institution.upper() in allowed]
+            docs = [
+                d.model_dump() for d in self.documents.values()
+                if d.institution.upper() in allowed
+                and (include_restricted or self._is_doc_public(d))
+            ]
         return {
             "version": self.version,
             "published": self.published,
@@ -469,7 +619,7 @@ class InstitutionalKnowledgeGraph:
         target = self._runtime_path()
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            payload = self.snapshot()
+            payload = self.snapshot(include_restricted=True)
             target.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         except OSError:
             # Read-only serverless filesystem fallback

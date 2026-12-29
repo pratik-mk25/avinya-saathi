@@ -149,6 +149,11 @@
         <p id="verdictSummary" style="font-weight:600; margin-top:4px;">
           Select a question or tap the mic orb to hear a verified, source-cited reply in your language.
         </p>
+        <div id="wsSuggestRow" style="display:none; margin-top:10px;">
+          <button id="wsSuggestBtn" type="button" class="fb-pill mono" style="background:var(--amber-soft); border-color:var(--saffron); color:#9E3712;" onclick="switchToSuggestedWorkspace()">
+            Switch workspace &amp; re-ask →
+          </button>
+        </div>
 
         <div id="sampleTryRow" style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <button id="sampleTryBtn" type="button" class="btn btn-green mono" style="padding:7px 13px; font-size:0.76rem;" onclick="runFeaturedSample()">
@@ -266,6 +271,20 @@
       const sq = (ws.sample_questions || [])[0];
       if (sq && sq.question) {
         askSample(sq.question);
+      }
+    }
+
+    async function switchToSuggestedWorkspace() {
+      const btn = document.getElementById("wsSuggestBtn");
+      const targetWs = btn?.dataset?.wsId;
+      const origQ = btn?.dataset?.question || lastQuestion;
+      if (!targetWs) return;
+      document.getElementById("wsSelect").value = targetWs;
+      onWorkspaceChange();
+      document.getElementById("wsSuggestRow").style.display = "none";
+      if (origQ) {
+        document.getElementById("questionInput").value = origQ;
+        await askText(origQ, false);
       }
     }
 
@@ -691,6 +710,18 @@
       }
       const replyDisplayText = data.spoken_answer || data.summary || "";
       document.getElementById("verdictSummary").textContent = replyDisplayText;
+      const suggestRow = document.getElementById("wsSuggestRow");
+      const suggestBtn = document.getElementById("wsSuggestBtn");
+      if (suggestRow && suggestBtn) {
+        if (data.suggested_workspace_id && data.suggested_workspace_name) {
+          suggestBtn.dataset.wsId = data.suggested_workspace_id;
+          suggestBtn.dataset.question = data.question || "";
+          suggestBtn.textContent = `Looking for ${data.suggested_workspace_name}? Switch & re-ask →`;
+          suggestRow.style.display = "block";
+        } else {
+          suggestRow.style.display = "none";
+        }
+      }
       document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
       document.getElementById("latencyBadge").textContent = `~₹0.04/query · ${data.latency_ms}ms · 0 tenant leaks`;
 
@@ -733,6 +764,11 @@
       conversationHistory.push({
         question: lastQuestion,
         answer: data.summary || data.spoken_answer || "",
+        sources: (data.traversed_nodes || []).slice(0, 4).map(n => ({
+          id: n.id || "",
+          name: n.name || "",
+          clause_ref: n.clause_ref || "",
+        })),
       });
       conversationHistory = conversationHistory.slice(-3);
       renderMemoryStrip();

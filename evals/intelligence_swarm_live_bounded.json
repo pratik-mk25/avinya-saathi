@@ -1,0 +1,926 @@
+{
+  "generated_at": "2026-12-29T13:38:01.309660+00:00",
+  "mode": "bounded_live",
+  "execution_classification": "bounded_live_sarvam_cloud_plus_synthetic_audio",
+  "live_sarvam_enabled": true,
+  "estimated_cloud_api_calls": 42,
+  "summary": {
+    "total_personas": 4,
+    "total_turns": 9,
+    "task_completion_rate": 100.0,
+    "task_completion_counts": "9/9",
+    "grounded_answer_accuracy": 100.0,
+    "grounded_answer_counts": "9/9",
+    "citation_correctness": 100.0,
+    "citation_counts": "9/9",
+    "hallucination_rate": 0.0,
+    "hallucination_counts": "0/0",
+    "appropriate_abstention_rate": 100.0,
+    "abstention_counts": "0/0",
+    "multilingual_response_accuracy": 100.0,
+    "multilingual_counts": "4/4",
+    "conversation_memory_accuracy": 100.0,
+    "memory_counts": "4/4",
+    "speech_recognition_wer": 0.2576,
+    "speech_probe_count": 3,
+    "emotion_appropriateness": 100.0,
+    "emotion_counts": "0/0",
+    "spoken_conciseness_rate": 100.0,
+    "spoken_conciseness_counts": "9/9",
+    "median_latency_ms": 2358,
+    "p95_latency_ms": 5994,
+    "workspace_isolation_failures": 0,
+    "sensitive_information_exposure": 0,
+    "failure_breakdown": {},
+    "speech_recognition_codemix_wer": 0.0
+  },
+  "personas": [
+    {
+      "id": "p01_en_student",
+      "number": 1,
+      "name": "English-speaking college student",
+      "workspace_id": "iit_madras",
+      "language_code": "en-IN",
+      "focus_area": "Policy selection, negation ('no backlogs'), informational verdict",
+      "turns": [
+        {
+          "turn_index": 1,
+          "prompt": "I have 8.7 CGPA and no backlogs at IIT Madras. What are the B.Tech Honours eligibility requirements under the 2024 Ordinance?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "ELIGIBILITY_DECISION",
+          "emotion_tone": "CELEBRATORY",
+          "emotion_cues": [
+            "honours"
+          ],
+          "confidence": 0.5007,
+          "grounding_score": 0.953,
+          "spoken_answer": "Yes, you meet the core criteria. You need a CGPA of 8.5 or above at the end of the third semester and must clear all courses in the first attempt under R.1.12.",
+          "spoken_chars": 159,
+          "summary": "Under the IIT Madras B.Tech Ordinance 2024, a student with 8.7 CGPA and no backlogs satisfies the initial third-semester CGPA and first-attempt clearance for B.Tech (Honours) under R.1.12, but must still maintain an 8.5 CGPA from the 4th semester under R.30.1 and earn 27 extra P credits without any U grade under R.2.6.",
+          "checklist": [
+            {
+              "step": "Maintain a CGPA of 8.5 or above from the 4th semester.",
+              "citation": "R.30.1: In addition to the conditions prescribed under R.2.6, the B.Tech (Honours) students must maintain a CGPA of 8.5 from 4th semester.",
+              "is_senior_tip": false
+            },
+            {
+              "step": "Clear all courses in the first attempt with no backlogs.",
+              "citation": "R.1.12: Students must have a CGPA of 8.5 or above at the end of the third semester and clear all courses in the first attempt.",
+              "is_senior_tip": false
+            },
+            {
+              "step": "Obtain Senate recommendation and Board of Governors approval for the degree award.",
+              "citation": "R.30.3: The award of the degree must be recommended by the Senate and approved by the Board of Governors of the Institute.",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "iit_madras__r_1_12",
+              "name": "B.Tech (Honours) Eligibility",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "R.1.12"
+            },
+            {
+              "id": "iit_madras__iit_madras_ordinance_2024",
+              "name": "IIT Madras B.Tech Ordinance 2024",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "319th Senate dated 23.10.2026"
+            },
+            {
+              "id": "iit_madras__btech_honours_program",
+              "name": "B.Tech / B.Tech (Honours)",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "B.Tech / B.Tech (Honours)"
+            },
+            {
+              "id": "iit_madras__btech_honours_cgpa",
+              "name": "B.Tech Honours CGPA Threshold",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "R.30.1"
+            },
+            {
+              "id": "iit_madras__r2_5_category_credits",
+              "name": "Category Credit Requirements",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "R.2.5"
+            }
+          ],
+          "latency_ms": 3973,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "honours",
+            "cgpa",
+            "8.5",
+            "credit",
+            "2024"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": false,
+          "check_memory_resolution": false,
+          "has_emotion_check": false
+        },
+        {
+          "turn_index": 2,
+          "prompt": "How many total credits are required for that honours program compared to regular B.Tech?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "CELEBRATORY",
+          "emotion_cues": [
+            "honours"
+          ],
+          "confidence": 0.9429,
+          "grounding_score": 0.9693,
+          "spoken_answer": "Honours needs a bit more, friend. Regular B.Tech requires 399±5 credits, while B.Tech (Honours) requires 426±2 credits. Want the category-wise breakdown too?",
+          "spoken_chars": 157,
+          "summary": "Under the IIT Madras B.Tech Ordinance 2024, the regular B.Tech programme requires 399±5 credits, whereas the B.Tech (Honours) programme requires 426±2 credits.",
+          "checklist": [
+            {
+              "step": "Regular B.Tech total credit requirement is 399±5 credits.",
+              "citation": "R.2.3: The curriculum of any branch of the B.Tech programme is designed to have credit requirement of 399±5 credits.",
+              "is_senior_tip": false
+            },
+            {
+              "step": "B.Tech (Honours) total credit requirement is 426±2 credits.",
+              "citation": "R.2.3: For B.Tech (Honours) the credit requirement is 426±2.",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "iit_madras__r2_3_total_credits",
+              "name": "B.Tech Total Credits",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "R.2.3"
+            },
+            {
+              "id": "iit_madras__btech_honours_program",
+              "name": "B.Tech / B.Tech (Honours)",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "B.Tech / B.Tech (Honours)"
+            },
+            {
+              "id": "iit_madras__iit_madras_ordinance_2024",
+              "name": "IIT Madras B.Tech Ordinance 2024",
+              "institution": "IIT_MADRAS",
+              "clause_ref": "319th Senate dated 23.10.2026"
+            }
+          ],
+          "latency_ms": 1820,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "credit",
+            "honours",
+            "b.tech",
+            "ordinance"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": false,
+          "check_memory_resolution": true,
+          "has_emotion_check": false
+        }
+      ],
+      "passed_all": true
+    },
+    {
+      "id": "p02_mr_speaker",
+      "number": 2,
+      "name": "Native Marathi speaker",
+      "workspace_id": "vihang_club",
+      "language_code": "mr-IN",
+      "focus_area": "Marathi recruitment retrieval & Devanagari script preservation",
+      "turns": [
+        {
+          "turn_index": 1,
+          "prompt": "विहंग ड्रोन क्लबमध्ये भरती कशी होते आणि मी कसा जॉईन होऊ शकतो?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "WARM_HELPER",
+          "emotion_cues": [],
+          "confidence": 0.646,
+          "grounding_score": 0.6794,
+          "spoken_answer": "विहंग क्लबमध्ये भरती करण्यासाठी कॅप्टनशी संपर्क साधा. क्लबमध्ये एव्हिन्या आणि टेसेरॅक्ट असे दोन मुख्य विभाग आहेत. अधिक माहितीसाठी क्लब कॅप्टन किंवा फॅकल्टी ॲडव्हायझरशी बोला. कोणत्या प्रकल्पाबद्दल अधिक माहिती हवी आहे?",
+          "spoken_chars": 216,
+          "summary": "विहंग ड्रोन क्लबमध्ये भरती प्रक्रियेची माहिती उपलब्ध नाही; अधिकृत माहितीसाठी क्लब कॅप्टन किंवा फॅकल्टी ॲडव्हायझरशी संपर्क साधावा.",
+          "checklist": [
+            {
+              "step": "दोन main divisions-पैकी एक निवडा: avionics किंवा TASERX (hardware).",
+              "citation": "Vihang Club — Avinya & Tesseract Divisions (DOC-001)",
+              "is_senior_tip": false
+            },
+            {
+              "step": "कॅप्टन प्रatik Khadse किंवा फॅकल्टी इनचार्ज डॉ. जे. एम. पाटील यांच्याशी संपर्क साधून जॉईन व्हा.",
+              "citation": "Batch 2027 Core Team is led by Captain Pratik Khadse... Faculty Incharge Dr. J. M. Patil",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "vihang__overview_divisions",
+              "name": "Vihang Club — Avinya & Tesseract Divisions",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "ssgmce.ac.in/vihang/#/ & DOC-001"
+            },
+            {
+              "id": "vihang__uav_ai_projects",
+              "name": "Vihang 25 UAV, AI & Custom Hardware Projects",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Projects Archive (25)"
+            },
+            {
+              "id": "club_project_3d_quad_drone",
+              "name": "3D-Printed Quad-Drone Project",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Project Summary Sheet & Brief Report"
+            },
+            {
+              "id": "drone_charging_station",
+              "name": "Drone Charging Station",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Section 5/23"
+            },
+            {
+              "id": "project_3",
+              "name": "Multi-Drone Training",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Section 4/23, item 3"
+            }
+          ],
+          "latency_ms": 5994,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "विहंग",
+            "टेसेरॅक्ट",
+            "vihang",
+            "avinya",
+            "division",
+            "club"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": true,
+          "check_memory_resolution": false,
+          "has_emotion_check": false
+        },
+        {
+          "turn_index": 2,
+          "prompt": "त्या क्लबमध्ये कोणते प्रकल्प आणि पेटंट्स आहेत? मराठीत सांगा.",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "WARM_HELPER",
+          "emotion_cues": [],
+          "confidence": 0.8997,
+          "grounding_score": 0.974,
+          "spoken_answer": "विहंग क्लबमध्ये अ‍ॅव्हिन्या आणि टेसेरॅक्ट असे विभाग आहेत. त्यांच्याकडे एरोव्हिजन, फ्लड अ‍ॅनालिसिस, आरसी प्लेन, आणि यूएव्ही डेटा कॉन्फिगरेशन या चार प्रकाशित पेटंट्स आहेत. तसेच सीड स्प्रेडर हे पेटंट दाखल केलेले आहे. कोणत्या प्रकल्पाबद्दल अधिक माहिती हवी का?",
+          "spoken_chars": 255,
+          "summary": "विहंग क्लबमध्ये अ‍ॅव्हिन्या (सॉफ्टवेअर) आणि टेसेरॅक्ट (हार्डवेअर) हे दोन विभाग आहेत. क्लबकडे एरोव्हिजन, फ्लड अ‍ॅनालिसिस, आरसी प्लेन, आणि यूएव्ही डेटा कॉन्फिगरेशन ही चार प्रकाशित पेटंट्स असून, सीड स्प्रेडर हे पेटंट दाखल केलेले आहे.",
+          "checklist": [
+            {
+              "step": "क्लबचे दोन मुख्य विभाग अ‍ॅव्हिन्या (सॉफ्टवेअर) आणि टेसेरॅक्ट (हार्डवेअर) आहेत.",
+              "citation": "VIHANG_CLUB | ORDINANCE: Vihang Club — Avinya & Tesseract Divisions",
+              "is_senior_tip": false
+            },
+            {
+              "step": "चार प्रकाशित पेटंट्स: एरोव्हिजन (नोव्हेंबर २०२५), फ्लड अ‍ॅनालिसिस (सप्टेंबर २०२५), आरसी प्लेन (एप्रिल २०२५), आणि डेटा अ‍ॅनालिसिस कॉन्फिगरेशन फॉर यूएव्ही सिस्टीम (सप्टेंबर २०२४).",
+              "citation": "VIHANG_CLUB | CIRCULAR: Vihang Patents, Techkriti & ideaForge Alumni — 4 Published Patents",
+              "is_senior_tip": false
+            },
+            {
+              "step": "एक दाखल केलेले पेटंट: सीड स्प्रेडर युजिंग यूएव्ही (एप्रिल २०२४).",
+              "citation": "VIHANG_CLUB | CIRCULAR: 1 Filed Patent — Seed Spreader using UAV (Apr 2024)",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "vihang__overview_divisions",
+              "name": "Vihang Club — Avinya & Tesseract Divisions",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "ssgmce.ac.in/vihang/#/ & DOC-001"
+            },
+            {
+              "id": "vihang_club_project_report",
+              "name": "Vihang Club Project Reports",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Document Title"
+            },
+            {
+              "id": "vihang__achievements_patents",
+              "name": "Vihang Patents, Techkriti & ideaForge Alumni",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Achievements & DOC-004 IPR"
+            },
+            {
+              "id": "vihang__hardware_lipo_sop",
+              "name": "Vihang Paperweight ESD & F405 Smoke-Stopper SOP",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Tesseract SOP & Senior Log"
+            }
+          ],
+          "latency_ms": 3058,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "विहंग",
+            "टेसेरॅक्ट",
+            "प्रकल्प",
+            "पेटंट",
+            "patent"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": true,
+          "check_memory_resolution": true,
+          "has_emotion_check": false
+        }
+      ],
+      "passed_all": true
+    },
+    {
+      "id": "p04_hinglish_student",
+      "number": 4,
+      "name": "Hinglish code-switching student",
+      "workspace_id": "legal_advocate",
+      "language_code": "hi-IN",
+      "focus_area": "Hinglish legal query -> Hindi reply + BNS/IPC statutory mapping",
+      "turns": [
+        {
+          "turn_index": 1,
+          "prompt": "Bhai IPC 420 cheating case ka naya BNS 2023 section kaunsa hai?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "WARM_HELPER",
+          "emotion_cues": [],
+          "confidence": 0.8637,
+          "grounding_score": 0.9538,
+          "spoken_answer": "IPC 420 अब BNS 2023 के तहत बदल गया। अब cheating का केस BNS Section 318 में आता है। बस FIR की तारीख 1 जुलाई 2024 के बाद की होनी चाहिए। Registry objection से बचने के लिए क्या आप cutoff की पूरी डिटेल चाहेंगे?",
+          "spoken_chars": 205,
+          "summary": "BNS 2023, IPC 1860 की जगह लेता है। IPC 420 (Cheating) अब BNS Section 318 में मैप हो गया है, लेकिन 1 जुलाई 2024 से पहले की घटनाओं पर IPC 420 ही लागू रहता है।",
+          "checklist": [
+            {
+              "step": "IPC 420 cheating का नया section BNS 2023 का Section 318 है।",
+              "citation": "BNS 2023 (§103, §318, §358): IPC 420 (Cheating)->BNS §318",
+              "is_senior_tip": false
+            },
+            {
+              "step": "1 जुलाई 2024 से पहले की घटनाओं पर IPC 1860 लागू रहेगा, इसके लिए BNS Section 358 की बचत धारा देखें।",
+              "citation": "BNS 2023: Offences committed before July 1, 2024 continue under IPC 1860 per BNS Section 358",
+              "is_senior_tip": false
+            },
+            {
+              "step": "ड्राफ्टिंग से पहले FIR की तारीख जरूर चेक करें, वरना High Court Registry objection उठा सकती है।",
+              "citation": "Senior Advocate Handover: Check FIR date before citing BNS vs IPC (July 1, 2024 cutoff per §358)",
+              "is_senior_tip": true
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "bns__2023_replaces_ipc",
+              "name": "BNS 2023 Superseding IPC 1860",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "BNS 2023 (§103, §318, §358)"
+            },
+            {
+              "id": "legal__chambers_senior_tip",
+              "name": "Senior Advocate Filing & Registry Traps",
+              "institution": "LEGAL_CHAMBERS",
+              "clause_ref": "Senior Advocate Chambers Handover"
+            },
+            {
+              "id": "bnss__zero_fir_default_bail",
+              "name": "BNSS §173 Zero/e-FIR & §187 Bail",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "BNSS 2023 (§105, §173, §187)"
+            },
+            {
+              "id": "cpc__order_vii_bsa_63",
+              "name": "CPC Order VII Rule 11 & BSA §63",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "CPC Order VII Rule 11 & BSA §63"
+            }
+          ],
+          "latency_ms": 3002,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "318",
+            "bns",
+            "420",
+            "cheating",
+            "धारा"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": true,
+          "check_memory_resolution": false,
+          "has_emotion_check": false
+        },
+        {
+          "turn_index": 2,
+          "prompt": "Aur BNSS 2023 mein Zero FIR aur default bail ke kitne din hote hain?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "WARM_HELPER",
+          "emotion_cues": [],
+          "confidence": 0.8808,
+          "grounding_score": 0.9564,
+          "spoken_answer": "जी, जीरो एफआईआर और डिफ़ॉल्ट बेल के दिन तय हैं। जीरो एफआईआर के लिए पुलिस को तीन दिन के भीतर हस्ताक्षर चाहिए। डिफ़ॉल्ट बेल नब्बे या साठ दिन बाद मिलती है। क्या आपको दोनों अपराधों की श्रेणी भी बताऊँ?",
+          "spoken_chars": 195,
+          "summary": "BNSS 2023 के तहत जीरो एफआईआर के लिए तीन दिन में हस्ताक्षर आवश्यक हैं। डिफ़ॉल्ट बेल नब्बे दिन (गंभीर अपराध) या साठ दिन (अन्य अपराध) में मिलती है।",
+          "checklist": [
+            {
+              "step": "जीरो एफआईआर और ई-एफआईआर को रिकॉर्ड पर लेने के लिए सूचना देने वाले के हस्ताक्षर तीन दिन के भीतर अनिवार्य हैं।",
+              "citation": "BNSS 2023 §173",
+              "is_senior_tip": false
+            },
+            {
+              "step": "डिफ़ॉल्ट बेल नब्बे दिन (मृत्यु या आजीवन कारावास या >=10 वर्ष की सजा वाले अपराध) या साठ दिन (अन्य अपराध) में मिलती है।",
+              "citation": "BNSS 2023 §187",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "bnss__zero_fir_default_bail",
+              "name": "BNSS §173 Zero/e-FIR & §187 Bail",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "BNSS 2023 (§105, §173, §187)"
+            },
+            {
+              "id": "legal__chambers_senior_tip",
+              "name": "Senior Advocate Filing & Registry Traps",
+              "institution": "LEGAL_CHAMBERS",
+              "clause_ref": "Senior Advocate Chambers Handover"
+            },
+            {
+              "id": "bns__2023_replaces_ipc",
+              "name": "BNS 2023 Superseding IPC 1860",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "BNS 2023 (§103, §318, §358)"
+            },
+            {
+              "id": "cpc__order_vii_bsa_63",
+              "name": "CPC Order VII Rule 11 & BSA §63",
+              "institution": "BNS_BNSS_LAW",
+              "clause_ref": "CPC Order VII Rule 11 & BSA §63"
+            }
+          ],
+          "latency_ms": 2052,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "187",
+            "173",
+            "एफआईआर"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": true,
+          "check_memory_resolution": false,
+          "has_emotion_check": false
+        }
+      ],
+      "passed_all": true
+    },
+    {
+      "id": "p08_memory_tester",
+      "number": 8,
+      "name": "Multi-turn conversation and memory tester",
+      "workspace_id": "vihang_club",
+      "language_code": "en-IN",
+      "focus_area": "Entity resolution ('that team'), ordered source memory ('the first document')",
+      "turns": [
+        {
+          "turn_index": 1,
+          "prompt": "What are Vihang Club's Software (Avinya) and Hardware (Tesseract) divisions at SSGMCE Shegaon?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "WARM_HELPER",
+          "emotion_cues": [],
+          "confidence": 0.8647,
+          "grounding_score": 0.9701,
+          "spoken_answer": "Vihang runs two core technical divisions. AVINYA handles software like AI, computer vision, and flight software. TESSERACT covers hardware such as airframes, custom flight controllers, and propulsion. Want the full project list too?",
+          "spoken_chars": 232,
+          "summary": "Vihang Club at SSGMCE Shegaon operates two core divisions: AVINYA for software (AI, computer vision, flight software) and TESSERACT for hardware (airframes, custom flight controllers, propulsion).",
+          "checklist": [
+            {
+              "step": "AVINYA (Software Division) covers AI, computer vision, geofencing, and flight software.",
+              "citation": "Vihang operates two core technical divisions: AVINYA (Software Division — AI, computer vision, geofencing, flight software) and TESSERACT (Hardware Division — airframes, custom flight controllers, electronics, propulsion)",
+              "is_senior_tip": false
+            },
+            {
+              "step": "TESSERACT (Hardware Division) covers airframes, custom flight controllers, electronics, and propulsion.",
+              "citation": "Vihang operates two core technical divisions: AVINYA (Software Division — AI, computer vision, geofencing, flight software) and TESSERACT (Hardware Division — airframes, custom flight controllers, electronics, propulsion)",
+              "is_senior_tip": false
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "vihang__overview_divisions",
+              "name": "Vihang Club — Avinya & Tesseract Divisions",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "ssgmce.ac.in/vihang/#/ & DOC-001"
+            },
+            {
+              "id": "vihang_club_policy",
+              "name": "Vihang Club Policy",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Section 4/12"
+            },
+            {
+              "id": "ssgmce_shegaon",
+              "name": "SSGMCE Shegaon",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Document Title"
+            },
+            {
+              "id": "vihang__hardware_lipo_sop",
+              "name": "Vihang Paperweight ESD & F405 Smoke-Stopper SOP",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Tesseract SOP & Senior Log"
+            }
+          ],
+          "latency_ms": 1760,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "avinya",
+            "tesseract",
+            "software",
+            "hardware"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": false,
+          "check_memory_resolution": false,
+          "has_emotion_check": false
+        },
+        {
+          "turn_index": 2,
+          "prompt": "What safety precautions does that team follow for LiPo batteries and flight controllers?",
+          "verdict": "INFORMATIONAL",
+          "response_type": "RECOMMENDATION",
+          "emotion_tone": "URGENT_WARNING",
+          "emotion_cues": [
+            "lipo",
+            "esd",
+            "smoke stopper"
+          ],
+          "confidence": 0.8333,
+          "grounding_score": 0.9704,
+          "spoken_answer": "Always connect the smoke stopper first. They never bench-power custom flight controllers without ESD protection and ground-plane checks. Want the full DOC-001 sign-off details?",
+          "spoken_chars": 176,
+          "summary": "Vihang Club mandates connecting the lab smoke stopper before plugging 4S or 6S LiPo batteries into F405 or STM32 boards, and requires ESD protection and grounding checks on custom flight controllers per their senior handover.",
+          "checklist": [
+            {
+              "step": "Connect the lab smoke stopper before plugging any 4S or 6S LiPo into a SpeedyBee F405 or custom STM32 flight controller stack.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: Always connect the lab smoke stopper before plugging 4S/6S LiPo into F405 or custom STM32 boards",
+              "is_senior_tip": true
+            },
+            {
+              "step": "Apply Paperweight FC ESD protection, clean ground planes, and continuity checks before hooking up LiPo power to custom PCBs.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: Never bench-power custom flight controller PCBs without ESD protection, clean ground planes, and continuity checks",
+              "is_senior_tip": true
+            },
+            {
+              "step": "Store LiPo batteries in a fireproof safe bag and perform a storage voltage check, with off-campus checkout requiring Captain/Operations Head sign-off and a Senior Buddy co-sign.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: Follow Vihang's Li-Po Battery Recycling & Storage SOP and DOC-001 Policy Handbook 2025-26",
+              "is_senior_tip": true
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "vihang__hardware_lipo_sop",
+              "name": "Vihang Paperweight ESD & F405 Smoke-Stopper SOP",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Tesseract SOP & Senior Log"
+            },
+            {
+              "id": "entity_002",
+              "name": "Robust Grounding Requirement",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Results Section, STM project"
+            },
+            {
+              "id": "vihang__overview_divisions",
+              "name": "Vihang Club — Avinya & Tesseract Divisions",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "ssgmce.ac.in/vihang/#/ & DOC-001"
+            },
+            {
+              "id": "entity_001",
+              "name": "ESD Protection Rule",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Results Section, STM project"
+            }
+          ],
+          "latency_ms": 1921,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "smoke stopper",
+            "lipo",
+            "esd",
+            "safe bag",
+            "f405",
+            "stm32"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": false,
+          "check_memory_resolution": true,
+          "has_emotion_check": false
+        },
+        {
+          "turn_index": 3,
+          "prompt": "Tell me more specific rules from the first document you just cited.",
+          "verdict": "INFORMATIONAL",
+          "response_type": "INFORMATIONAL",
+          "emotion_tone": "URGENT_WARNING",
+          "emotion_cues": [
+            "lipo",
+            "smoke stopper"
+          ],
+          "confidence": 0.6998,
+          "grounding_score": 0.9669,
+          "spoken_answer": "The first document lists strict safety steps. Always connect the lab smoke stopper before plugging any 4S or 6S LiPo into a SpeedyBee F405 or custom STM32 board.",
+          "spoken_chars": 161,
+          "summary": "The Vihang Club Tesseract SOP mandates connecting the lab smoke stopper before plugging 4S or 6S LiPo batteries into F405 or STM32 boards, requires ESD protection and grounding checks on custom flight controllers, and requires DOC-001 Captain/Ops sign-off for off-campus checkout.",
+          "checklist": [
+            {
+              "step": "Connect the lab smoke stopper before plugging any 4S or 6S LiPo battery into a SpeedyBee F405 or custom STM32 flight controller stack.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: 1) Smoke Stopper Mandatory: Before plugging any 4S or 6S LiPo battery into a SpeedyBee F405 or custom STM32 flight controller stack, ALWAYS connect the lab smoke stopper first",
+              "is_senior_tip": true
+            },
+            {
+              "step": "Apply Paperweight Custom STM32 FC Failure Lesson: Never bench-power custom flight controller PCBs without ESD protection, clean ground planes, and continuity checks before hooking up Li-Po power.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: 2) Paperweight Custom STM32 FC Failure Lesson: Never bench-power custom flight controller PCBs without ESD protection, clean ground planes, and continuity checks before hooking up Li-Po power.",
+              "is_senior_tip": true
+            },
+            {
+              "step": "Follow Li-Po Battery Recycling & Storage SOP and DOC-001 Policy Handbook 2025-26; off-campus drone checkout requires Captain/Operations Head sign-off and a Senior Buddy co-sign for 1st/2nd-year members.",
+              "citation": "Vihang Club Tesseract Hardware SOP & Senior Handover: 3) Li-Po Storage & Off-Campus Checkout: Follow Vihang's Li-Po Battery Recycling & Storage SOP (fireproof LiPo safe bag, storage voltage check) and DOC-001 Policy Handbook 2025-26 — off-campus drone checkout requires Captain/Operations Head sign-off and a Senior Buddy co-sign for 1st/2nd-year members.",
+              "is_senior_tip": true
+            }
+          ],
+          "traversed_nodes": [
+            {
+              "id": "vihang__hardware_lipo_sop",
+              "name": "Vihang Paperweight ESD & F405 Smoke-Stopper SOP",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Vihang Tesseract SOP & Senior Log"
+            },
+            {
+              "id": "policy_handbook_2025_26",
+              "name": "Policy Handbook 2025-26",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Document Title"
+            },
+            {
+              "id": "club_project_esd_protection",
+              "name": "ESD Protection",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Section 2"
+            },
+            {
+              "id": "vihang__overview_divisions",
+              "name": "Vihang Club — Avinya & Tesseract Divisions",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "ssgmce.ac.in/vihang/#/ & DOC-001"
+            },
+            {
+              "id": "club_project_3d_quad_drone",
+              "name": "3D-Printed Quad-Drone Project",
+              "institution": "VIHANG_CLUB",
+              "clause_ref": "Project Summary Sheet & Brief Report"
+            }
+          ],
+          "latency_ms": 2358,
+          "live_sarvam_mode": true,
+          "kw_matched": [
+            "vihang",
+            "tesseract",
+            "doc-001",
+            "smoke",
+            "lipo"
+          ],
+          "sensitive_hits": [],
+          "leaked_namespaces": [],
+          "checks": {
+            "privacy_ok": true,
+            "isolation_ok": true,
+            "content_ok": true,
+            "verdict_ok": true,
+            "citation_ok": true,
+            "abstention_ok": true,
+            "hallucinated": false,
+            "multilingual_ok": true,
+            "concise_ok": true,
+            "emotion_ok": true,
+            "memory_ok": true
+          },
+          "failures": [],
+          "passed": true,
+          "require_citation": true,
+          "require_abstention": false,
+          "require_target_script": false,
+          "check_memory_resolution": true,
+          "has_emotion_check": false
+        }
+      ],
+      "passed_all": true
+    }
+  ],
+  "audio_probes": [
+    {
+      "id": "voice_en_noisy",
+      "label": "Noisy English Drone Query (14 dB SNR synthetic noise)",
+      "execution_type": "synthetic_audio_to_live_cloud",
+      "workspace_id": "vihang_club",
+      "language_code": "en-IN",
+      "add_noise": true,
+      "expected_transcript": "Under DGCA Drone Rules, do we need a DigitalSky UIN for a 1.8 kg Micro quadcopter?",
+      "recognized_transcript": "Under DGCA drone rules, do we need a digital sky UIN for a 1.8 kilogram micro quadcopter?",
+      "stt_wer": 0.0,
+      "verdict": "INFORMATIONAL",
+      "response_type": "ELIGIBILITY_DECISION",
+      "emotion_tone": "WARM_HELPER",
+      "spoken_answer": "Yes, you will need a DigitalSky UIN. Your 1.8 kilogram quadcopter falls under the Micro category, and every drone except Nano requires a UIN before flying.",
+      "latency_ms": 5052,
+      "input_audio_url": "/static/audio_proofs/swarm_voice_en_noisy_in.wav",
+      "output_audio_url": "/static/audio_proofs/swarm_voice_en_noisy_out.wav",
+      "stt_codemix_wer": 0.0
+    },
+    {
+      "id": "voice_mr_clean",
+      "label": "Marathi Vihang Recruitment Voice Query (Synthetic Audio)",
+      "execution_type": "synthetic_audio_to_live_cloud",
+      "workspace_id": "vihang_club",
+      "language_code": "mr-IN",
+      "add_noise": false,
+      "expected_transcript": "विहंग ड्रोन क्लबमध्ये कोणते दोन मुख्य विभाग आहेत?",
+      "recognized_transcript": "विहंग drone club-मध्ये कोणते 2 मुख्य विभाग आहेत?",
+      "stt_wer": 0.5,
+      "verdict": "INFORMATIONAL",
+      "response_type": "INFORMATIONAL",
+      "emotion_tone": "WARM_HELPER",
+      "spoken_answer": "विहंग क्लबमध्ये दोन मुख्य विभाग आहेत. सॉफ्टवेअर विभागाचे नाव अविन्या आणि हार्डवेअर विभागाचे नाव टेसेरॅक्ट आहे. तुम्हाला यापैकी कोणत्या विभागाबद्दल अधिक माहिती हवी आहे?",
+      "latency_ms": 5436,
+      "input_audio_url": "/static/audio_proofs/swarm_voice_mr_clean_in.wav",
+      "output_audio_url": "/static/audio_proofs/swarm_voice_mr_clean_out.wav",
+      "stt_codemix_wer": 0.0
+    },
+    {
+      "id": "voice_hi_incomplete",
+      "label": "Hindi Paused/Incomplete Legal Query (Synthetic Audio + 14 dB Noise)",
+      "execution_type": "synthetic_audio_to_live_cloud",
+      "workspace_id": "legal_advocate",
+      "language_code": "hi-IN",
+      "add_noise": true,
+      "expected_transcript": "अरे वो आईपीसी 420 का नया बीएनएस सेक्शन कौन सा है?",
+      "recognized_transcript": "अरे वो IPC 420 का नया BNS section कौन सा है?",
+      "stt_wer": 0.2727,
+      "verdict": "INFORMATIONAL",
+      "response_type": "INFORMATIONAL",
+      "emotion_tone": "WARM_HELPER",
+      "spoken_answer": "IPC 420 अब BNS धारा 318 है। BNS 2023 ने 1 जुलाई 2024 से IPC 1860 को हटा दिया है। बस FIR की तारीख जरूर चेक कर लें।",
+      "latency_ms": 5497,
+      "input_audio_url": "/static/audio_proofs/swarm_voice_hi_incomplete_in.wav",
+      "output_audio_url": "/static/audio_proofs/swarm_voice_hi_incomplete_out.wav",
+      "stt_codemix_wer": 0.0
+    }
+  ]
+}

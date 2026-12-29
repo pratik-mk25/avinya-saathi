@@ -3,7 +3,7 @@
 - **Pre-V02 Baseline:** `10/20` (`50%`)
 - **Post-V02 Strict Pass (Primary + Mixed Secondary):** **`20/20` (`100%`, `+50.0 pp`)**
 - **Mixed-Emotion Secondary Recognition:** `2/2`
-- **Active Lexicon Cues + Phrase Overrides:** `586`
+- **Active Lexicon Cues + Phrase Overrides:** `603`
 
 > **Honest Architecture Boundary:** Implemented today are Tier 1 Phrase-First Overrides (hyperbolic humor, slang inversion, sarcasm, litotes), Negation-Scope Hazard Scrubbing, and Tier 2 Blended Multi-Cue Scoring. When a user is frustrated/sarcastic, Avinya flags `SARCASTIC` and responds calmly/empathetically rather than sarcastically. A full Tier 3 LLM pragmatics classifier remains future roadmap work.
 
@@ -32,7 +32,7 @@
 | `SARC-03` | Thanks for nothing, the handbook didn't even list the room | `SARCASTIC` | `SARCASTIC` (`<confused>`) | — | **PASS** |
 | `NEG-01` | Honestly the mock interview was not bad at all, pretty con | `CELEBRATORY` | `CELEBRATORY` (`<happy>`) | — | **PASS** |
 | `NEG-02` | My attendance is 62%, am I eligible for the end-sem exam? | `EMPATHETIC` | `EMPATHETIC` (`<sad>`) | — | **PASS** |
-| `NEG-03` | Relax, there is no danger here — the LiPo pack is already  | `WARM_HELPER` | `WARM_HELPER` (`<happy>`) | — | **PASS** |
+| `NEG-03` | Relax, there is no danger here — the LiPo pack is already  | `WARM_HELPER` | `WARM_HELPER` (``) | — | **PASS** |
 | `MIX-01` | We won 1st prize at the drone expo, but we lost the protot | `CELEBRATORY` | `CELEBRATORY` (`<happy>`) | EMPATHETIC (exp: EMPATHETIC) | **PASS** |
 | `MIX-02` | My DigitalSky permit was approved conditionally, but there | `URGENT_WARNING` | `URGENT_WARNING` (`<fear>`) | CELEBRATORY (exp: CELEBRATORY) | **PASS** |
 | `CODE-01` | Yaar aaj ke robotics workshop mein maza aa gaya! | `CELEBRATORY` | `CELEBRATORY` (`<happy>`) | — | **PASS** |

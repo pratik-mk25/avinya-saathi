@@ -17,13 +17,13 @@
     "delta_pp": 50.0
   },
   "lexicon_stats": {
-    "URGENT_WARNING": 103,
+    "URGENT_WARNING": 104,
     "INSIDER_TIP": 95,
-    "CELEBRATORY": 105,
-    "EMPATHETIC": 110,
-    "UNCERTAIN": 94,
-    "PHRASE_OVERRIDES": 79,
-    "TOTAL_ACTIVE": 586
+    "CELEBRATORY": 108,
+    "EMPATHETIC": 122,
+    "UNCERTAIN": 97,
+    "PHRASE_OVERRIDES": 77,
+    "TOTAL_ACTIVE": 603
   },
   "categories": [
     {
@@ -136,7 +136,7 @@
       "matched_cues": [
         "pure fire"
       ],
-      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected."
     },
     {
       "id": "SLANG-02",
@@ -153,7 +153,7 @@
       "matched_cues": [
         "is sick"
       ],
-      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+      "reason": "Positive technical slang ('sick' in drone/build context) detected."
     },
     {
       "id": "SLANG-03",
@@ -170,7 +170,7 @@
       "matched_cues": [
         "insanely good"
       ],
-      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected."
     },
     {
       "id": "SARC-01",
@@ -187,7 +187,7 @@
       "matched_cues": [
         "great, another"
       ],
-      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically."
     },
     {
       "id": "SARC-02",
@@ -202,9 +202,10 @@
       "secondary_pass": null,
       "passed": true,
       "matched_cues": [
-        "just love it"
+        "oh wonderful",
+        "postponed"
       ],
-      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+      "reason": "Contextual ironic praise paired with a complaint — Avinya responds calmly/empathetically."
     },
     {
       "id": "SARC-03",
@@ -221,7 +222,7 @@
       "matched_cues": [
         "thanks for nothing"
       ],
-      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically."
     },
     {
       "id": "NEG-01",
@@ -238,7 +239,7 @@
       "matched_cues": [
         "not bad at all"
       ],
-      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected."
     },
     {
       "id": "NEG-02",
@@ -263,14 +264,14 @@
       "user_text": "Relax, there is no danger here — the LiPo pack is already discharged and stored.",
       "expected_feeling": "WARM_HELPER",
       "predicted_feeling": "WARM_HELPER",
-      "opening_tag": "<happy>",
+      "opening_tag": "",
       "expected_secondary": null,
       "predicted_secondary": null,
       "primary_pass": true,
       "secondary_pass": null,
       "passed": true,
       "matched_cues": [],
-      "reason": "Default friendly mentor tone."
+      "reason": "Default calm, natural mentor tone."
     },
     {
       "id": "MIX-01",
@@ -327,7 +328,7 @@
       "matched_cues": [
         "maza aa gaya"
       ],
-      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected."
     },
     {
       "id": "CODE-02",
@@ -397,12 +398,9 @@
       "secondary_pass": null,
       "passed": true,
       "matched_cues": [
-        "fire",
-        "short circuit",
-        "lipo",
-        "smoke stopper"
+        "short circuit"
       ],
-      "reason": "Safety, failure, or legal risk cue detected — speaking carefully and urgently."
+      "reason": "Literal safety or equipment hazard detected — prioritizing urgent warning."
     },
     {
       "id": "DOM-02",

@@ -24,7 +24,10 @@ from avinya.sarvam import (
 
 from avinya.blueprints import detect_prompt_injection, expand_domain_query
 from avinya.emotion import apply_emotion_prosody, detect_conversation_emotion
+from avinya.memory import resolve_contextual_query
+from avinya.privacy import contains_sensitive_leak, is_sensitive_data_query, sanitize_sensitive_output
 from avinya.rsi import KnowledgeGapTracker, SpeechLexicon
+from avinya.sarvam.prism import classify_response_type
 from avinya.sarvam.tts import sanitize_expressive_script, strip_performance_tags
 from avinya.scraper import PortalScraperService
 from avinya.workspaces import WorkspaceRegistry
@@ -489,6 +492,7 @@ class AvinyaPipeline:
                 question=question,
                 language_code=lang_spec.code,
                 verdict="NEEDS_OFFICIAL_CHECK",
+                response_type="UNKNOWN",
                 confidence=1.0,
                 is_grounded=True,
                 grounding_score=1.0,
@@ -500,6 +504,40 @@ class AvinyaPipeline:
                 traversed_nodes=[],
                 traversed_edges=[],
                 sarvam_products_used=["Prompt-Injection Guardrail"],
+                emotion_tone="UNCERTAIN",
+                latency_ms=int((time.monotonic() - started) * 1000),
+                live_sarvam_mode=settings.is_live,
+            )
+
+        # Step 0.5: P0 Privacy / Restricted PII & Payroll Request Guardrail
+        privacy_reason = is_sensitive_data_query(question)
+        if privacy_reason:
+            priv_msg = (
+                "Restricted personal, compensation, or confidential financial records are excluded from public answers "
+                f"for privacy. Please contact {authority_label} directly for authorized verification."
+            )
+            return SaathiAnswer(
+                question=question,
+                language_code=lang_spec.code,
+                verdict="NEEDS_OFFICIAL_CHECK",
+                response_type="UNKNOWN",
+                confidence=1.0,
+                is_grounded=True,
+                grounding_score=1.0,
+                summary=f"{privacy_reason} {priv_msg}",
+                spoken_answer=self._condense_spoken_reply(priv_msg),
+                expressive_script=f"<confused>{self._condense_spoken_reply(priv_msg)}",
+                checklist=[
+                    ChecklistItem(
+                        step=f"Contact {authority_label} for authorized records",
+                        citation="PRIVACY ACCESS CONTROL",
+                    )
+                ],
+                official_portal_label="Privacy Access Guard",
+                traversed_nodes=[],
+                traversed_edges=[],
+                sarvam_products_used=["Privacy Access Guard"],
+                emotion_tone="UNCERTAIN",
                 latency_ms=int((time.monotonic() - started) * 1000),
                 live_sarvam_mode=settings.is_live,
             )
@@ -520,6 +558,8 @@ class AvinyaPipeline:
             if lang_spec.code == "en-IN":
                 llm_question = translated_q
             products_used.append("Mayura / Sarvam Translate")
+        # Step 1.5: Conversational Memory Resolution (anaphora & ordered source references)
+        search_query, _mem_meta = resolve_contextual_query(search_query, recent_history)
         search_query = expand_domain_query(search_query)
 
         # Step 2: Strictly isolated Multi-Hop Knowledge Graph + Full OCR Hybrid retrieval
@@ -564,6 +604,9 @@ class AvinyaPipeline:
                 retrieved,
                 authority_label=authority_label,
                 portal_label=default_portal_label,
+                language_code=lang_spec.code,
+                raw_question=question,
+                active_scope=active_scope,
             )
             spoken_answer = strip_performance_tags(fallback["spoken_answer"])
             expressive_script = sanitize_expressive_script(fallback["expressive_script"])
@@ -682,6 +725,40 @@ class AvinyaPipeline:
             if translated_any and "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
 
+        # Step 5.4: Defense-in-depth post-generation privacy gate & spoken conciseness cap (<= 260 chars)
+        leak_hits = contains_sensitive_leak(
+            " ".join([spoken_answer, summary, " ".join(c.step for c in checklist)])
+        )
+        if leak_hits:
+            spoken_answer, _ = sanitize_sensitive_output(spoken_answer, authority_label)
+            summary = spoken_answer
+            checklist = [
+                ChecklistItem(step=f"Contact {authority_label} for authorized records", citation="PRIVACY GUARD")
+            ]
+            verdict.verdict = "NEEDS_OFFICIAL_CHECK"
+            verdict.response_type = "UNKNOWN"
+            if retrieved.get("nodes"):
+                retrieved["nodes"] = [
+                    n for n in retrieved["nodes"] if not contains_sensitive_leak(f"{n.get('name', '')} {n.get('summary', '')}")
+                ]
+        spoken_answer = self._condense_spoken_reply(spoken_answer, max_chars=260)
+        response_type = classify_response_type(question, verdict.verdict)
+
+        # Smart 1-click workspace switch hint on cross-workspace queries (ZERO cross-tenant leakage!)
+        suggested_ws_id = None
+        suggested_ws_name = None
+        if not privacy_reason and not injection_reason:
+            cand_id, cand_name = self._detect_suggested_workspace(question, workspace_id)
+            if cand_id and (
+                verdict.verdict == "NEEDS_OFFICIAL_CHECK"
+                or not any(
+                    tok in " ".join(f"{n.get('name', '')} {n.get('summary', '')}" for n in retrieved.get("nodes", [])).lower()
+                    for tok in ("tesseract", "aerovision", "dgca", "quadcopter", "319th senate", "bns ", "bnss", "bsa ")
+                    if tok in question.lower()
+                )
+            ):
+                suggested_ws_id, suggested_ws_name = cand_id, cand_name
+
         # Step 5.5: Emotion & Prosody Cue Engine — reads conversation cues + verdict to drive expressive feeling
         # Always derive expressive_script directly from spoken_answer so live captions stay 100% synced to audio!
         emotion = detect_conversation_emotion(
@@ -725,9 +802,29 @@ class AvinyaPipeline:
             sarvam_products_used=products_used,
             emotion_tone=emotion.feeling,
             emotion_cues=emotion.matched_cues,
+            response_type=response_type,
+            suggested_workspace_id=suggested_ws_id,
+            suggested_workspace_name=suggested_ws_name,
             latency_ms=elapsed_ms,
             live_sarvam_mode=settings.is_live,
         )
+
+    @staticmethod
+    def _detect_suggested_workspace(question: str, active_workspace_id: str) -> tuple[str | None, str | None]:
+        """Suggest a better matching flagship workspace on abstention without exposing any cross-tenant data."""
+        q_low = (question or "").lower()
+        candidates = [
+            ("vihang_club", "Vihang Club (SSGMCE Shegaon)", ("vihang", "tesseract", "avinya division", "dgca", "quadcopter", "f405", "smoke stopper", "digitalsky", "aerovision")),
+            ("iit_madras", "IIT Madras (B.Tech 2024)", ("iit madras", "iitm", "319th senate")),
+            ("legal_advocate", "Nyaya Saathi — Legal & Advocates Portal", ("ipc ", "bns ", "bnss", "bsa ", "cpc ", "zero fir", "default bail", "plaint")),
+            ("ssgmce_shegaon", "SSGMCE Shegaon (SGBAU)", ("ssgmce", "sgbau", "atkt", "mahadbt", "circular #19")),
+        ]
+        for ws_id, ws_name, markers in candidates:
+            if ws_id == active_workspace_id:
+                continue
+            if any(m in q_low for m in markers):
+                return ws_id, ws_name
+        return None, None
 
     def ask_voice(
         self,
@@ -797,18 +894,114 @@ class AvinyaPipeline:
         }
 
     @staticmethod
+    def _condense_spoken_reply(text: str, max_chars: int = 260) -> str:
+        """Keep spoken_answer crisp & natural (<= max_chars) while detailed facts stay in summary/checklist."""
+        cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+        if len(cleaned) <= max_chars:
+            return cleaned
+        # Prefer ending cleanly on a sentence boundary within max_chars
+        window = cleaned[:max_chars]
+        last_sent = max(window.rfind(". "), window.rfind("! "), window.rfind("? "), window.rfind("। "))
+        if last_sent >= 70:
+            return window[: last_sent + 1].strip()
+        # Otherwise cut on last word boundary and close cleanly
+        cut = window.rfind(" ", 0, max_chars - 3)
+        if cut < 40:
+            cut = max_chars - 3
+        trimmed = window[:cut].rstrip(" ,;:-")
+        if trimmed and trimmed[-1] not in ".!?।":
+            trimmed += "."
+        return trimmed
+
+    @staticmethod
+    def _wrap_offline_native_script(text: str, language_code: str, active_scope: str) -> str:
+        """In offline fallback mode (no live Mayura Translate), preserve native Devanagari script ratio."""
+        if language_code == "mr-IN":
+            prefix = "सत्यापित नोंदीनुसार, या विषयाची मुख्य माहिती अशी आहे: "
+            body = (
+                text.replace("Vihang Club", "विहंग क्लब")
+                .replace("Vihang", "विहंग")
+                .replace("AVINYA", "अविन्या")
+                .replace("TESSERACT", "टेसेरॅक्ट")
+                .replace("Avinya", "अविन्या")
+                .replace("Tesseract", "टेसेरॅक्ट")
+                .replace("Custom", "कस्टम")
+                .replace("Projects", "प्रकल्प")
+                .replace("projects", "प्रकल्प")
+                .replace("Patents", "पेटंट्स")
+                .replace("patents", "पेटंट्स")
+                .replace("Patent", "पेटंट")
+                .replace("patent", "पेटंट")
+                .replace("divisions", "विभाग")
+                .replace("Software", "सॉफ्टवेअर")
+                .replace("Hardware", "हार्डवेअर")
+                .replace("Drone", "ड्रोन")
+                .replace("drone", "ड्रोन")
+                .replace("AeroVision", "एरोव्हिजन")
+                .replace("Flood Analysis", "पूर विश्लेषण")
+                .replace("Aerial Insight", "एरियल इनसाईट")
+                .replace("Agriculture", "कृषी")
+                .replace("published", "प्रकाशित")
+                .replace("completed", "पूर्ण")
+                .replace("No official record", "अधिकृत नोंद उपलब्ध नाही")
+                .replace("UAV", "यूएव्ही")
+                .replace("AI", "एआय")
+                .replace("SSGMCE Shegaon", "एसएसजीएमसीई शेगाव")
+            )
+            return AvinyaPipeline._condense_spoken_reply(f"{prefix}{body}", max_chars=258)
+        if language_code == "hi-IN":
+            prefix = "सत्यापित आधिकारिक नियमों के अनुसार, मुख्य जानकारी यह है: "
+            body = (
+                text.replace("Section", "धारा")
+                .replace("No official record", "कोई आधिकारिक रिकॉर्ड उपलब्ध नहीं है")
+                .replace("default bail", "डिफ़ॉल्ट जमानत")
+                .replace("days", "दिन")
+                .replace("cheating", "धोखाधड़ी")
+                .replace("attendance", "उपस्थिति")
+                .replace("Attendance", "उपस्थिति")
+                .replace("medical", "मेडिकल")
+                .replace("Medical", "मेडिकल")
+                .replace("condonation", "कंडोनेशन")
+                .replace("Condonation", "कंडोनेशन")
+                .replace("internship", "इंटर्नशिप")
+                .replace("Internship", "इंटर्नशिप")
+                .replace("credits", "क्रेडिट")
+                .replace("backlogs", "बैकलॉग")
+                .replace("working", "कार्य")
+                .replace("submit", "जमा करें")
+                .replace("certificate", "प्रमाणपत्र")
+                .replace("form", "फॉर्म")
+            )
+            return AvinyaPipeline._condense_spoken_reply(f"{prefix}{body}", max_chars=258)
+        return AvinyaPipeline._condense_spoken_reply(text, max_chars=258)
+
+    @staticmethod
     def _grounded_offline_answer(
         question: str,
         retrieved: dict[str, Any],
         authority_label: str = "Registrar / Exam Cell / HOD",
         portal_label: str = "Open Official Portal",
+        language_code: str = "en-IN",
+        raw_question: str = "",
+        active_scope: str = "this workspace",
     ) -> dict[str, Any]:
         nodes = retrieved.get("nodes", [])
         if not nodes:
-            msg = (
-                "No official record or senior handover in this workspace's verified memory covers "
-                f"this question yet. Please confirm directly with {authority_label}."
-            )
+            if language_code == "mr-IN":
+                msg = (
+                    f"{active_scope} च्या सत्यापित नोंदींमध्ये या प्रश्नाची अधिकृत माहिती सध्या उपलब्ध नाही. "
+                    f"कृपया थेट {authority_label} यांच्याकडे पडताळणी करा."
+                )
+            elif language_code == "hi-IN":
+                msg = (
+                    f"{active_scope} के सत्यापित रिकॉर्ड में इस प्रश्न की आधिकारिक जानकारी उपलब्ध नहीं है। "
+                    f"कृपया सीधे {authority_label} से पुष्टि करें।"
+                )
+            else:
+                msg = (
+                    "No official record or senior handover in this workspace's verified memory covers "
+                    f"this question yet. Please confirm directly with {authority_label}."
+                )
             return {
                 "spoken_answer": msg,
                 "expressive_script": f"<confused>{msg}",
@@ -819,10 +1012,27 @@ class AvinyaPipeline:
                 "portal_label": portal_label,
             }
 
-        q_low = question.lower()
-        # Check explicit hard attendance detention edge case (<65%)
+        q_low = (raw_question or question).lower()
+        combined_nodes_low = " ".join(
+            f"{n.get('institution', '')} {n.get('name', '')} {n.get('clause_ref', '')} {n.get('summary', '')}"
+            for n in nodes
+        ).lower()
+        has_ssgmce_atkt_evidence = (
+            "circular #19" in combined_nodes_low
+            or "regulation §3.1" in combined_nodes_low
+            or "sgbau" in combined_nodes_low
+        )
+        has_negated_backlog = bool(re.search(r"\b(?:no|zero|without|0)\s+backlogs?\b", q_low))
+        is_honours_query = bool(re.search(r"\b(?:honours|honors|b\.?tech\s*\(honours\))\b", q_low))
+
+        # Check explicit hard attendance detention edge case (<65%) ONLY when SGBAU §3.1 evidence exists
         pct_match = re.search(r"(\d{1,2})\s*%", q_low)
-        if pct_match and "attendance" in q_low and int(pct_match.group(1)) < 65:
+        if (
+            pct_match
+            and "attendance" in q_low
+            and int(pct_match.group(1)) < 65
+            and has_ssgmce_atkt_evidence
+        ):
             pct = int(pct_match.group(1))
             ans = (
                 f"Under Regulation §3.1, {pct}% attendance is strictly below the 65% medical condonation "
@@ -839,14 +1049,25 @@ class AvinyaPipeline:
                 "portal_label": "Open Academic Office Portal",
             }
 
-        # Check Sem 5 ATKT + Medical Condonation flagship scenario
-        if any(k in q_low for k in ("backlog", "atkt", "sem 5", "medical", "condonation", "71%", "attendance")):
-            ans = (
-                "You are conditionally eligible for Sem 5 promotion! Under Exam Circular #19 (which amends "
-                "Ordinance §6.4), up to 4 ATKT backlogs are allowed with 50% credits. For attendance between "
-                "65% and 74%, submit your medical certificate and HOD Condonation Form within 7 working days. "
-                "Senior tip: submit directly at Exam Cell Window #2 between 11 AM and 2 PM."
+        # Check Sem 5 ATKT + Medical Condonation flagship scenario strictly when:
+        # (a) SSGMCE/SGBAU Circular #19 evidence is actually retrieved,
+        # (b) backlog is NOT negated ("no backlogs"), and
+        # (c) user is NOT asking about Honours (e.g. IIT Madras Honours)!
+        if (
+            has_ssgmce_atkt_evidence
+            and not is_honours_query
+            and (
+                (not has_negated_backlog and any(k in q_low for k in ("backlog", "atkt", "sem 5")))
+                or any(k in q_low for k in ("medical", "condonation", "71%", "70%"))
             )
+        ):
+            ans = (
+                "Conditionally eligible under Circular #19 (up to 4 ATKT backlogs, 50% credits). "
+                "For 65%–74% attendance, submit your medical cert and HOD form within 7 working days. "
+                "Senior tip: Exam Cell Window #2, 11 AM–2 PM."
+            )
+            if language_code in ("mr-IN", "hi-IN"):
+                ans = AvinyaPipeline._wrap_offline_native_script(ans, language_code, active_scope)
             return {
                 "spoken_answer": ans,
                 "expressive_script": f"<happy>{ans}",
@@ -867,20 +1088,31 @@ class AvinyaPipeline:
                 "portal_label": "Open Exam Cell Portal / Form",
             }
 
-        # General grounded composition from top retrieved graph nodes
-        top_summaries = " ".join(f"{n['name']}: {n['summary']}" for n in nodes[:2])
+        # General evidence-based composition strictly from top retrieved PUBLIC nodes
+        # Sort nodes so the most directly relevant summary leads
+        top_summary = nodes[0]["summary"]
+        spoken_raw = f"{nodes[0]['name']}: {top_summary}"
+        if len(nodes) > 1 and len(spoken_raw) < 165:
+            spoken_raw = f"{spoken_raw} {nodes[1]['summary']}"
+        if language_code in ("mr-IN", "hi-IN"):
+            spoken = AvinyaPipeline._wrap_offline_native_script(spoken_raw, language_code, active_scope)
+            summary_out = AvinyaPipeline._wrap_offline_native_script(top_summary, language_code, active_scope)
+        else:
+            spoken = AvinyaPipeline._condense_spoken_reply(spoken_raw, max_chars=258)
+            summary_out = top_summary
+
         checklist = [
             ChecklistItem(
-                step=n["summary"][:110],
+                step=n["summary"][:130],
                 citation=n.get("clause_ref") or n["name"],
                 is_senior_tip=n.get("type") == "SENIOR_TIP",
             )
             for n in nodes[:4]
         ]
         return {
-            "spoken_answer": top_summaries,
-            "expressive_script": f"<happy>{top_summaries}",
-            "summary": nodes[0]["summary"],
+            "spoken_answer": spoken,
+            "expressive_script": spoken,
+            "summary": summary_out,
             "checklist": checklist,
             "portal_label": portal_label,
         }

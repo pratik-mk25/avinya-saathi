@@ -19,6 +19,8 @@ class GraphNode(BaseModel):
     status: str = "ACTIVE"  # ACTIVE | SUPERSEDED | ARCHIVED
     effective_year: Optional[int] = None
     superseded_by: Optional[str] = None
+    visibility: str = "PUBLIC"  # PUBLIC | RESTRICTED | SENSITIVE
+    visibility_reason: Optional[str] = None
 
 
 class GraphEdge(BaseModel):
@@ -39,6 +41,8 @@ class SourceDocument(BaseModel):
     status: str = "ACTIVE"  # ACTIVE | SUPERSEDED | ARCHIVED
     effective_year: Optional[int] = None
     superseded_by: Optional[str] = None
+    visibility: str = "PUBLIC"  # PUBLIC | RESTRICTED | SENSITIVE
+    visibility_reason: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -67,5 +71,8 @@ class SaathiAnswer(BaseModel):
     sarvam_products_used: list[str] = Field(default_factory=list)
     emotion_tone: str = "WARM_HELPER"
     emotion_cues: list[str] = Field(default_factory=list)
+    response_type: str = "INFORMATIONAL"  # INFORMATIONAL | RECOMMENDATION | ELIGIBILITY_DECISION | UNKNOWN
+    suggested_workspace_id: Optional[str] = None
+    suggested_workspace_name: Optional[str] = None
     latency_ms: int = 0
     live_sarvam_mode: bool = False

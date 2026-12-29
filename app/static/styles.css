@@ -579,6 +579,7 @@ body.high-contrast .card {
   letter-spacing: 0.04em;
 }
 .verdict-ELIGIBLE { background: var(--green); color: #FFFFFF; }
+.verdict-INFORMATIONAL { background: var(--soft); color: var(--indigo); border: 1px solid var(--border); }
 .verdict-CONDITIONAL { background: var(--amber-soft); color: #B84518; border: 1px solid #F2C7B0; }
 .verdict-NOT_ELIGIBLE { background: var(--danger); color: #FFFFFF; }
 .verdict-NEEDS_OFFICIAL_CHECK { background: var(--soft); color: var(--indigo); border: 1px solid var(--border); }

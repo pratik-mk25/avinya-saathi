@@ -234,6 +234,66 @@ async def jury_evidence_dashboard(request: Request):
     )
 
 
+def _load_intelligence_json(filename: str) -> Optional[dict]:
+    for base in (BASE_DIR / "static" / "benchmarks", BASE_DIR.parent / "evals"):
+        path = base / filename
+        if path.exists():
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+    return None
+
+
+@app.get("/intelligence-lab", response_class=HTMLResponse)
+async def intelligence_lab_page(request: Request):
+    baseline = _load_intelligence_json("intelligence_swarm_baseline.json")
+    after = _load_intelligence_json("intelligence_swarm_after.json")
+    bounded_live = _load_intelligence_json("intelligence_swarm_live_bounded.json")
+    return templates.TemplateResponse(
+        request=request,
+        name="intelligence_lab.html",
+        context={
+            "is_live": settings.is_live,
+            "has_baseline": baseline is not None,
+            "has_after": after is not None,
+            "has_live": bounded_live is not None,
+        },
+    )
+
+
+@app.get("/api/intelligence-lab/data")
+async def intelligence_lab_data():
+    baseline = _load_intelligence_json("intelligence_swarm_baseline.json")
+    after = _load_intelligence_json("intelligence_swarm_after.json")
+    bounded_live = _load_intelligence_json("intelligence_swarm_live_bounded.json")
+
+    regressions: list[dict] = []
+    if baseline and after:
+        base_map = {
+            (p["id"], t["turn_index"]): t
+            for p in baseline.get("personas", [])
+            for t in p.get("turns", [])
+        }
+        for p in after.get("personas", []):
+            for t in p.get("turns", []):
+                bt = base_map.get((p["id"], t["turn_index"]))
+                if bt and bt.get("passed") and not t.get("passed"):
+                    regressions.append({
+                        "persona_id": p["id"],
+                        "turn_index": t["turn_index"],
+                        "failures": t.get("failures", []),
+                    })
+
+    return {
+        "baseline": baseline,
+        "after": after,
+        "bounded_live": bounded_live,
+        "regression_count": len(regressions),
+        "regressions": regressions,
+    }
+
+
 def _load_tongue_twister_benchmark() -> Optional[dict]:
     bench_path = BASE_DIR / "static" / "benchmarks" / "tongue_twister_11lang_results.json"
     if not bench_path.exists():

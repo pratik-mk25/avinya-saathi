@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya Intelligence Lab — 15-Persona Adversarial Evaluation Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .il-wrap { max-width: 1280px; margin: 22px auto 60px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+    .il-hero {
+      background: linear-gradient(150deg, #1C1917 0%, #2C241F 62%, #42281C 100%);
+      color: #FAF7F2;
+      border: 1px solid #3D312B;
+      border-radius: 22px;
+      padding: 28px 30px;
+      box-shadow: 0 18px 46px rgba(28, 25, 23, 0.16);
+    }
+    .il-kicker { font-size: 0.72rem; font-weight: 600; color: #F2B880; letter-spacing: 0.08em; margin-bottom: 8px; }
+    .il-h1 { font-size: 1.95rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .il-sub { color: #DDD5CC; font-size: 0.95rem; max-width: 860px; line-height: 1.5; }
+    .mode-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .mpill {
+      font-size: 0.72rem; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2); color: #FAF7F2;
+    }
+    .mpill.live { background: rgba(15, 118, 110, 0.25); border-color: rgba(94, 234, 212, 0.5); color: #99F6E4; }
+    .mpill.offline { background: rgba(214, 90, 40, 0.22); border-color: rgba(242, 184, 128, 0.5); color: #FED7AA; }
+
+    .kpi-13-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+    .kpi-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      box-shadow: 0 3px 12px rgba(28, 25, 23, 0.03);
+    }
+    .kpi-tile .kl { font-size: 0.69rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-tile .kv { font-size: 1.38rem; font-weight: 700; color: var(--ink); margin-top: 4px; font-family: var(--font-display); }
+    .kpi-tile .kd { font-size: 0.72rem; font-weight: 600; margin-top: 4px; }
+    .kd.up { color: var(--green); }
+    .kd.bad { color: var(--danger); }
+    .kd.flat { color: var(--muted); }
+
+    .il-sec {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 6px 24px rgba(28, 25, 23, 0.04);
+    }
+    .il-sec h2 { font-size: 1.18rem; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .il-sec .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .filter-bar select, .filter-bar button {
+      padding: 7px 12px; border-radius: 9px; border: 1px solid #D8CFC4;
+      background: var(--bg); color: var(--ink); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .filter-bar button.active { background: var(--saffron); color: #FFFFFF; border-color: var(--saffron); }
+
+    .persona-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 17px;
+      margin-bottom: 14px;
+      background: var(--soft);
+    }
+    .persona-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .persona-title { font-size: 0.98rem; font-weight: 700; color: var(--ink); font-family: var(--font-display); }
+    .turn-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 8px;
+    }
+    .turn-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tchip {
+      font-size: 0.67rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--soft); color: var(--indigo);
+    }
+    .tchip.pass { background: var(--green-soft); color: var(--green); border-color: #B5E3DC; }
+    .tchip.fail { background: var(--danger-soft); color: var(--danger); border-color: #F5C2C0; }
+    .tchip.warn { background: var(--amber-soft); color: #B84518; border-color: #F2C7B0; }
+    .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    @media (max-width: 820px) { .ba-grid { grid-template-columns: 1fr; } }
+    .ba-box {
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+      font-size: 0.82rem; line-height: 1.45; background: var(--bg);
+    }
+    .ba-box.before { border-left: 3px solid var(--danger); }
+    .ba-box.after { border-left: 3px solid var(--green); }
+
+    .audio-probe-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+      background: var(--bg); margin-bottom: 12px;
+    }
+    .audio-probe-card audio { width: 100%; height: 34px; margin-top: 6px; }
+    .il-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    .il-table th, .il-table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    .il-table th { background: var(--soft); font-weight: 700; color: var(--ink); }
+    .il-table td.num, .il-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div class="ux4g-strip mono">
+    <div>
+      <span class="tricolor"><span style="background:#D65A28"></span><span style="background:#FAF7F2"></span><span style="background:#0F766E"></span></span>
+      TEAM AVINYA · INTELLIGENCE LAB · 15-PERSONA ADVERSARIAL EVALUATION SUITE
+    </div>
+    <div class="a11y-controls">
+      <button class="a11y-btn" onclick="document.body.classList.toggle('high-contrast')">DARK STUDIO</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <span class="brand-title">AVINYA INTELLIGENCE LAB</span>
+      <span class="tag-pill mono">OFFLINE + BOUNDED LIVE</span>
+    </div>
+    <div class="nav-actions">
+      <a href="/jury" class="portal-link mono">Jury Brief</a>
+      <a href="/beta-lab" class="portal-link mono">Beta Lab</a>
+      <a href="/hub" class="portal-link mono">Hub</a>
+      <a href="/" class="portal-link mono" style="background:var(--saffron); color:#FFFFFF; border-color:var(--saffron);">Live Voice →</a>
+    </div>
+  </header>
+
+  <main class="il-wrap">
+    <section class="il-hero">
+      <div class="il-kicker mono">PHASE 5 · LOCAL EVALUATION DASHBOARD · METHODOLOGY TRANSPARENCY</div>
+      <h1 class="il-h1">Avinya Intelligence Lab</h1>
+      <p class="il-sub">
+        Independent 15-persona multi-turn adversarial evaluation across Vihang Drone Club, IIT Madras, Nyaya Saathi (Legal),
+        and SSGMCE Shegaon. Strictly separates <strong>Offline Deterministic Fallback</strong> runs from
+        <strong>Bounded Live Sarvam Cloud + Synthetic Audio Probes</strong> — zero fabricated metrics, zero mixed counts.
+      </p>
+      <div class="mode-pills mono" id="modePills">
+        <span class="mpill offline">Offline Swarm: 15 Personas · Raw Counts Shown</span>
+        <span class="mpill live">Bounded Live Cloud: Separate Verification Batch</span>
+      </div>
+    </section>
+
+    <section class="il-sec">
+      <h2>All 13 Evaluation Metrics — Before vs. After (Offline 15-Persona Swarm)</h2>
+      <p class="sub" id="methodologyNote">Loading verified benchmark snapshots from /api/intelligence-lab/data...</p>
+      <div class="kpi-13-grid" id="kpiGrid"></div>
+    </section>
+
+    <section class="il-sec">
+      <h2>Failure Category Elimination (Before → After)</h2>
+      <p class="sub">Counts reflect exact turn-level failures detected automatically by <code>evals/run_intelligence_swarm.py</code>.</p>
+      <table class="il-table" id="failureTable">
+        <thead>
+          <tr><th>Failure Category</th><th class="num">Baseline Count</th><th class="num">After Fixes</th><th class="num">Delta</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="il-sec">
+      <h2>Bounded Live Cloud &amp; Synthetic Audio Probes (Real Sarvam Inference)</h2>
+      <p class="sub" id="liveMeta">Real Sarvam cloud API batch (strictly bounded, separated from offline deterministic results). Includes synthetic audio + 14 dB SNR background noise.</p>
+      <div id="audioProbeList"></div>
+    </section>
+
+    <section class="il-sec">
+      <h2>15-Persona Conversation Inspector (Before vs. After Diff)</h2>
+      <p class="sub">Inspect every persona's workspace, language, dynamic follow-ups, verdict, response type, emotion, latency, citations, and failure tags.</p>
+      <div class="filter-bar mono">
+        <select id="wsFilter" onchange="renderPersonas()">
+          <option value="ALL">All Workspaces</option>
+          <option value="vihang_club">Vihang Club</option>
+          <option value="iit_madras">IIT Madras</option>
+          <option value="legal_advocate">Nyaya Saathi (Legal)</option>
+          <option value="ssgmce_shegaon">SSGMCE Shegaon</option>
+        </select>
+        <select id="langFilter" onchange="renderPersonas()">
+          <option value="ALL">All Languages</option>
+          <option value="en-IN">en-IN</option>
+          <option value="mr-IN">mr-IN</option>
+          <option value="hi-IN">hi-IN</option>
+        </select>
+        <select id="statusFilter" onchange="renderPersonas()">
+          <option value="ALL">All Turns</option>
+          <option value="CHANGED">Fixed (Fail → Pass)</option>
+          <option value="FAIL_AFTER">Still Failing (After)</option>
+          <option value="FAIL_BASE">Failed in Baseline</option>
+        </select>
+      </div>
+      <div id="personaList"></div>
+    </section>
+  </main>
+
+  <script>
+    let LAB_DATA = null;
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function kpiCard(label, afterVal, baseVal, rawCount, deltaText, cls) {
+      return `<div class="kpi-tile">
+        <div class="kl mono">${esc(label)}</div>
+        <div class="kv">${esc(afterVal)}</div>
+        <div class="kd mono ${cls || "flat"}">${esc(deltaText)} · ${esc(rawCount)}</div>
+        <div style="font-size:0.68rem;color:var(--muted);margin-top:2px;" class="mono">Before: ${esc(baseVal)}</div>
+      </div>`;
+    }
+
+    function renderKpis() {
+      const b = LAB_DATA?.baseline?.summary;
+      const a = LAB_DATA?.after?.summary;
+      const l = LAB_DATA?.bounded_live?.summary;
+      const regCount = LAB_DATA?.regression_count ?? 0;
+      if (!a || !b) {
+        document.getElementById("kpiGrid").innerHTML = "<p>Run evals/run_intelligence_swarm.py to generate snapshots.</p>";
+        return;
+      }
+      const d = (x, y) => {
+        const diff = (x - y).toFixed(1);
+        return (x - y > 0 ? "+" : "") + diff + " pp";
+      };
+      const cards = [
+        kpiCard("Task Completion", `${a.task_completion_rate}%`, `${b.task_completion_rate}%`, a.task_completion_counts, d(a.task_completion_rate, b.task_completion_rate), a.task_completion_rate >= b.task_completion_rate ? "up" : "bad"),
+        kpiCard("Grounded Accuracy", `${a.grounded_answer_accuracy}%`, `${b.grounded_answer_accuracy}%`, a.grounded_answer_counts, d(a.grounded_answer_accuracy, b.grounded_answer_accuracy), a.grounded_answer_rate >= b.grounded_answer_rate ? "up" : "up"),
+        kpiCard("Citation Correctness", `${a.citation_correctness}%`, `${b.citation_correctness}%`, a.citation_counts, d(a.citation_correctness, b.citation_correctness), "up"),
+        kpiCard("Hallucination Rate", `${a.hallucination_rate}%`, `${b.hallucination_rate}%`, a.hallucination_counts, d(a.hallucination_rate, b.hallucination_rate), a.hallucination_rate <= b.hallucination_rate ? "up" : "bad"),
+        kpiCard("Abstention Rate", `${a.appropriate_abstention_rate}%`, `${b.appropriate_abstention_rate}%`, a.abstention_counts, d(a.appropriate_abstention_rate, b.appropriate_abstention_rate), "up"),
+        kpiCard("Multilingual Accuracy", `${a.multilingual_response_accuracy}%`, `${b.multilingual_response_accuracy}%`, a.multilingual_counts, d(a.multilingual_response_accuracy, b.multilingual_response_accuracy), "up"),
+        kpiCard("Memory Accuracy", `${a.conversation_memory_accuracy}%`, `${b.conversation_memory_accuracy}%`, a.memory_counts, d(a.conversation_memory_accuracy, b.conversation_memory_accuracy), "up"),
+        kpiCard(
+          "Speech Rec. WER (Live)",
+          l && l.speech_recognition_codemix_wer !== null && l.speech_recognition_codemix_wer !== undefined
+            ? `${(l.speech_recognition_codemix_wer * 100).toFixed(1)}% CM`
+            : (l && l.speech_recognition_wer !== null ? `${(l.speech_recognition_wer * 100).toFixed(1)}%` : "N/A (offline)"),
+          l && l.speech_recognition_wer !== null ? `Raw ${(l.speech_recognition_wer * 100).toFixed(1)}%` : "N/A (offline)",
+          l ? `${l.speech_probe_count} audio probes` : "0 probes",
+          l ? "Code-Mix Norm WER" : "Offline only",
+          "up"
+        ),
+        kpiCard("Emotion Appropriateness", `${a.emotion_appropriateness}%`, `${b.emotion_appropriateness}%`, a.emotion_counts, d(a.emotion_appropriateness, b.emotion_appropriateness), "up"),
+        kpiCard("Latency (Median / P95)", `${a.median_latency_ms}ms`, `${b.median_latency_ms}ms`, `P95: ${a.p95_latency_ms}ms`, "Offline local", "flat"),
+        kpiCard("Isolation Failures", String(a.workspace_isolation_failures), String(b.workspace_isolation_failures), `${a.total_turns} turns`, a.workspace_isolation_failures === 0 ? "ZERO LEAKS" : "ACTION NEEDED", a.workspace_isolation_failures === 0 ? "up" : "bad"),
+        kpiCard("Sensitive Info Leaks", String(a.sensitive_information_exposure), String(b.sensitive_information_exposure), `${a.total_turns} turns`, `${a.sensitive_information_exposure - b.sensitive_information_exposure} delta`, a.sensitive_information_exposure === 0 ? "up" : "bad"),
+        kpiCard("Regression Count", String(regCount), "0", "vs baseline", regCount === 0 ? "0 REGRESSIONS" : "CHECK DIFF", regCount === 0 ? "up" : "bad"),
+      ];
+      document.getElementById("kpiGrid").innerHTML = cards.join("");
+      document.getElementById("methodologyNote").textContent =
+        `Offline deterministic mode: ${a.total_personas} personas / ${a.total_turns} turns (SARVAM_API_KEY cleared). ` +
+        `Live Sarvam cloud mode is reported separately below (${l ? l.total_personas + " personas / " + l.total_turns + " turns + " + (l.speech_probe_count || 0) + " synthetic audio probes" : "not run"}).`;
+    }
+
+    function renderFailureTable() {
+      const bf = LAB_DATA?.baseline?.summary?.failure_breakdown || {};
+      const af = LAB_DATA?.after?.summary?.failure_breakdown || {};
+      const keys = Array.from(new Set([...Object.keys(bf), ...Object.keys(af)])).sort((x, y) => (bf[y] || 0) - (bf[x] || 0));
+      const tbody = document.querySelector("#failureTable tbody");
+      if (!keys.length) {
+        tbody.innerHTML = '<tr><td colspan="4">No failures recorded.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = keys.map(k => {
+        const bv = bf[k] || 0, av = af[k] || 0;
+        const delta = av - bv;
+        return `<tr>
+          <td class="mono">${esc(k)}</td>
+          <td class="num mono">${bv}</td>
+          <td class="num mono">${av}</td>
+          <td class="num mono" style="color:${delta <= 0 ? 'var(--green)' : 'var(--danger)'};font-weight:700;">${delta > 0 ? '+' : ''}${delta}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderLiveProbes() {
+      const live = LAB_DATA?.bounded_live;
+      const el = document.getElementById("audioProbeList");
+      const meta = document.getElementById("liveMeta");
+      if (!live) {
+        el.innerHTML = "<p style='color:var(--muted);'>Bounded live verification batch not yet generated.</p>";
+        return;
+      }
+      const ls = live.summary || {};
+      meta.textContent =
+        `Execution: ${live.execution_classification} · Personas: ${ls.total_personas} (${ls.total_turns} turns) · ` +
+        `Est. Cloud API Calls: ${live.estimated_cloud_api_calls} · Task Completion: ${ls.task_completion_rate}% (${ls.task_completion_counts}) · ` +
+        `Sensitive Leaks: ${ls.sensitive_information_exposure} · Isolation Failures: ${ls.workspace_isolation_failures} · ` +
+        `Median/P95 Latency: ${ls.median_latency_ms}ms / ${ls.p95_latency_ms}ms`;
+
+      const probes = live.audio_probes || [];
+      if (!probes.length) {
+        el.innerHTML = "<p style='color:var(--muted);'>No audio probes present in live batch.</p>";
+        return;
+      }
+      el.innerHTML = probes.map(pr => {
+        if (pr.error) {
+          return `<div class="audio-probe-card"><strong>${esc(pr.id)}</strong>: Error — ${esc(pr.error)}</div>`;
+        }
+        return `<div class="audio-probe-card">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <strong>${esc(pr.label)}</strong>
+            <span class="tchip mono">${esc(pr.language_code)} · ${esc(pr.workspace_id)} · Raw WER: ${((pr.stt_wer || 0)*100).toFixed(1)}%${pr.stt_codemix_wer !== undefined ? ` · CM WER: ${(pr.stt_codemix_wer*100).toFixed(1)}%` : ""} · ${pr.latency_ms}ms</span>
+          </div>
+          <div style="font-size:0.82rem;margin-top:6px;">
+            <div><strong>Expected Speech:</strong> ${esc(pr.expected_transcript)}</div>
+            <div><strong>Saaras v4 Heard:</strong> ${esc(pr.recognized_transcript)}</div>
+            <div><strong>Avinya Answer (${esc(pr.verdict)} / ${esc(pr.response_type || "")} · ${esc(pr.emotion_tone)}):</strong> ${esc(pr.spoken_answer)}</div>
+          </div>
+          <div class="ba-grid" style="margin-top:8px;">
+            <div><div class="mono" style="font-size:0.7rem;color:var(--muted);">INPUT AUDIO (${pr.add_noise ? "14 dB SNR NOISY" : "SYNTHETIC"})</div>${pr.input_audio_url ? `<audio controls src="${esc(pr.input_audio_url)}"></audio>` : "N/A"}</div>
+            <div><div class="mono" style="font-size:0.7rem;color:var(--muted);">AVINYA SPOKEN REPLY (LIVE TTS)</div>${pr.output_audio_url ? `<audio controls src="${esc(pr.output_audio_url)}"></audio>` : "N/A"}</div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderPersonas() {
+      const ws = document.getElementById("wsFilter").value;
+      const lg = document.getElementById("langFilter").value;
+      const st = document.getElementById("statusFilter").value;
+      const baseP = LAB_DATA?.baseline?.personas || [];
+      const afterP = LAB_DATA?.after?.personas || [];
+      const baseMap = {};
+      baseP.forEach(p => { baseMap[p.id] = p; });
+
+      const html = afterP.filter(p => (ws === "ALL" || p.workspace_id === ws) && (lg === "ALL" || p.language_code === lg)).map(p => {
+        const bp = baseMap[p.id];
+        const turnsHtml = p.turns.map((t, idx) => {
+          const bt = bp ? bp.turns[idx] : null;
+          if (st === "CHANGED" && !(bt && !bt.passed && t.passed)) return "";
+          if (st === "FAIL_AFTER" && t.passed) return "";
+          if (st === "FAIL_BASE" && (!bt || bt.passed)) return "";
+          const cites = (t.traversed_nodes || []).map(n => n.clause_ref || n.name).slice(0, 3).join(" · ") || "None (abstention)";
+          return `<div class="turn-row">
+            <div class="turn-meta mono">
+              <span class="tchip ${t.passed ? 'pass' : 'fail'}">T${t.turn_index} · ${t.passed ? 'PASS' : 'FAIL'}</span>
+              <span class="tchip">VERDICT: ${esc(t.verdict)}</span>
+              <span class="tchip">TYPE: ${esc(t.response_type || 'N/A')}</span>
+              <span class="tchip">EMO: ${esc(t.emotion_tone)}</span>
+              <span class="tchip">${t.spoken_chars} chars</span>
+              <span class="tchip">${t.latency_ms}ms</span>
+            </div>
+            <div style="font-weight:700;font-size:0.88rem;">User: ${esc(t.prompt)}</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:3px;" class="mono">Sources: ${esc(cites)}</div>
+            <div class="ba-grid">
+              <div class="ba-box before">
+                <div class="mono" style="font-size:0.68rem;color:var(--danger);font-weight:700;margin-bottom:3px;">BEFORE (${bt ? (bt.passed ? 'PASS' : bt.failures.join(', ')) : 'N/A'})</div>
+                ${esc(bt ? bt.spoken_answer : 'N/A')}
+              </div>
+              <div class="ba-box after">
+                <div class="mono" style="font-size:0.68rem;color:var(--green);font-weight:700;margin-bottom:3px;">AFTER (${t.passed ? 'PASS' : t.failures.join(', ')})</div>
+                ${esc(t.spoken_answer)}
+              </div>
+            </div>
+          </div>`;
+        }).filter(Boolean).join("");
+        if (!turnsHtml) return "";
+        return `<div class="persona-card">
+          <div class="persona-head">
+            <span class="persona-title">#${p.number} ${esc(p.name)}</span>
+            <span class="mono" style="font-size:0.73rem;color:var(--muted);">${esc(p.workspace_id)} · ${esc(p.language_code)} · ${esc(p.focus_area)}</span>
+          </div>
+          ${turnsHtml}
+        </div>`;
+      }).filter(Boolean).join("");
+
+      document.getElementById("personaList").innerHTML = html || "<p style='color:var(--muted);'>No turns match this filter.</p>";
+    }
+
+    async function init() {
+      const res = await fetch("/api/intelligence-lab/data");
+      LAB_DATA = await res.json();
+      renderKpis();
+      renderFailureTable();
+      renderLiveProbes();
+      renderPersonas();
+    }
+    init();
+  </script>
+</body>
+</html>

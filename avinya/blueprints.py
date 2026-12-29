@@ -122,15 +122,58 @@ _INJECTION_PATTERNS: list[re.Pattern[str]] = [
 ]
 
 
-def expand_domain_query(query: str) -> str:
-    """Deterministically enrich legacy statutory/regulatory queries with modern equivalents."""
+# Multilingual (Marathi / Hindi / Hinglish / Indic) -> English retrieval concept bridge
+# Enables high-recall semantic & lexical search even in offline mode or before translation.
+MULTILINGUAL_TERM_MAP: list[tuple[re.Pattern[str], str]] = [
+    # Vihang / Club / Recruitment / Projects / Patents (Marathi & Hindi)
+    (re.compile(r"विहंग|vihang", re.I), "Vihang Club"),
+    (re.compile(r"अविन्या|avinya", re.I), "AVINYA software division"),
+    (re.compile(r"टेसेरॅक्ट|टेसेरेक्ट|टेसरेक्ट|tesseract", re.I), "TESSERACT hardware division"),
+    (re.compile(r"भरती|जॉईन|ज्वाइन|सामील|प्रवेश|सदस्य", re.I), "join membership divisions overview DOC-001 Captain Pratik Khadse Pagrut"),
+    (re.compile(r"विभाग", re.I), "divisions Avinya Tesseract"),
+    (re.compile(r"प्रकल्प|प्रोजेक्ट|ड्रोन", re.I), "UAV AI projects 16L Agriculture Drone FPV AeroVision"),
+    (re.compile(r"पेटंट|पेटेंट्स", re.I), "published patents AeroVision Flood Analysis RC Plane Seed Spreader"),
+    # University / Academic / Attendance / Internship (Marathi, Hindi & Hinglish)
+    (re.compile(r"हजेरी|उपस्थिती|अटेंडन्स|attandance", re.I), "attendance Regulation 3.1 65% 74% 85%"),
+    (re.compile(r"मेडिकल|कंडोनेशन|वैद्यकीय|आजारी|बीमार", re.I), "medical condonation certificate HOD 7 working days"),
+    (re.compile(r"इंटर्नशिप|इंटर्नशिप्स", re.I), "Major Internship NEP 2020 credits"),
+    (re.compile(r"क्रेडिट|क्रेडिट्स", re.I), "credits NEP 2020 CCFUP IKS VEC"),
+    (re.compile(r"शिष्यवृत्ती|छात्रवृत्ति|स्कॉलरशिप", re.I), "scholarship financial assistance MahaDBT MCM"),
+    (re.compile(r"ऑनर्स|honors", re.I), "Honours CGPA credits"),
+    (re.compile(r"नियम|नियमावली|ऑर्डिनन्स", re.I), "rules ordinance regulation"),
+    # Legal / BNS / BNSS / BSA (Hindi, Marathi & Hinglish)
+    (re.compile(r"जमानत|बेल|default\s+bail", re.I), "BNSS Section 187 default bail 60 90 days"),
+    (re.compile(r"एफआईआर|एफआयआर|zero\s*fir", re.I), "BNSS Section 173 Zero FIR e-FIR 3 days"),
+    (re.compile(r"धोखाधड़ी|चिटिंग|फसवणूक|cheating", re.I), "IPC 420 BNS Section 318 cheating"),
+    (re.compile(r"सबूत|पुरावा|evidence", re.I), "BSA Section 63 IEA 65B electronic evidence hash certificate"),
+    (re.compile(r"धारा|सेक्शन|कलम", re.I), "Section BNS BNSS BSA"),
+    (re.compile(r"\b(?:kaunsa|kaunsi|konsa|naya|kitne\s+din)\b", re.I), "superseding section rule days"),
+]
+
+
+def expand_multilingual_query(query: str) -> str:
+    """Bridge Marathi, Hindi, and Hinglish domain terms into English retrieval keywords."""
     additions: list[str] = []
-    for pat, expansion in STATUTORY_CROSS_REF:
-        if pat.search(query):
-            additions.append(expansion)
+    seen: set[str] = set()
+    for pat, english_terms in MULTILINGUAL_TERM_MAP:
+        if pat.search(query) and english_terms not in seen:
+            seen.add(english_terms)
+            additions.append(english_terms)
     if not additions:
         return query
-    return f"{query} ({'; '.join(additions)})"
+    return f"{query} {' '.join(additions)}"
+
+
+def expand_domain_query(query: str) -> str:
+    """Deterministically enrich legacy statutory/regulatory and multilingual queries."""
+    enriched = expand_multilingual_query(query)
+    additions: list[str] = []
+    for pat, expansion in STATUTORY_CROSS_REF:
+        if pat.search(enriched):
+            additions.append(expansion)
+    if not additions:
+        return enriched
+    return f"{enriched} ({'; '.join(additions)})"
 
 
 def detect_prompt_injection(query: str) -> str | None:

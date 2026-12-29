@@ -725,3 +725,44 @@ def acoustic_standardized_accuracy(expected_text: str, heard_text: str) -> float
         denom = max(len(exp), len(hrd))
         return round(min(hits / denom, 0.9), 4)
     return round(hits / len(exp), 4)
+
+
+# Code-mix transliteration equivalences (Devanagari <-> Latin loanwords & numerals)
+_CODEMIX_TOKEN_MAP: dict[str, str] = {
+    "ड्रोन": "drone",
+    "क्लब": "club",
+    "क्लबमध्ये": "club मध्ये",
+    "विहंग": "vihang",
+    "अविन्या": "avinya",
+    "टेसेरॅक्ट": "tesseract",
+    "सॉफ्टवेअर": "software",
+    "हार्डवेअर": "hardware",
+    "आईपीसी": "ipc",
+    "बीएनएस": "bns",
+    "बीएनएसएस": "bnss",
+    "बीएसए": "bsa",
+    "सेक्शन": "section",
+    "एफआईआर": "fir",
+    "दोन": "2",
+    "दो": "2",
+    "एक": "1",
+    "तीन": "3",
+    "चार": "4",
+    "पांच": "5",
+    "पाच": "5",
+}
+
+
+def _normalize_codemix_for_wer(text: str) -> str:
+    cleaned = (text or "").replace("-", " ").replace("–", " ")
+    cleaned = re.sub(r"[।,.!?;:\"'()\[\]]+", " ", cleaned)
+    tokens: list[str] = []
+    for tok in cleaned.lower().split():
+        mapped = _CODEMIX_TOKEN_MAP.get(tok, tok)
+        tokens.extend(mapped.split())
+    return " ".join(tokens)
+
+
+def codemix_normalized_wer(reference: str, hypothesis: str) -> float:
+    """Compute WER after normalizing common Indic-English code-mix loanwords, hyphens & digits."""
+    return unicode_wer(_normalize_codemix_for_wer(reference), _normalize_codemix_for_wer(hypothesis))

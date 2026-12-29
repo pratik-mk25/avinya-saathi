@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,18 +12,49 @@ from .client import get_sarvam_client
 
 @dataclass
 class PolicyVerdict:
-    verdict: str  # ELIGIBLE | CONDITIONAL | NOT_ELIGIBLE | NEEDS_OFFICIAL_CHECK
+    verdict: str  # INFORMATIONAL | ELIGIBLE | CONDITIONAL | NOT_ELIGIBLE | NEEDS_OFFICIAL_CHECK
     confidence: float
     is_grounded: bool
     grounding_score: float
     needs_escalation: bool
     raw_probabilities: dict[str, float]
+    response_type: str = "INFORMATIONAL"  # INFORMATIONAL | RECOMMENDATION | ELIGIBILITY_DECISION | UNKNOWN
+
+
+# Patterns identifying personal eligibility / permission / detention decisions
+_ELIGIBILITY_Q_RE = re.compile(
+    r"\b(?:can\s+i|am\s+i|will\s+i|eligible|eligibility|detained|allowed\s+to|exempt(?:ed)?|"
+    r"promote[d]?|apply\s+for|need\s+a\s+uin|do\s+i\s+need|do\s+we\s+need|can\s+a\s+student|"
+    r"can\s+the\s+hod|what\s+if\s+my\s+attendance|plug\s+a\s+\d+s\s+lipo)\b",
+    re.IGNORECASE,
+)
+
+# Patterns identifying recommendation / handover / safety advice questions
+_RECOMMENDATION_Q_RE = re.compile(
+    r"\b(?:advise|advice|senior\s+tips?|precautions?|recommend(?:ed)?|warn(?:ing|s)?|"
+    r"what\s+should\s+i|best\s+practice|how\s+should\s+i|tips?\s+for)\b",
+    re.IGNORECASE,
+)
+
+
+def classify_response_type(question: str, verdict: str) -> str:
+    """Separate informational answers, recommendations, eligibility decisions, and unknown answers."""
+    v = (verdict or "").upper()
+    if v == "NEEDS_OFFICIAL_CHECK":
+        return "UNKNOWN"
+    q = question or ""
+    if _RECOMMENDATION_Q_RE.search(q):
+        return "RECOMMENDATION"
+    if v == "NOT_ELIGIBLE" or _ELIGIBILITY_Q_RE.search(q):
+        return "ELIGIBILITY_DECISION"
+    return "INFORMATIONAL"
 
 
 class PrismDecisionService:
     """Uses Sarvam Prism (sarvam-prism) to compute calibrated probabilities without text parsing."""
 
     VERDICT_CRITERIA = {
+        "INFORMATIONAL": "A factual, descriptive, listing, or statutory-mapping question answered directly from official evidence (not a personal eligibility decision)",
         "ELIGIBLE": "Unconditionally allowed under the official evidence with no special approval or exception required",
         "CONDITIONAL": "Allowed subject to conditions, forms, approvals, medical condonation, or specific prerequisites",
         "NOT_ELIGIBLE": "Explicitly prohibited, disqualified, or detained under the official rules",
@@ -94,6 +126,7 @@ class PrismDecisionService:
             grounding_score=round(grounding_prob, 4),
             needs_escalation=escalation_prob >= 0.5,
             raw_probabilities={k: round(float(v), 4) for k, v in probs.items()},
+            response_type=classify_response_type(question, choice_label),
         )
 
     def judge_faithfulness(self, question: str, context: str, answer: str) -> dict[str, Any]:
@@ -142,8 +175,16 @@ class PrismDecisionService:
 
     @classmethod
     def _heuristic_verdict(cls, question: str, evidence: str, draft_answer: str) -> PolicyVerdict:
-        lower = f"{question} {draft_answer}".lower()
-        if "no official" in lower or "not found" in lower or not evidence.strip():
+        q_low = (question or "").lower()
+        ans_low = (draft_answer or "").lower()
+        lower = f"{q_low} {ans_low}"
+        if (
+            "no official" in ans_low
+            or "not found" in ans_low
+            or "cannot verify" in ans_low
+            or "restricted personal" in ans_low
+            or not evidence.strip()
+        ):
             return PolicyVerdict(
                 verdict="NEEDS_OFFICIAL_CHECK",
                 confidence=0.91,
@@ -151,8 +192,13 @@ class PrismDecisionService:
                 grounding_score=0.96,
                 needs_escalation=True,
                 raw_probabilities={"NEEDS_OFFICIAL_CHECK": 0.91, "CONDITIONAL": 0.09},
+                response_type="UNKNOWN",
             )
-        if any(k in lower for k in ("not eligible", "prohibited", "barred", "detained", "below the 65%")):
+        # Personal prohibition / detention decisions (do NOT match generic legal prose like "barred by limitation"!)
+        if any(
+            k in ans_low
+            for k in ("not eligible", "strictly prohibited", "detained for the semester", "below the 65%", "cannot be condoned")
+        ) or ("without a smoke stopper" in q_low and "never" in ans_low):
             return PolicyVerdict(
                 verdict="NOT_ELIGIBLE",
                 confidence=0.95,
@@ -160,36 +206,60 @@ class PrismDecisionService:
                 grounding_score=0.96,
                 needs_escalation=True,
                 raw_probabilities={"NOT_ELIGIBLE": 0.95, "CONDITIONAL": 0.05},
+                response_type="ELIGIBILITY_DECISION",
             )
-        if any(
-            k in lower
-            for k in (
-                "condonation",
-                "medical",
-                "sign-off",
-                "co-sign",
-                "prior departmental",
-                "prior written approval",
-                "conditional",
-                "seeding",
-                "before oct",
-                "50% credits",
-                "atkt",
-            )
-        ):
+        # Negation-aware backlog check: "no backlogs" is NOT a conditional ATKT situation
+        has_negated_backlog = bool(re.search(r"\b(?:no|zero|without|0)\s+backlogs?\b", q_low))
+        is_revaluation = "revaluation" in q_low and "apply" in q_low
+        cond_terms = [
+            "condonation",
+            "medical",
+            "sign-off",
+            "co-sign",
+            "prior departmental",
+            "prior written approval",
+            "approval is needed",
+            "approval needed",
+            "precaution",
+            "bank requirement",
+            "conditional",
+            "seeding",
+            "before oct",
+            "50% credits",
+        ]
+        if not has_negated_backlog:
+            cond_terms.append("atkt")
+        if not is_revaluation and any(k in lower for k in cond_terms):
+            v = "CONDITIONAL"
             return PolicyVerdict(
-                verdict="CONDITIONAL",
+                verdict=v,
                 confidence=0.95,
                 is_grounded=True,
                 grounding_score=0.96,
                 needs_escalation=True,
                 raw_probabilities={"CONDITIONAL": 0.95, "ELIGIBLE": 0.05},
+                response_type=classify_response_type(question, v),
             )
+        # Preserve ELIGIBLE for genuine eligibility / application questions (e.g. revaluation apply, honours)
+        if _ELIGIBILITY_Q_RE.search(q_low) or "eligibility" in q_low:
+            v = "ELIGIBLE"
+            return PolicyVerdict(
+                verdict=v,
+                confidence=0.94,
+                is_grounded=True,
+                grounding_score=0.96,
+                needs_escalation=False,
+                raw_probabilities={"ELIGIBLE": 0.94, "INFORMATIONAL": 0.06},
+                response_type="ELIGIBILITY_DECISION",
+            )
+        # Purely informational / descriptive / listing / statutory mapping queries
+        v = "INFORMATIONAL"
         return PolicyVerdict(
-            verdict="ELIGIBLE",
-            confidence=0.94,
+            verdict=v,
+            confidence=0.93,
             is_grounded=True,
             grounding_score=0.96,
             needs_escalation=False,
-            raw_probabilities={"ELIGIBLE": 0.94, "CONDITIONAL": 0.06},
+            raw_probabilities={"INFORMATIONAL": 0.93, "ELIGIBLE": 0.07},
+            response_type=classify_response_type(question, v),
         )

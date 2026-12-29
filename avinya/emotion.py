@@ -167,9 +167,11 @@ _CUE_RULES: list[tuple[str, str, str, list[str]]] = [
         "<sad>",
         "Stressful, unfavorable, or difficult situation detected — speaking gently and calmly.",
         [
-            "not eligible", "ineligible", "failed", "backlog", "hospital", "medical", "sick", "fever",
+            "not eligible", "ineligible", "failed", "backlog", "hospital", "hospitalized", "medical", "sick", "fever",
             "missed deadline", "expired", "stuck", "worried", "scared", "lost", "accident",
             "sorry", "unfortunately", "tension", "problem", "died", "passed away",
+            "disappointed", "heartbroken", "overwhelmed", "frustrated", "stressed", "upset",
+            "tried everything", "nothing works", "detained",
             "kaam tamam ho gaya", "samajh nahi aaya", "vaat lagli", "tough break", "jalyamule",
             "वाट लागली", "काम तमाम", "नहीं मिला", "चिंता",
         ],
@@ -180,6 +182,7 @@ _CUE_RULES: list[tuple[str, str, str, list[str]]] = [
         "Missing or unverified rule detected — speaking transparently without guessing.",
         [
             "cannot verify", "not covered", "no mention", "not found", "unsure",
+            "not sure if", "unsure whether", "is that complete",
             "confirm directly", "please check", "no official", "मंगल ग्रह",
         ],
     ),
@@ -256,8 +259,20 @@ def detect_conversation_emotion(
                 matched_cues=[_HAZARD_SUBJECT_RE.search(blob).group(0).lower(), _LITERAL_FIRE_EVENT_RE.search(blob).group(0).lower()],
             )
 
-    # STAGE 2: Authoritative Prism Verdict Boundaries
+    # STAGE 2: Authoritative Prism Verdict Boundaries (preserve empathy when user expresses acute distress!)
+    _distress_cue_re = re.compile(
+        r"\b(?:worried|heartbroken|scared|terrified|devastated|hospitalized|panicking|depressed|crying)\b",
+        re.IGNORECASE,
+    )
     if v_up == "NEEDS_OFFICIAL_CHECK":
+        if _distress_cue_re.search(user_low):
+            return EmotionProfile(
+                feeling="EMPATHETIC",
+                opening_tag="<sad>",
+                reason="Acute user distress detected on unverified/missing rule — responding empathetically.",
+                matched_cues=[_distress_cue_re.search(user_low).group(0).lower(), "NEEDS_OFFICIAL_CHECK"],
+                secondary_feeling="UNCERTAIN",
+            )
         return EmotionProfile(
             feeling="UNCERTAIN",
             opening_tag="<confused>",

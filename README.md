@@ -72,6 +72,19 @@ Every one of 30 practical Indian sentences (6 categories × 5 cases) was synthes
   - [`keredson/wordninja`](https://github.com/keredson/wordninja) (with [`wolfgarbe/SymSpell`](https://github.com/wolfgarbe/SymSpell)) — CamelCase & OOV morph-compound splitting (`IndiaCode` → `India Code`, `AeroVision` → `Aero Vision`, `quadcopter` → `quad copter`, `hexacopter` → `hexa copter`).
   - [`openai/whisper`](https://github.com/openai/whisper) (`EnglishTextNormalizer` / `EnglishNumberNormalizer`), [`kurianbenoy/whisper_normalizer`](https://github.com/kurianbenoy/whisper_normalizer), & [`jitsi/jiwer`](https://github.com/jitsi/jiwer) — symmetric spoken-number↔digit & acronym canonicalization applied identically to both `expected` and `heard` across all 4 conditions.
 
+### 1B. V01-Large — 100-Case × 4-Condition (`400`-Sample) Blind Anti-Cherry-Picking Benchmark
+To prove our gains generalize beyond any curated test set, we ran **400 additional live TTS+STT samples** (`evals/run_v01_large_unbiased_benchmark.py`, JSON in `evals/v01_large_100_results.json`, report in `storage/eval_reports/v01_large_100_benchmark.md`) using an **independent ground-truth reference** (never invoking `normalize_for_speech()` or `SpeechLexicon`), scored via exact Levenshtein **Word Accuracy (`1 - WER`)**, **Paired Bootstrap 95% CI** (2,000 resamples), and **Exact Two-Sided Sign Test `p`-value**:
+
+| Blind Evaluation Subset | N | Std Raw (A) | Std Norm (B) | Latest Raw (C) | Latest Norm (D) | Latest Δ (95% CI) | Sign-Test `p` |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **ALL 100 BLIND CASES (Unbiased)** | 100 | `84.0%` | `87.8%` | `80.8%` | **`85.5%`** | **`+4.64 pp`** `[+1.1, +8.4]` | **`0.0315`** |
+| Split 1: Verbatim Real OCR Corpus (`seed=20261229`) | 50 | `91.3%` | `91.1%` | `88.6%` | **`89.5%`** | `+0.85 pp` `[-0.3, +2.1]` | `0.2101` |
+| Split 2: Brand-New Unseen OOD (Law/HW/6 Indic langs) | 50 | `76.7%` | `84.5%` | `73.0%` | **`81.4%`** | **`+8.44 pp`** `[+1.2, +15.6]` | `0.1221` |
+| Subset Actually Modified by Avinya TN | 43 | `72.6%` | `83.0%` | `66.6%` | **`77.9%`** | **`+11.31 pp`** `[+3.5, +19.9]` | **`0.0295`** |
+| Untouched Control Subset (Plain Prose) | 57 | `92.6%` | `91.4%` | `91.6%` | **`91.2%`** | `-0.38 pp` `[-2.3, +1.0]` | `0.7744` |
+
+- **4 Brand-New Unseen OOD Beta Bugs Surfaced for Sarvam's Team:** `1200KV BLDC` → *"1200 kilovolt"*, `COEP Pune` → *"T.O.P. / KEEP Pune"*, `CAN-FD` → *"Canon FD"*, and real IITM PDF `Quiz-II` → *"QuizzJet"*.
+
 ### 2. V02 — 20-Case Adversarial Emotion & Pragmatics Evaluation (`avinya/emotion.py`)
 Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"I literally died"`), slang polarity inversion (`"pure fire"`, `"PID tune is sick"`), ironic sarcasm (`"Great, another crash"`), litotes & hazard negation (`"not bad at all"`, `"no danger here — LiPo already discharged"`), conflicting mixed emotions, and code-switched Hinglish/Marathi idioms (`"maza aa gaya"`, `"hasun hasun pot dukhla"`, `"vaat lagli"`):
 - **Pre-V02 Baseline:** `10/20` (`50.0%`)

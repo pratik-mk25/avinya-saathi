@@ -182,10 +182,14 @@ async def jury_evidence_dashboard(request: Request):
     v01_path = bench_dir / "v01_beta_tts_results.json"
     if not v01_path.exists():
         v01_path = Path("evals/v01_beta_tts_results.json")
+    v01_large_path = bench_dir / "v01_large_100_results.json"
+    if not v01_large_path.exists():
+        v01_large_path = Path("evals/v01_large_100_results.json")
     v02_path = bench_dir / "v02_emotion_results.json"
     if not v02_path.exists():
         v02_path = Path("evals/v02_emotion_results.json")
     v01_data = json.loads(v01_path.read_text(encoding="utf-8")) if v01_path.exists() else None
+    v01_large_data = json.loads(v01_large_path.read_text(encoding="utf-8")) if v01_large_path.exists() else None
     v02_data = json.loads(v02_path.read_text(encoding="utf-8")) if v02_path.exists() else None
 
     audio_proofs = []
@@ -200,6 +204,7 @@ async def jury_evidence_dashboard(request: Request):
         context={
             "is_live": settings.is_live,
             "v01": v01_data,
+            "v01_large": v01_large_data,
             "v02": v02_data,
             "audio_proofs": audio_proofs,
             "graph_stats": {

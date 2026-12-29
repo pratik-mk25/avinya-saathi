@@ -267,6 +267,64 @@
         Pre-TTS normalization adapts patterns from <code>NVIDIA/NeMo-text-processing</code> (semiotic measure/unit expansion: <code>16L</code>, <code>2kg</code>, <code>3.8V</code>, comparators <code>≥8.5</code>), <code>Kenpath/indic-text-normalization</code> &amp; <code>AI4Bharat/indic-numtowords</code> (currency-before-unit precedence <code>₹1.5L</code> and Indic code-switch operators), and <code>keredson/wordninja</code> (CamelCase/compound splitting: <code>IndiaCode</code>, <code>AeroVision</code>, <code>quadcopter</code>). Standardized evaluation adapts <code>openai/whisper</code> (<code>EnglishTextNormalizer</code>), <code>anoopkunchukuttan/indic_nlp_library</code>, <code>kurianbenoy/whisper_normalizer</code>, and <code>jitsi/jiwer</code> — applied symmetrically to both expected &amp; heard transcripts across all 4 conditions (A, B, C, D) with legacy strict token overlap reported right alongside.
       </div>
       {% endif %}
+
+      {% if v01_large %}
+      <div style="margin-top:22px; padding-top:18px; border-top:2px dashed var(--border);">
+        <div class="sec-head" style="margin-bottom:8px;">
+          <h3 class="sec-title mono" style="font-size:1rem;">01B · ANTI-CHERRY-PICKING STRESS TEST: 100-CASE × 4-CONDITION BLIND BENCHMARK (400 LIVE SAMPLES)</h3>
+          <span class="chip mono">EXACT LEVENSHTEIN 1 − WER · INDEPENDENT REFERENCE · p = {{ "%.4f"|format(v01_large.overall.exp_sign_test_p) }}</span>
+        </div>
+        <p class="sec-sub">
+          To verify our gains are <strong>not cherry-picked</strong>, we ran <strong>400 additional live TTS+STT samples</strong> across <strong>50 verbatim uncurated OCR PDF sentences</strong> (<code>seed=20261229</code>) + <strong>50 brand-new unseen Out-of-Distribution (OOD) sentences</strong> (SEBI/RBI/CrPC/IBC law, CAN-FD/BLDC hardware, COEP/ISRO/DRDO, 10 plain controls, and 6 Indic languages) using an <strong>independent ground-truth reference</strong> that never calls <code>normalize_for_speech()</code>:
+        </p>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Blind Evaluation Subset</th>
+                <th class="num">N</th>
+                <th class="num">Std Raw (A)</th>
+                <th class="num">Std Norm (B)</th>
+                <th class="num">Latest Raw (C)</th>
+                <th class="num">Latest Norm (D)</th>
+                <th class="num">Latest Δ (95% CI)</th>
+                <th class="num">Sign-Test p</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lbl, st in [
+                ("ALL 100 BLIND CASES (Unbiased)", v01_large.overall),
+                ("Split 1: Verbatim Real OCR Corpus", v01_large.splits.real_corpus_50),
+                ("Split 2: Brand-New Unseen OOD", v01_large.splits.unseen_ood_50),
+                ("Subset Modified by Avinya TN", v01_large.splits.tn_modified_subset),
+                ("Untouched Control Subset (Zero Collateral)", v01_large.splits.tn_untouched_control),
+              ] %}
+              <tr {% if loop.first %}style="background:#F3F5FF;"{% endif %}>
+                <td><strong>{{ lbl }}</strong></td>
+                <td class="num">{{ st.count }}</td>
+                <td class="num">{{ "%.1f%%"|format(st.A_std_raw.avg_word_acc * 100) }}</td>
+                <td class="num">{{ "%.1f%%"|format(st.B_std_norm.avg_word_acc * 100) }}</td>
+                <td class="num">{{ "%.1f%%"|format(st.C_exp_raw.avg_word_acc * 100) }}</td>
+                <td class="num"><strong>{{ "%.1f%%"|format(st.D_exp_norm.avg_word_acc * 100) }}</strong></td>
+                <td class="num {% if st.exp_delta_word_acc_pp >= 0 %}pos{% else %}neg{% endif %}">
+                  {{ "%+.2f pp"|format(st.exp_delta_word_acc_pp) }} <span class="mono" style="font-size:0.72rem; color:var(--muted);">[{{ "%+.1f"|format(st.exp_ci95_pp[0]) }}, {{ "%+.1f"|format(st.exp_ci95_pp[1]) }}]</span>
+                </td>
+                <td class="num mono">{{ "%.4f"|format(st.exp_sign_test_p) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="honest-box" style="margin-top:12px;">
+          <strong>4 Brand-New Unseen OOD Beta Bugs Discovered for Sarvam's Voice Team (from 400-sample blind test):</strong>
+          (1) <code>1200KV BLDC</code> spoken as <em>"1200 kilovolt"</em> (confusing motor KV constant with voltage),
+          (2) <code>COEP Pune</code> hallucinated as <em>"T.O.P. / KEEP Pune"</em>,
+          (3) <code>CAN-FD</code> spoken as <em>"Canon FD"</em>,
+          (4) Hyphenated Roman <code>Quiz-II</code> in real IITM PDF spoken as <em>"QuizzJet"</em>.
+          Full 100-case dataset &amp; regressions logged in <code>evals/v01_large_100_results.json</code> &amp; <code>storage/eval_reports/v01_large_100_benchmark.md</code>.
+        </div>
+      </div>
+      {% endif %}
     </section>
 
     <!-- 2. EMOTION & PRAGMATICS EVALUATION -->

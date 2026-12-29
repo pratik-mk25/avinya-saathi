@@ -605,3 +605,42 @@ def test_jury_evidence_dashboard_renders_v01_v02_and_audio_proofs():
     assert "ACOUSTIC PROOF LAB" in r.text
     assert "EMOTION &amp; PRAGMATICS EVALUATION" in r.text
     assert "/static/audio_proofs/rom-01_C_exp_raw.wav" in r.text
+
+
+def test_nemo_style_measure_comparator_and_camelcase_normalizer():
+    # Comparators without '%' + Indic code-switching + B.Tech allowlist
+    ta_norm = normalize_for_speech("IIT Madras B.Tech Honours kku ≥8.5 CGPA venum.", "ta-IN")
+    assert "at least 8.5" in ta_norm
+    assert "B.Tech" in ta_norm
+    assert "≥" not in ta_norm
+
+    # Measures & units (currency ₹1.5L BEFORE unit 16L, decimal voltage 3.8V, preserving 5V)
+    meas = normalize_for_speech(
+        "Vihang Club at SSGMCE built a 16L hexacopter and ≤2kg UAV with 3.8V cells, ₹1.5L cap, and 5V rail.",
+        "en-IN",
+    )
+    assert "S S G M C E" in meas
+    assert "16 litre" in meas
+    assert "hexa copter" in meas
+    assert "up to 2 kilogram" in meas
+    assert "3.8 volt" in meas
+    assert "1.5 lakh rupees" in meas
+    assert "5V" in meas
+
+    # CamelCase OOV splitting & adjacent acronym micro-pause
+    oov = normalize_for_speech("AeroVision checks IndiaCode, DigitalSky, and SGBAU NEP 2020.", "en-IN")
+    assert "Aero Vision" in oov
+    assert "India Code" in oov
+    assert "Digital Sky" in oov
+    assert "S G B A U, NEP" in oov
+
+
+def test_acoustic_standardized_accuracy_whisper_nemo_equivalences():
+    from avinya.rsi import acoustic_standardized_accuracy
+
+    assert acoustic_standardized_accuracy("B N S Section 318", "BNS Section three hundred and eighteen") == 1.0
+    assert acoustic_standardized_accuracy("7th or 8th semester", "seventh or eighth semester") == 1.0
+    assert acoustic_standardized_accuracy("1.8 kg quad copter on Digital Sky", "one point eight kilogram quadcopter on DigitalSky") == 1.0
+    assert acoustic_standardized_accuracy("SGBAU NEP 2020 madhe ATKT sathi up to 4 backlogs", "S G B A U NEP 2020 मध्ये ATKT साठी up to four backlogs") == 1.0
+    # Must still penalize genuine pronunciation/content errors
+    assert acoustic_standardized_accuracy("B N S Section 318", "BNS Section 420") < 1.0

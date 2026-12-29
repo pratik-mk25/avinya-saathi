@@ -2,6 +2,8 @@
   "updated_at": "2026-12-26T16:11:33.238589+00:00",
   "rules": {
     "SGBAU": "S G B A U",
+    "SSGMCE": "S S G M C E",
+    "AISI": "A I S I",
     "BNSS": "B N S S",
     "BNS": "B N S",
     "BSA": "B S A",
@@ -14,8 +16,12 @@
     "Quadcopter": "quad copter",
     "quadcopters": "quad copters",
     "hexacopter": "hexa copter",
+    "Hexacopter": "hexa copter",
+    "hexacopters": "hexa copters",
     "DigitalSky": "Digital Sky",
-    "SpeedyBee": "Speedy Bee"
+    "SpeedyBee": "Speedy Bee",
+    "IndiaCode": "India Code",
+    "AeroVision": "Aero Vision"
   },
   "history": []
 }

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from avinya.config import settings
-from avinya.rsi import acoustic_token_accuracy
+from avinya.rsi import acoustic_standardized_accuracy, acoustic_token_accuracy
 from avinya.sarvam.stt import SaarasSTTService
 from avinya.sarvam.tts import BulbulTTSService, normalize_for_speech
 
@@ -282,12 +282,14 @@ def _eval_one(
             filename=f"{case['id']}_{cond_key}.wav",
             language_code=case["lang"],
         )
-        acc = acoustic_token_accuracy(case["expected"], stt_res.transcript)
+        std_acc = acoustic_standardized_accuracy(case["expected"], stt_res.transcript)
+        strict_acc = acoustic_token_accuracy(case["expected"], stt_res.transcript)
         return {
             "id": case["id"],
             "condition": cond_key,
             "ok": True,
-            "accuracy": acc,
+            "accuracy": std_acc,
+            "strict_accuracy": strict_acc,
             "tts_ms": tts_ms,
             "heard": stt_res.transcript,
             "sent_text": tts_res.normalized_text,
@@ -301,6 +303,7 @@ def _eval_one(
             "condition": cond_key,
             "ok": False,
             "accuracy": 0.0,
+            "strict_accuracy": 0.0,
             "tts_ms": int((time.monotonic() - t0) * 1000),
             "heard": "",
             "sent_text": "",
@@ -345,12 +348,14 @@ def run_benchmark() -> dict[str, Any]:
         items = [raw_results[(c["id"], ckey)] for c in BENCHMARK_30]
         ok_items = [x for x in items if x["ok"]]
         avg_acc = sum(x["accuracy"] for x in ok_items) / max(1, len(ok_items))
+        avg_strict = sum(x["strict_accuracy"] for x in ok_items) / max(1, len(ok_items))
         avg_ms = sum(x["tts_ms"] for x in ok_items) / max(1, len(ok_items))
         warn_count = sum(1 for x in items if x["warnings"])
         cond_stats[ckey] = {
             "completed": len(ok_items),
             "total": len(items),
             "avg_accuracy": round(avg_acc, 4),
+            "avg_strict_token_accuracy": round(avg_strict, 4),
             "avg_tts_ms": round(avg_ms, 1),
             "warnings_count": warn_count,
         }
@@ -364,6 +369,10 @@ def run_benchmark() -> dict[str, Any]:
         b_avg = sum(raw_results[(c["id"], "B_std_norm")]["accuracy"] for c in cat_cases) / len(cat_cases)
         c_avg = sum(raw_results[(c["id"], "C_exp_raw")]["accuracy"] for c in cat_cases) / len(cat_cases)
         d_avg = sum(raw_results[(c["id"], "D_exp_norm")]["accuracy"] for c in cat_cases) / len(cat_cases)
+        a_strict = sum(raw_results[(c["id"], "A_std_raw")]["strict_accuracy"] for c in cat_cases) / len(cat_cases)
+        b_strict = sum(raw_results[(c["id"], "B_std_norm")]["strict_accuracy"] for c in cat_cases) / len(cat_cases)
+        c_strict = sum(raw_results[(c["id"], "C_exp_raw")]["strict_accuracy"] for c in cat_cases) / len(cat_cases)
+        d_strict = sum(raw_results[(c["id"], "D_exp_norm")]["strict_accuracy"] for c in cat_cases) / len(cat_cases)
         cat_summary.append(
             {
                 "category": cat,
@@ -374,6 +383,12 @@ def run_benchmark() -> dict[str, Any]:
                 "C_exp_raw": round(c_avg, 4),
                 "D_exp_norm": round(d_avg, 4),
                 "exp_delta_pp": round((d_avg - c_avg) * 100, 1),
+                "A_std_raw_strict": round(a_strict, 4),
+                "B_std_norm_strict": round(b_strict, 4),
+                "std_strict_delta_pp": round((b_strict - a_strict) * 100, 1),
+                "C_exp_raw_strict": round(c_strict, 4),
+                "D_exp_norm_strict": round(d_strict, 4),
+                "exp_strict_delta_pp": round((d_strict - c_strict) * 100, 1),
             }
         )
 
@@ -397,6 +412,11 @@ def run_benchmark() -> dict[str, Any]:
                 "C_exp_raw": rc["accuracy"],
                 "D_exp_norm": rd["accuracy"],
                 "exp_delta_pp": round((rd["accuracy"] - rc["accuracy"]) * 100, 1),
+                "A_std_raw_strict": ra["strict_accuracy"],
+                "B_std_norm_strict": rb["strict_accuracy"],
+                "C_exp_raw_strict": rc["strict_accuracy"],
+                "D_exp_norm_strict": rd["strict_accuracy"],
+                "exp_strict_delta_pp": round((rd["strict_accuracy"] - rc["strict_accuracy"]) * 100, 1),
                 "exp_raw_heard": rc["heard"],
                 "exp_norm_heard": rd["heard"],
                 "exp_raw_warnings": rc["warnings"],
@@ -410,8 +430,14 @@ def run_benchmark() -> dict[str, Any]:
     unchanged_count = sum(1 for r in per_case_rows if r["exp_delta_pp"] == 0)
     regressed_count = sum(1 for r in per_case_rows if r["exp_delta_pp"] < 0)
 
+    strict_improved = sum(1 for r in per_case_rows if r["exp_strict_delta_pp"] > 0)
+    strict_unchanged = sum(1 for r in per_case_rows if r["exp_strict_delta_pp"] == 0)
+    strict_regressed = sum(1 for r in per_case_rows if r["exp_strict_delta_pp"] < 0)
+
     payload = {
         "benchmark": "Operation VIJAY V01 — 30-Case x 4-Condition Comparative Beta TTS Benchmark",
+        "primary_metric": "acoustic_standardized_accuracy (Whisper/NeMo-ITN/Indic-NLP symmetric normalization, applied identically to A, B, C, D)",
+        "secondary_metric": "acoustic_token_accuracy (legacy strict literal token overlap)",
         "total_cases": len(BENCHMARK_30),
         "total_audio_samples": len(BENCHMARK_30) * 4,
         "conditions": cond_stats,
@@ -420,31 +446,38 @@ def run_benchmark() -> dict[str, Any]:
             "unchanged": unchanged_count,
             "regressed": regressed_count,
         },
+        "exp_strict_case_outcomes": {
+            "improved": strict_improved,
+            "unchanged": strict_unchanged,
+            "regressed": strict_regressed,
+        },
         "categories": cat_summary,
         "cases": per_case_rows,
     }
 
-    # Save reproducible JSON (tracked cleanly under storage/eval_reports/v01_beta_tts_benchmark.json? Note *.json in eval_reports is gitignored; let's save JSON to evals/v01_beta_tts_results.json so it's version-controlled & readable on Vercel!)
-    Path("evals/v01_beta_tts_results.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    # Save reproducible JSON in both evals/ and app/static/benchmarks/ (for Vercel /jury dashboard)
+    payload_text = json.dumps(payload, indent=2, ensure_ascii=False)
+    Path("evals/v01_beta_tts_results.json").write_text(payload_text, encoding="utf-8")
+    static_bench = Path("app/static/benchmarks/v01_beta_tts_results.json")
+    static_bench.parent.mkdir(parents=True, exist_ok=True)
+    static_bench.write_text(payload_text, encoding="utf-8")
 
     # Save clean Markdown report (NDA-safe!)
     md_lines = [
         "# V01 — 30-Case × 4-Condition Comparative Beta TTS Benchmark",
-        "**Method:** Each of 30 practical Indian clauses was synthesized across 4 conditions (120 audio samples) and transcribed back via **Saaras v4 STT** for objective round-trip acoustic token accuracy. Model labels strictly follow Beta Testers NDA guidelines.",
+        "**Method:** Each of 30 practical Indian clauses was synthesized across 4 conditions (120 audio samples) and transcribed back via **Saaras v4 STT**. Both **Standardized Accuracy** (Whisper/NeMo-ITN/Indic-NLP symmetric normalization applied identically to A, B, C, D) and **Legacy Strict Token Accuracy** are reported side by side. Model labels strictly follow Beta Testers NDA guidelines.",
         "",
         "## Aggregate Results (30 Cases · 120 Audio Samples)",
-        "| Condition | Model | Input | Avg Acoustic Accuracy | Avg TTS Latency | API Warnings |",
-        "| :--- | :--- | :--- | ---: | ---: | ---: |",
-        f"| **A** | Standard Sarvam TTS (`bulbul:v4-flash`) | Raw | {cond_stats['A_std_raw']['avg_accuracy']:.1%} | {cond_stats['A_std_raw']['avg_tts_ms']:.0f} ms | {cond_stats['A_std_raw']['warnings_count']} |",
-        f"| **B** | Standard Sarvam TTS (`bulbul:v4-flash`) | Avinya Normalized | **{cond_stats['B_std_norm']['avg_accuracy']:.1%}** (`{(cond_stats['B_std_norm']['avg_accuracy']-cond_stats['A_std_raw']['avg_accuracy'])*100:+.1f} pp`) | {cond_stats['B_std_norm']['avg_tts_ms']:.0f} ms | {cond_stats['B_std_norm']['warnings_count']} |",
-        f"| **C** | **Sarvam's latest TTS model** | Raw | {cond_stats['C_exp_raw']['avg_accuracy']:.1%} | {cond_stats['C_exp_raw']['avg_tts_ms']:.0f} ms | {cond_stats['C_exp_raw']['warnings_count']} |",
-        f"| **D** | **Sarvam's latest TTS model** | Avinya Normalized | **{cond_stats['D_exp_norm']['avg_accuracy']:.1%}** (`{(cond_stats['D_exp_norm']['avg_accuracy']-cond_stats['C_exp_raw']['avg_accuracy'])*100:+.1f} pp`) | {cond_stats['D_exp_norm']['avg_tts_ms']:.0f} ms | {cond_stats['D_exp_norm']['warnings_count']} |",
+        "| Condition | Model | Input | Standardized Accuracy (Primary) | Strict Literal Accuracy | Avg TTS Latency | API Warnings |",
+        "| :--- | :--- | :--- | ---: | ---: | ---: | ---: |",
+        f"| **A** | Standard Sarvam TTS (`bulbul:v4-flash`) | Raw | {cond_stats['A_std_raw']['avg_accuracy']:.1%} | {cond_stats['A_std_raw']['avg_strict_token_accuracy']:.1%} | {cond_stats['A_std_raw']['avg_tts_ms']:.0f} ms | {cond_stats['A_std_raw']['warnings_count']} |",
+        f"| **B** | Standard Sarvam TTS (`bulbul:v4-flash`) | Avinya Normalized | **{cond_stats['B_std_norm']['avg_accuracy']:.1%}** (`{(cond_stats['B_std_norm']['avg_accuracy']-cond_stats['A_std_raw']['avg_accuracy'])*100:+.1f} pp`) | {cond_stats['B_std_norm']['avg_strict_token_accuracy']:.1%} (`{(cond_stats['B_std_norm']['avg_strict_token_accuracy']-cond_stats['A_std_raw']['avg_strict_token_accuracy'])*100:+.1f} pp`) | {cond_stats['B_std_norm']['avg_tts_ms']:.0f} ms | {cond_stats['B_std_norm']['warnings_count']} |",
+        f"| **C** | **Sarvam's latest TTS model** | Raw | {cond_stats['C_exp_raw']['avg_accuracy']:.1%} | {cond_stats['C_exp_raw']['avg_strict_token_accuracy']:.1%} | {cond_stats['C_exp_raw']['avg_tts_ms']:.0f} ms | {cond_stats['C_exp_raw']['warnings_count']} |",
+        f"| **D** | **Sarvam's latest TTS model** | Avinya Normalized | **{cond_stats['D_exp_norm']['avg_accuracy']:.1%}** (`{(cond_stats['D_exp_norm']['avg_accuracy']-cond_stats['C_exp_raw']['avg_accuracy'])*100:+.1f} pp`) | {cond_stats['D_exp_norm']['avg_strict_token_accuracy']:.1%} (`{(cond_stats['D_exp_norm']['avg_strict_token_accuracy']-cond_stats['C_exp_raw']['avg_strict_token_accuracy'])*100:+.1f} pp`) | {cond_stats['D_exp_norm']['avg_tts_ms']:.0f} ms | {cond_stats['D_exp_norm']['warnings_count']} |",
         "",
-        f"**Latest Expressive TTS Case Outcomes (C → D):** `{improved_count}` improved · `{unchanged_count}` unchanged · `{regressed_count}` regressed (honestly recorded below).",
+        f"**Latest Expressive TTS Case Outcomes (C → D, Standardized):** `{improved_count}` improved · `{unchanged_count}` unchanged · `{regressed_count}` regressed (Strict literal: `{strict_improved}` improved · `{strict_unchanged}` unchanged · `{strict_regressed}` regressed).",
         "",
-        "## Category Breakdown (6 Categories × 5 Cases)",
+        "## Category Breakdown (6 Categories × 5 Cases — Standardized Accuracy)",
         "| Category | Std Raw (A) | Std Norm (B) | Std Gain | Latest Raw (C) | Latest Norm (D) | Latest Gain |",
         "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
@@ -457,12 +490,13 @@ def run_benchmark() -> dict[str, Any]:
     md_lines += [
         "",
         "## Top Improvements & Honest Regressions (Sarvam's Latest TTS Model: Raw C vs. Normalized D)",
-        "| ID | Category | Raw C | Norm D | Delta | Raw Heard (`Saaras v4`) | Normalized Heard (`Saaras v4`) |",
-        "| :--- | :--- | ---: | ---: | ---: | :--- | :--- |",
+        "| ID | Category | Raw C | Norm D | Delta | Strict C→D | Raw Heard (`Saaras v4`) | Normalized Heard (`Saaras v4`) |",
+        "| :--- | :--- | ---: | ---: | ---: | ---: | :--- | :--- |",
     ]
     for r in sorted(per_case_rows, key=lambda x: x["exp_delta_pp"], reverse=True):
         md_lines.append(
             f"| `{r['id']}` | {r['category']} | {r['C_exp_raw']:.0%} | {r['D_exp_norm']:.0%} | {r['exp_delta_pp']:+.1f} pp | "
+            f"{r['C_exp_raw_strict']:.0%}→{r['D_exp_norm_strict']:.0%} | "
             f"{r['exp_raw_heard'][:75]} | {r['exp_norm_heard'][:75]} |"
         )
 
@@ -474,8 +508,22 @@ if __name__ == "__main__":
     res = run_benchmark()
     cs = res["conditions"]
     print("\n=== V01 30-CASE x 4-CONDITION BENCHMARK COMPLETE ===")
-    print(f"Standard TTS : A(raw)={cs['A_std_raw']['avg_accuracy']:.1%} -> B(norm)={cs['B_std_norm']['avg_accuracy']:.1%} ({(cs['B_std_norm']['avg_accuracy']-cs['A_std_raw']['avg_accuracy'])*100:+.1f} pp)")
-    print(f"Latest TTS   : C(raw)={cs['C_exp_raw']['avg_accuracy']:.1%} -> D(norm)={cs['D_exp_norm']['avg_accuracy']:.1%} ({(cs['D_exp_norm']['avg_accuracy']-cs['C_exp_raw']['avg_accuracy'])*100:+.1f} pp)")
-    print("Outcomes (C->D):", res["exp_case_outcomes"])
+    print(
+        f"Standard TTS (Standardized) : A(raw)={cs['A_std_raw']['avg_accuracy']:.1%} -> "
+        f"B(norm)={cs['B_std_norm']['avg_accuracy']:.1%} "
+        f"({(cs['B_std_norm']['avg_accuracy']-cs['A_std_raw']['avg_accuracy'])*100:+.1f} pp) | "
+        f"Strict: {cs['A_std_raw']['avg_strict_token_accuracy']:.1%} -> {cs['B_std_norm']['avg_strict_token_accuracy']:.1%}"
+    )
+    print(
+        f"Latest TTS   (Standardized) : C(raw)={cs['C_exp_raw']['avg_accuracy']:.1%} -> "
+        f"D(norm)={cs['D_exp_norm']['avg_accuracy']:.1%} "
+        f"({(cs['D_exp_norm']['avg_accuracy']-cs['C_exp_raw']['avg_accuracy'])*100:+.1f} pp) | "
+        f"Strict: {cs['C_exp_raw']['avg_strict_token_accuracy']:.1%} -> {cs['D_exp_norm']['avg_strict_token_accuracy']:.1%}"
+    )
+    print("Outcomes (C->D, Standardized):", res["exp_case_outcomes"])
+    print("Outcomes (C->D, Strict):      ", res["exp_strict_case_outcomes"])
     for cat in res["categories"]:
-        print(f"  {cat['category']:26s} | Std: {cat['A_std_raw']:.0%}->{cat['B_std_norm']:.0%} ({cat['std_delta_pp']:+.1f}pp) | Latest: {cat['C_exp_raw']:.0%}->{cat['D_exp_norm']:.0%} ({cat['exp_delta_pp']:+.1f}pp)")
+        print(
+            f"  {cat['category']:26s} | Std: {cat['A_std_raw']:.1%}->{cat['B_std_norm']:.1%} ({cat['std_delta_pp']:+.1f}pp) | "
+            f"Latest: {cat['C_exp_raw']:.1%}->{cat['D_exp_norm']:.1%} ({cat['exp_delta_pp']:+.1f}pp)"
+        )

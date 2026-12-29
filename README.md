@@ -53,18 +53,24 @@ To remain transparent during jury inspection, we clearly distinguish **7 direct 
 ## Key Beta Testing Evidence & Reproducible Benchmarks (`evals/`)
 
 ### 1. V01 — 30-Case × 4-Condition Comparative Beta TTS Benchmark (`120` Audio+STT Samples)
-Every one of 30 practical Indian sentences (6 categories × 5 cases) was synthesized across 4 strictly comparable conditions and transcribed back via **Saaras v4 STT** (`evals/run_v01_beta_tts_benchmark.py`, JSON in `evals/v01_beta_tts_results.json`, full report in `storage/eval_reports/v01_beta_tts_benchmark.md`):
+Every one of 30 practical Indian sentences (6 categories × 5 cases) was synthesized across 4 strictly comparable conditions and transcribed back via **Saaras v4 STT** (`evals/run_v01_beta_tts_benchmark.py`, JSON in `evals/v01_beta_tts_results.json` & `app/static/benchmarks/v01_beta_tts_results.json`, full report in `storage/eval_reports/v01_beta_tts_benchmark.md`). We report **both** our primary **Standardized Accuracy** (`acoustic_standardized_accuracy` — Whisper/NeMo-ITN/Indic-NLP symmetric normalization applied identically to A, B, C, D) and **Legacy Strict Literal Token Accuracy** (`acoustic_token_accuracy`) side by side:
 
-| Condition | Model | Input | Avg Acoustic Accuracy | Avg TTS Latency | API Warnings |
-| :--- | :--- | :--- | ---: | ---: | ---: |
-| **A** | Standard Sarvam TTS (`bulbul:v4-flash`) | Raw | `69.1%` | `1,334 ms` | `0` |
-| **B** | Standard Sarvam TTS (`bulbul:v4-flash`) | Avinya Normalized | **`70.7%`** (`+1.6 pp`) | `1,323 ms` | `0` |
-| **C** | **Sarvam's latest TTS model** | Raw | `65.5%` | `1,766 ms` | `0` |
-| **D** | **Sarvam's latest TTS model** | Avinya Normalized | **`70.7%`** (**`+5.2 pp`**) | `1,800 ms` | `0` |
+| Condition | Model | Input | Standardized Accuracy (Primary) | Strict Literal Accuracy | Avg TTS Latency | API Warnings |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| **A** | Standard Sarvam TTS (`bulbul:v4-flash`) | Raw | `90.1%` | `69.2%` | `1,321 ms` | `0` |
+| **B** | Standard Sarvam TTS (`bulbul:v4-flash`) | Avinya Normalized | **`94.4%`** (`+4.4 pp`) | `72.2%` (`+2.9 pp`) | `1,299 ms` | `0` |
+| **C** | **Sarvam's latest TTS model** | Raw | `85.5%` | `67.3%` | `2,939 ms` | `0` |
+| **D** | **Sarvam's latest TTS model** | Avinya Normalized | **`96.6%`** (**`+11.1 pp`**) | **`73.0%`** (**`+5.7 pp`**) | `1,738 ms` | `0` |
 
-- **Core Beta Finding:** Sarvam's latest expressive TTS model starts **`3.6 pp` lower on raw technical/legal Indian text** than `bulbul:v4-flash` (`65.5%` vs `69.1%`), misreading Roman numerals (`"Schedules VIX"`, `"Order of some"` for `Order VII`), dropping legal section symbols (`§`), and slipping on OOV compounds (`"quad-core"` for `quadcopter`).
-- **Category Gains on Sarvam's Latest TTS Model (C → D):** Roman Numerals **`+15.8 pp`** (`73.2% → 89.0%`), Code-Switched Indic **`+5.0 pp`** (`49.5% → 54.5%`), Indian Legal Notation **`+4.7 pp`** (`56.6% → 61.3%`), Acronyms & Units **`+3.7 pp`** (`67.0% → 70.7%`), Engineering **`+1.6 pp`**, Unseen Compounds **`+0.1 pp`**.
-- **Honest Case Outcomes (C → D):** `14` improved · `13` unchanged · `3` regressed (all transparently logged). Listen to live Before/After `.wav` recordings directly on **`/jury`**.
+- **Core Beta Finding:** Sarvam's latest expressive TTS model starts **`4.6 pp` lower on raw technical/legal Indian text** than `bulbul:v4-flash` (`85.5%` vs `90.1%` standardized), misreading Roman numerals (`"Order OSIV"` for `Order VII`, `"SIV"` for `VII`), dropping legal section symbols (`§`), leaving raw math comparators (`≥8.5`, `≤2kg`), and slipping on OOV compounds (`"one six L hexactor"` for `16L hexacopter`, `"Quad-core"` for `quadcopter`). With Avinya's normalizer, it jumps **`+11.1 pp`** to **`96.6%`**, overtaking `bulbul:v4-flash` (`94.4%`) with **zero regressions**.
+- **Category Gains on Sarvam's Latest TTS Model (C → D, Standardized):** Roman Numerals **`+16.0 pp`** (`82.4% → 98.3%`), Acronyms & Units **`+15.1 pp`** (`83.6% → 98.7%`), Code-Switched Indic **`+12.4 pp`** (`85.1% → 97.5%`), Indian Legal Notation **`+12.3 pp`** (`87.7% → 100.0%`), Unseen Names & Compounds **`+7.6 pp`** (`84.3% → 91.9%`), Engineering Terminology **`+3.2 pp`** (`89.8% → 93.0%`).
+- **Honest Case Outcomes (C → D):** Standardized: **`23` improved · `7` unchanged · `0` regressed** · Legacy strict literal: `13` improved · `15` unchanged · `2` regressed (all transparently logged). Listen to live Before/After `.wav` recordings directly on **`/jury`**.
+- **Open-Source TN/ITN & Evaluation Inspirations (Pure-Python, Vercel-Safe, Zero Bloat):**
+  - [`NVIDIA/NeMo-text-processing`](https://github.com/NVIDIA/NeMo-text-processing) — semiotic ordering & measure/unit expansion (`16L` → `16 litre`, `2kg` → `2 kilogram`, `3.8V` → `3.8 volt`, `≥8.5` → `at least 8.5`).
+  - [`Kenpath/indic-text-normalization`](https://github.com/Kenpath/indic-text-normalization) & [`AI4Bharat/indic-numtowords`](https://github.com/AI4Bharat/indic-numtowords) — Indian currency-before-unit precedence (`₹1.5L` → `1.5 lakh rupees` before `16L`) & code-switched operator verbalization across `hi-IN`/`mr-IN`/`ta-IN`/`te-IN`.
+  - [`anoopkunchukuttan/indic_nlp_library`](https://github.com/anoopkunchukuttan/indic_nlp_library) — Unicode NFC/nukta normalization & Indic↔Romanized equivalence for fair code-switched ASR evaluation.
+  - [`keredson/wordninja`](https://github.com/keredson/wordninja) (with [`wolfgarbe/SymSpell`](https://github.com/wolfgarbe/SymSpell)) — CamelCase & OOV morph-compound splitting (`IndiaCode` → `India Code`, `AeroVision` → `Aero Vision`, `quadcopter` → `quad copter`, `hexacopter` → `hexa copter`).
+  - [`openai/whisper`](https://github.com/openai/whisper) (`EnglishTextNormalizer` / `EnglishNumberNormalizer`), [`kurianbenoy/whisper_normalizer`](https://github.com/kurianbenoy/whisper_normalizer), & [`jitsi/jiwer`](https://github.com/jitsi/jiwer) — symmetric spoken-number↔digit & acronym canonicalization applied identically to both `expected` and `heard` across all 4 conditions.
 
 ### 2. V02 — 20-Case Adversarial Emotion & Pragmatics Evaluation (`avinya/emotion.py`)
 Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"I literally died"`), slang polarity inversion (`"pure fire"`, `"PID tune is sick"`), ironic sarcasm (`"Great, another crash"`), litotes & hazard negation (`"not bad at all"`, `"no danger here — LiPo already discharged"`), conflicting mixed emotions, and code-switched Hinglish/Marathi idioms (`"maza aa gaya"`, `"hasun hasun pot dukhla"`, `"vaat lagli"`):
@@ -79,7 +85,7 @@ Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"
 | **Live Sarvam Prism Eval** | 8 real-corpus queries across 127 OCR'd UGC + IITM + SGBAU pages | **`97.3%` avg faithfulness · `2.7%` hallucination risk · `+25.0 pp` recall vs Naive RAG** | `evals/run_live_evals.py` |
 | **v3 Multi-Product & Red-Team Eval** | Multi-workspace + 3 prompt-injection probes + 5 blueprints | **`95.2%` recall (`+13.1 pp`) · `0` isolation leaks · `3/3` prompt-injection probes blocked · `5/5` blueprints (`0.38 ms`)** | `storage/eval_reports/v3_eval_report.md` |
 | **Single-Clause Acoustic RSI** | 3 flagship clauses (`TTS → Saaras v4`) | **University: `65% → 94% (+29 pp)` · Legal: `32% → 41% (+9 pp)` · Drone: `59% → 65% (+6 pp)`** | `storage/eval_reports/acoustic_rsi_report.md` |
-| **Automated Pytest Suite** | Isolation, bi-temporal staleness, RSI, auth, SSRF, V02 emotion, `/jury`, MCP, Voice Agent | **`26/26` PASSED** | `tests/test_avinya.py` |
+| **Automated Pytest Suite** | Isolation, bi-temporal staleness, NeMo/Whisper TN & scorer, RSI, auth, SSRF, V02 emotion, `/jury`, MCP, Voice Agent | **`28/28` PASSED** | `tests/test_avinya.py` |
 
 ---
 

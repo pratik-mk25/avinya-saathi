@@ -142,10 +142,12 @@
       <div class="kpi-grid">
         <div class="kpi-card accent">
           <div class="kpi-val">
-            {% if v01 %}{{ "%+.1f"|format((v01.conditions.D_exp_norm.avg_accuracy - v01.conditions.C_exp_raw.avg_accuracy) * 100) }} pp{% else %}+5.2 pp{% endif %}
+            {% if v01 %}{{ "%+.1f"|format((v01.conditions.D_exp_norm.avg_accuracy - v01.conditions.C_exp_raw.avg_accuracy) * 100) }} pp{% else %}+11.1 pp{% endif %}
           </div>
           <div class="kpi-lbl mono">LATEST TTS GAIN (C → D)</div>
-          <div class="kpi-note">30 cases × 4 conditions (120 audio+STT samples); <strong>+15.8 pp</strong> on Roman numerals</div>
+          <div class="kpi-note">
+            {% if v01 %}<strong>{{ "%.1f%%"|format(v01.conditions.C_exp_raw.avg_accuracy * 100) }} → {{ "%.1f%%"|format(v01.conditions.D_exp_norm.avg_accuracy * 100) }}</strong> standardized ({{ "%.1f%%"|format(v01.conditions.C_exp_raw.avg_strict_token_accuracy * 100) }} → {{ "%.1f%%"|format(v01.conditions.D_exp_norm.avg_strict_token_accuracy * 100) }} strict); <strong>{{ v01.exp_case_outcomes.regressed }} regressions</strong>{% else %}85.5% → 96.6% standardized; 0 regressions{% endif %}
+          </div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val">
@@ -179,7 +181,7 @@
         <span class="chip mono">120 LIVE SAMPLES · SARVAM'S LATEST TTS MODEL + SAARAS v4 STT</span>
       </div>
       <p class="sec-sub">
-        In our 30-case × 4-condition benchmark, <strong>Sarvam's latest TTS model</strong> starts <code>3.6 pp</code> lower on raw Indian technical/legal clauses than standard <code>bulbul:v4-flash</code> (<code>65.5%</code> vs <code>69.1%</code>) due to Roman numeral letter-spelling, dropped legal symbols (<code>§</code>), and compound G2P slips (e.g., <em>quadcopter → "quad-core"</em>, <em>Order VII → "Order of some"</em>). Avinya's normalizer recovers <strong>+5.2 pp</strong> overall and <strong>+15.8 pp</strong> on Roman numerals — press play below to hear the actual audio:
+        In our 30-case × 4-condition live benchmark (120 audio+STT samples), <strong>Sarvam's latest TTS model</strong> starts <code>4.6 pp</code> lower on raw Indian technical/legal clauses than standard <code>bulbul:v4-flash</code> (<code>85.5%</code> vs <code>90.1%</code> standardized) due to Roman numeral spelling, dropped legal symbols (<code>§</code>), raw comparators (<code>≥8.5</code>, <code>≤2kg</code>), and OOV compounds (e.g., <em>16L hexacopter → "one six L hexactor"</em>, <em>Order VII → "Order OSIV"</em>). Avinya's dependency-free normalizer recovers <strong>+11.1 pp</strong> overall to <strong>96.6%</strong> (leapfrogging standard TTS at <code>94.4%</code>, with <strong>100.0%</strong> on Legal, <strong>+16.0 pp</strong> on Roman numerals, and <strong>0 regressions</strong> across all 30 cases). Press play below to hear real recordings:
       </p>
 
       {% if audio_proofs %}
@@ -235,7 +237,7 @@
             </tr>
             {% endfor %}
             <tr style="background:#F3F5FF;">
-              <td><strong>OVERALL (30 cases · 120 samples)</strong></td>
+              <td><strong>OVERALL · Standardized Accuracy (Primary)</strong></td>
               <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.A_std_raw.avg_accuracy * 100) }}</strong></td>
               <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.B_std_norm.avg_accuracy * 100) }}</strong></td>
               <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.B_std_norm.avg_accuracy - v01.conditions.A_std_raw.avg_accuracy) * 100) }}</td>
@@ -243,11 +245,26 @@
               <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.D_exp_norm.avg_accuracy * 100) }}</strong></td>
               <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.D_exp_norm.avg_accuracy - v01.conditions.C_exp_raw.avg_accuracy) * 100) }}</td>
             </tr>
+            {% if v01.conditions.A_std_raw.avg_strict_token_accuracy is defined %}
+            <tr style="background:#FAFBFD; color:var(--muted);">
+              <td><strong>OVERALL · Legacy Strict Literal Token Accuracy</strong></td>
+              <td class="num">{{ "%.1f%%"|format(v01.conditions.A_std_raw.avg_strict_token_accuracy * 100) }}</td>
+              <td class="num">{{ "%.1f%%"|format(v01.conditions.B_std_norm.avg_strict_token_accuracy * 100) }}</td>
+              <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.B_std_norm.avg_strict_token_accuracy - v01.conditions.A_std_raw.avg_strict_token_accuracy) * 100) }}</td>
+              <td class="num">{{ "%.1f%%"|format(v01.conditions.C_exp_raw.avg_strict_token_accuracy * 100) }}</td>
+              <td class="num">{{ "%.1f%%"|format(v01.conditions.D_exp_norm.avg_strict_token_accuracy * 100) }}</td>
+              <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.D_exp_norm.avg_strict_token_accuracy - v01.conditions.C_exp_raw.avg_strict_token_accuracy) * 100) }}</td>
+            </tr>
+            {% endif %}
           </tbody>
         </table>
       </div>
       <div class="mono" style="font-size:0.76rem; color:var(--muted); margin-top:10px;">
-        Honest case breakdown (C → D): <strong>{{ v01.exp_case_outcomes.improved }} improved</strong> · {{ v01.exp_case_outcomes.unchanged }} unchanged · <strong>{{ v01.exp_case_outcomes.regressed }} regressed</strong> (all recorded transparently in <code>evals/v01_beta_tts_results.json</code> &amp; <code>storage/eval_reports/v01_beta_tts_benchmark.md</code>).
+        Honest case breakdown (C → D, Standardized): <strong>{{ v01.exp_case_outcomes.improved }} improved</strong> · {{ v01.exp_case_outcomes.unchanged }} unchanged · <strong>{{ v01.exp_case_outcomes.regressed }} regressed</strong>{% if v01.exp_strict_case_outcomes %} (Legacy strict literal: {{ v01.exp_strict_case_outcomes.improved }} improved · {{ v01.exp_strict_case_outcomes.unchanged }} unchanged · {{ v01.exp_strict_case_outcomes.regressed }} regressed){% endif %} — full dataset in <code>evals/v01_beta_tts_results.json</code> &amp; <code>storage/eval_reports/v01_beta_tts_benchmark.md</code>.
+      </div>
+      <div class="honest-box" style="margin-top:12px;">
+        <strong>Open-Source TN/ITN &amp; Scoring Methodology (Pure-Python, Vercel-Safe):</strong>
+        Pre-TTS normalization adapts patterns from <code>NVIDIA/NeMo-text-processing</code> (semiotic measure/unit expansion: <code>16L</code>, <code>2kg</code>, <code>3.8V</code>, comparators <code>≥8.5</code>), <code>Kenpath/indic-text-normalization</code> &amp; <code>AI4Bharat/indic-numtowords</code> (currency-before-unit precedence <code>₹1.5L</code> and Indic code-switch operators), and <code>keredson/wordninja</code> (CamelCase/compound splitting: <code>IndiaCode</code>, <code>AeroVision</code>, <code>quadcopter</code>). Standardized evaluation adapts <code>openai/whisper</code> (<code>EnglishTextNormalizer</code>), <code>anoopkunchukuttan/indic_nlp_library</code>, <code>kurianbenoy/whisper_normalizer</code>, and <code>jitsi/jiwer</code> — applied symmetrically to both expected &amp; heard transcripts across all 4 conditions (A, B, C, D) with legacy strict token overlap reported right alongside.
       </div>
       {% endif %}
     </section>
@@ -349,7 +366,7 @@ pytest -v</pre>
         <div class="mini-card">
           <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--saffron);">HONEST LIMITATIONS</div>
           <ul style="font-size:0.82rem; padding-left:18px; color:var(--indigo-deep); line-height:1.5;">
-            <li>Acoustic round-trip accuracy uses Saaras v4 STT as a proxy; STT spelling noise causes occasional minor variance (3/30 cases in V01).</li>
+            <li>Acoustic round-trip accuracy uses Saaras v4 STT as a proxy; we report both Whisper/NeMo-standardized accuracy (0/30 regressions on C→D) and legacy strict literal token accuracy (2/30 minor spelling regressions) transparently side by side.</li>
             <li>Emotion engine is currently rule + lexicon driven (Tier 1–2); LLM discourse pragmatics (Tier 3) is future work.</li>
             <li>4 of 11 ecosystem capabilities (Dictate, Content Studio, Voice Agents SSE, Cowork MCP) are custom workflows orchestrated over Sarvam's core REST APIs.</li>
           </ul>

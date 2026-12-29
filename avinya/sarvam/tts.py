@@ -66,6 +66,55 @@ SUFFIXED_ROMAN_RE = re.compile(
     flags=re.I,
 )
 
+# Technical / brand CamelCase tokens that must NOT be split into separate words
+CAMELCASE_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "LiPo",
+        "Li-Ion",
+        "DigiLocker",
+        "Digilocker",
+        "B.Tech",
+        "M.Tech",
+        "e-FIR",
+        "iOS",
+        "macOS",
+        "iPhone",
+        "iPad",
+        "mAh",
+        "kWh",
+        "MHz",
+        "GHz",
+        "dBm",
+        "pH",
+        "WhatsApp",
+        "YouTube",
+        "GitHub",
+        "PyTorch",
+        "FastAPI",
+        "OpenAI",
+        "ChatGPT",
+        "JavaScript",
+        "TypeScript",
+        "GraphRAG",
+    }
+)
+
+_CAMELCASE_TOKEN_RE = re.compile(r"\b[A-Za-z]*[a-z][A-Z][A-Za-z]*\b")
+_CAMELCASE_SPLIT_RE = re.compile(r"(?<=[a-z])(?=[A-Z])")
+_ADJACENT_ACRONYM_RE = re.compile(r"(?<![A-Za-z])((?:[A-Z]\s+){2,}[A-Z])\s+([A-Z]{2,}\b)")
+
+
+def _split_camelcase_oov(text: str) -> str:
+    """Split CamelCase OOV compound names (e.g., IndiaCode -> India Code, AeroVision -> Aero Vision)."""
+
+    def _repl(match: re.Match[str]) -> str:
+        tok = match.group(0)
+        if tok in CAMELCASE_ALLOWLIST:
+            return tok
+        return _CAMELCASE_SPLIT_RE.sub(" ", tok)
+
+    return _CAMELCASE_TOKEN_RE.sub(_repl, text)
+
 
 @dataclass
 class TTSResult:
@@ -135,19 +184,42 @@ def normalize_for_speech(text: str, language_code: str = "en-IN") -> str:
     out = PREFIXED_ROMAN_RE.sub(_replace_prefixed, text)
     out = SUFFIXED_ROMAN_RE.sub(_replace_suffixed, out)
 
-    # Expand legal/regulatory shorthand symbols into speakable phrasing
+    # 1. Legal/regulatory section symbol & Indian currency (currency BEFORE unit 'L'!)
     out = re.sub(r"§\s*(\d+(?:\.\d+)*)", r"Section \1", out)
-    out = re.sub(r"(?:>=|≥)\s*(\d+(?:\.\d+)?)\s*%", r"at least \1 percent", out)
-    out = re.sub(r"(?:<=|≤)\s*(\d+(?:\.\d+)?)", r"up to \1", out)
     out = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Ll]\b", r"\1 lakh rupees", out)
+    out = re.sub(r"₹\s*(\d+(?:\.\d+)?)\s*[Cc][Rr]\b", r"\1 crore rupees", out)
 
-    # Apply RSI-verified pronunciation lexicon (e.g., BNS, BNSS, CPC, SGBAU, AIS-156)
+    # 2. Comparators (>=, ≥, <=, ≤) with OR without '%' + standalone '%' (English & Indic code-switch safe)
+    out = re.sub(r"(?:>=|≥)\s*(\d+(?:\.\d+)?)\s*%", r"at least \1 percent", out)
+    out = re.sub(r"(?:<=|≤)\s*(\d+(?:\.\d+)?)\s*%", r"up to \1 percent", out)
+    out = re.sub(r"(?:>=|≥)\s*(\d+(?:\.\d+)?)", r"at least \1", out)
+    out = re.sub(r"(?:<=|≤)\s*(\d+(?:\.\d+)?)", r"up to \1", out)
+    out = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"\1 percent", out)
+    out = out.replace("≥", " at least ").replace("≤", " up to ").replace("§", " Section ")
+
+    # 3. NeMo-style measure/unit expansion (decimal-only V preserves '5V' hardware shorthand)
+    out = re.sub(r"(?<![₹$\d.\w])(\d+(?:\.\d+)?)\s*L\b", r"\1 litre", out)
+    out = re.sub(r"(?<!\w)(\d+(?:\.\d+)?)\s*kg\b", r"\1 kilogram", out, flags=re.I)
+    out = re.sub(r"(?<!\w)(\d+(?:\.\d+)?)\s*km\b", r"\1 kilometre", out, flags=re.I)
+    out = re.sub(r"(?<!\w)(\d+(?:\.\d+)?)\s*mAh\b", r"\1 milliamp hour", out)
+    out = re.sub(r"(?<!\w)(\d+(?:\.\d+)?)\s*MHz\b", r"\1 megahertz", out)
+    out = re.sub(r"(?<!\w)(\d+(?:\.\d+)?)\s*GHz\b", r"\1 gigahertz", out)
+    out = re.sub(r"(?<!\w)(\d+\.\d+)\s*V\b", r"\1 volt", out)
+
+    # 4. General CamelCase OOV compound splitting (DigitalSky, SpeedyBee, IndiaCode, AeroVision)
+    out = _split_camelcase_oov(out)
+
+    # 5. Apply RSI-verified pronunciation lexicon (e.g., BNS, BNSS, CPC, SGBAU, SSGMCE, AISI, AIS-156)
     try:
         from avinya.rsi import SpeechLexicon
 
         out = SpeechLexicon().apply(out)
     except Exception:
         pass
+
+    # 6. Insert a micro-pause comma between a spaced letter acronym and an adjacent uppercase acronym
+    #    (e.g. 'S G B A U NEP' -> 'S G B A U, NEP') so TTS does not fuse them into 'SGBAUNEP'.
+    out = _ADJACENT_ACRONYM_RE.sub(r"\1, \2", out)
 
     out = re.sub(r"\s+", " ", out).strip()
     return out

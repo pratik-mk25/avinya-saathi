@@ -200,7 +200,15 @@ def normalize_for_speech(text: str, language_code: str = "en-IN") -> str:
             return f"{v1}{sep}{v2} {expanded_label}"
         return f"{v1} {expanded_label}"
 
-    out = PREFIXED_ROMAN_RE.sub(_replace_prefixed, text)
+    # 0. Conversational speech-rhythm cleanup (strip markdown & awkward written Latin abbreviations)
+    out = re.sub(r"[*_`]+", "", text)
+    out = re.sub(r"\be\.g\.,?\s*", "for example, ", out, flags=re.I)
+    out = re.sub(r"\bi\.e\.,?\s*", "that is, ", out, flags=re.I)
+    out = re.sub(r"\betc\.", "and so on", out, flags=re.I)
+    out = re.sub(r"\bapprox\.?\s*", "about ", out, flags=re.I)
+    out = re.sub(r"\bB\.E\.?\s*/\s*B\.Tech\.?", "B E or B Tech", out, flags=re.I)
+
+    out = PREFIXED_ROMAN_RE.sub(_replace_prefixed, out)
     out = SUFFIXED_ROMAN_RE.sub(_replace_suffixed, out)
 
     # 1. Legal/regulatory section symbol & Indian currency (currency BEFORE unit 'L'!)

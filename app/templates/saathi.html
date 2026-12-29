@@ -87,7 +87,7 @@
       </div>
 
       <div class="orb-card">
-        <button id="orbBtn" class="orb-btn" onclick="toggleRecording()" aria-label="Tap to Talk">
+        <button id="orbBtn" class="orb-btn" onclick="toggleRecording()" aria-label="Tap to Talk (Spacebar shortcut)" style="transition: transform 90ms ease-out, box-shadow 120ms ease-out;">
           <svg width="56" height="56" viewBox="0 0 12 12" shape-rendering="crispEdges">
             <rect x="4" y="1" width="4" height="6" fill="#FBFAFA"/>
             <rect x="5" y="2" width="2" height="1" fill="#E96C2F"/>
@@ -99,7 +99,13 @@
             <rect x="3" y="11" width="6" height="1" fill="#E96C2F"/>
           </svg>
         </button>
-        <div id="tapStatus" class="tap-status mono">● TAP TO TALK IN YOUR LANGUAGE</div>
+        <div id="tapStatus" class="tap-status mono">● TAP MIC OR PRESS SPACE TO TALK</div>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; margin-top:4px;">
+          <label class="mono" style="font-size:0.72rem; font-weight:800; color:var(--indigo-deep); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input id="autoVadToggle" type="checkbox" checked /> Auto-Stop on Silence (Hands-Free)
+          </label>
+          <button id="speedBtn" type="button" class="cite-tag mono" style="cursor:pointer;" onclick="cyclePlaybackSpeed()">Voice: 1.0×</button>
+        </div>
         <audio id="replyAudio" controls style="display:none; width: 100%;"></audio>
       </div>
 
@@ -246,9 +252,53 @@
       document.body.classList.toggle("high-contrast");
     }
 
+    let vadAudioCtx = null;
+    let vadRafId = null;
+    let voicePlaybackRate = 1.0;
+
+    function cyclePlaybackSpeed() {
+      voicePlaybackRate = voicePlaybackRate === 1.0 ? 1.15 : (voicePlaybackRate === 1.15 ? 0.92 : 1.0);
+      const btn = document.getElementById("speedBtn");
+      if (btn) btn.textContent = `Voice: ${voicePlaybackRate.toFixed(voicePlaybackRate === 1.0 ? 1 : 2)}×`;
+      const audioEl = document.getElementById("replyAudio");
+      if (audioEl) audioEl.playbackRate = voicePlaybackRate;
+    }
+
+    function stopVadMonitor() {
+      if (vadRafId) {
+        cancelAnimationFrame(vadRafId);
+        vadRafId = null;
+      }
+      if (vadAudioCtx) {
+        vadAudioCtx.close().catch(() => {});
+        vadAudioCtx = null;
+      }
+      const orb = document.getElementById("orbBtn");
+      if (orb) orb.style.transform = "";
+    }
+
+    function stopActiveRecording() {
+      stopVadMonitor();
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+      isRecording = false;
+      const orb = document.getElementById("orbBtn");
+      if (orb) orb.classList.remove("recording");
+      const status = document.getElementById("tapStatus");
+      if (status) status.textContent = "● HEARING & CHECKING VERIFIED RULES...";
+    }
+
     async function toggleRecording() {
       const orb = document.getElementById("orbBtn");
       const status = document.getElementById("tapStatus");
+      const audioEl = document.getElementById("replyAudio");
+
+      // Instant barge-in: silence any currently playing reply when user starts talking
+      if (audioEl && !audioEl.paused) {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      }
 
       if (!isRecording) {
         try {
@@ -257,6 +307,7 @@
           mediaRecorder = new MediaRecorder(stream);
           mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
           mediaRecorder.onstop = async () => {
+            stopVadMonitor();
             stream.getTracks().forEach(t => t.stop());
             const blob = new Blob(recordedChunks, { type: "audio/webm" });
             await sendVoiceQuery(blob);
@@ -264,17 +315,73 @@
           mediaRecorder.start();
           isRecording = true;
           orb.classList.add("recording");
-          status.textContent = "● LISTENING... TAP TO STOP";
+          const autoVad = document.getElementById("autoVadToggle")?.checked;
+          status.textContent = autoVad
+            ? "● LISTENING... SPEAK NATURALLY (AUTO-STOPS ON SILENCE)"
+            : "● LISTENING... TAP TO STOP";
+
+          // Real-time WebAudio voice energy meter + hands-free silence auto-stop (VAD)
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              vadAudioCtx = new AudioCtx();
+              const src = vadAudioCtx.createMediaStreamSource(stream);
+              const analyser = vadAudioCtx.createAnalyser();
+              analyser.fftSize = 256;
+              src.connect(analyser);
+              const buf = new Uint8Array(analyser.fftSize);
+              const startedAt = performance.now();
+              let sawSpeech = false;
+              let lastSpeechAt = startedAt;
+
+              const tick = () => {
+                if (!isRecording) return;
+                analyser.getByteTimeDomainData(buf);
+                let sumSq = 0;
+                for (let i = 0; i < buf.length; i++) {
+                  const v = (buf[i] - 128) / 128;
+                  sumSq += v * v;
+                }
+                const rms = Math.sqrt(sumSq / buf.length);
+                const scale = Math.min(1.16, 1 + rms * 1.4);
+                orb.style.transform = `scale(${scale.toFixed(3)})`;
+                const now = performance.now();
+                if (rms > 0.025) {
+                  sawSpeech = true;
+                  lastSpeechAt = now;
+                }
+                const autoEnabled = document.getElementById("autoVadToggle")?.checked;
+                if (autoEnabled && sawSpeech && (now - startedAt) > 1500 && (now - lastSpeechAt) > 1400) {
+                  stopActiveRecording();
+                  return;
+                }
+                if ((now - startedAt) > 18000) {
+                  stopActiveRecording();
+                  return;
+                }
+                vadRafId = requestAnimationFrame(tick);
+              };
+              vadRafId = requestAnimationFrame(tick);
+            }
+          } catch (_) {}
         } catch (err) {
           status.textContent = "MIC UNAVAILABLE — USE QUICK CHIPS OR TYPE BELOW";
         }
       } else {
-        mediaRecorder.stop();
-        isRecording = false;
-        orb.classList.remove("recording");
-        status.textContent = "● THINKING WITH SARVAM AI...";
+        stopActiveRecording();
       }
     }
+
+    // Hands-free Spacebar push-to-talk / barge-in shortcut (ignored when typing in inputs)
+    document.addEventListener("keydown", (ev) => {
+      if (ev.code === "Space" && !ev.repeat) {
+        const tag = (document.activeElement?.tagName || "").toUpperCase();
+        if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && tag !== "BUTTON") {
+          ev.preventDefault();
+          toggleRecording();
+        }
+      }
+    });
 
     async function sendVoiceQuery(blob) {
       const lang = document.getElementById("langSelect").value;
@@ -284,6 +391,7 @@
       fd.append("language_code", lang);
       fd.append("workspace_id", wsId);
       fd.append("expressive_tts", "true");
+      fd.append("history_json", JSON.stringify(conversationHistory.slice(-3)));
 
       const res = await fetch("/api/saathi/voice", { method: "POST", body: fd });
       const data = await res.json();
@@ -418,8 +526,11 @@
         if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
         lastAudioUrl = URL.createObjectURL(blob);
         audioEl.src = lastAudioUrl;
+        audioEl.playbackRate = voicePlaybackRate;
         audioEl.style.display = "block";
         replayBtn.disabled = false;
+        audioEl.onplay = () => { status.textContent = "● SPEAKING REPLY... (TAP MIC OR SPACE TO INTERRUPT)"; };
+        audioEl.onended = () => { status.textContent = "● TAP MIC OR PRESS SPACE TO TALK"; };
         audioEl.play().catch(() => {});
       } else {
         replayBtn.disabled = true;

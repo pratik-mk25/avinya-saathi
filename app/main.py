@@ -562,10 +562,17 @@ async def saathi_ask_voice(
     workspace_id: str = Form("ssgmce_shegaon"),
     institution: Optional[str] = Form(None),
     expressive_tts: bool = Form(True),
+    history_json: str = Form("[]"),
 ):
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+    try:
+        parsed_history = json.loads(history_json) if history_json else []
+        if not isinstance(parsed_history, list):
+            parsed_history = []
+    except Exception:
+        parsed_history = []
     try:
         answer = pipeline.ask_voice(
             audio_bytes=audio_bytes,
@@ -574,6 +581,7 @@ async def saathi_ask_voice(
             workspace_id=workspace_id,
             institution=institution,
             expressive_tts=expressive_tts,
+            history=parsed_history,
         )
         return answer.model_dump()
     except SarvamServiceError as exc:

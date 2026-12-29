@@ -731,6 +731,7 @@ class AvinyaPipeline:
         workspace_id: str = "ssgmce_shegaon",
         institution: str | None = None,
         expressive_tts: bool = True,
+        history: list[dict[str, str]] | None = None,
     ) -> SaathiAnswer:
         """End-to-end Talk-First Loop: Saaras v4 STT -> Isolated Workspace Graph -> Prism -> TTS."""
         chosen_lang = language_code if language_code in SUPPORTED_LANGUAGES else "en-IN"
@@ -761,6 +762,7 @@ class AvinyaPipeline:
             institution=institution,
             include_audio=True,
             expressive_tts=expressive_tts,
+            history=history,
         )
         if "Saaras v4 STT" not in answer.sarvam_products_used:
             answer.sarvam_products_used.insert(0, "Saaras v4 STT")

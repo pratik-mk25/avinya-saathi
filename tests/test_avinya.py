@@ -750,3 +750,17 @@ def test_eval03b_hindi_vs_marathi_devanagari_separation():
     assert _detect_indic_script_lang(mr_text) == "mr-IN"
     assert _matches_target_script(mr_text, "hi-IN") is False
     assert _matches_target_script(hi_text, "mr-IN") is False
+
+
+def test_conversational_speech_rhythm_cleanup_and_voice_ui_vad():
+    cleaned = normalize_for_speech("**Note:** Check B.E./B.Tech. rules, e.g., approx. 75% attendance, etc.", "en-IN")
+    assert "*" not in cleaned
+    assert "for example" in cleaned
+    assert "about 75 percent" in cleaned
+    assert "and so on" in cleaned
+    assert "B E or B Tech" in cleaned
+
+    r_ui = client.get("/?workspace=vihang_club")
+    assert r_ui.status_code == 200
+    assert "autoVadToggle" in r_ui.text
+    assert "history_json" in r_ui.text

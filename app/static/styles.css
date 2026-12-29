@@ -272,6 +272,15 @@ body.high-contrast .fb-pill {
   animation: avinyaCaretBlink 0.75s infinite;
 }
 
+@keyframes avinyaSpeakingPulse {
+  0%, 100% { box-shadow: 0 0 0 8px rgba(30, 123, 76, 0.28), 0 0 24px rgba(255, 176, 83, 0.4); transform: scale(1); }
+  50% { box-shadow: 0 0 0 18px rgba(30, 123, 76, 0.14), 0 0 34px rgba(233, 108, 47, 0.55); transform: scale(1.045); }
+}
+.orb-btn.speaking {
+  animation: avinyaSpeakingPulse 1.1s ease-in-out infinite;
+  border-color: #6FD39C;
+}
+
 /* Main Grid */
 .container {
   max-width: 1280px;

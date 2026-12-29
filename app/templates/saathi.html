@@ -450,6 +450,55 @@
       if (orb) orb.style.transform = "";
     }
 
+    const THINKING_BACKCHANNELS = {
+      "en-IN": "Got it — checking the exact rule for you…",
+      "mr-IN": "समजलं — आत्ता नेमका नियम तपासतेय…",
+      "hi-IN": "समझ गई — अभी सटीक नियम देखती हूँ…",
+      "ta-IN": "புரிந்தது — சரியான விதியை பார்க்கிறேன்…",
+      "te-IN": "అర్థమైంది — ఖచ్చితమైన నియమం చూస్తున్నాను…",
+      "bn-IN": "বুঝেছি — সঠিক নিয়মটা দেখছি…",
+      "gu-IN": "સમજાઈ ગયું — ચોક્કસ નિયમ જોઉં છું…",
+      "kn-IN": "ಅರ್ಥವಾಯಿತು — ನಿಖರ ನಿಯಮ ನೋಡುತ್ತಿದ್ದೇನೆ…",
+      "ml-IN": "മനസ്സിലായി — കൃത്യമായ നിയമം നോക്കുകയാണ്…",
+      "pa-IN": "ਸਮਝ ਗਈ — ਹੁਣੇ ਸਹੀ ਨਿਯਮ ਦੇਖਦੀ ਹਾਂ…",
+      "od-IN": "ବୁଝିଲି — ସଠିକ୍ ନିୟମ ଦେଖୁଛି…",
+    };
+
+    // KoljaB turndetect.py-inspired adaptive pause threshold:
+    // - Trailing unfinished word ("and", "or", "but", "because", "ani", "aur", "ki") -> wait longer (2.1s)
+    // - Complete question / closing cue -> snappy human handoff (0.95s)
+    function computeAdaptiveSilenceMs(partialText) {
+      const t = String(partialText || "").trim().toLowerCase();
+      if (!t) return 1350;
+      if (/\b(?:and|or|but|because|so|that|if|with|for|to|ani|aur|pan|ki|ya|madhe|mein)\s*$/.test(t)) {
+        return 2100;
+      }
+      if (/[?।.!]$/.test(t) || t.split(/\s+/).length >= 5) {
+        return 950;
+      }
+      return 1350;
+    }
+
+    function playSoftTurnTone(freqStart = 520, freqEnd = 660) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freqStart, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.035, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+        setTimeout(() => ctx.close().catch(() => {}), 200);
+      } catch (_) {}
+    }
+
     function stopActiveRecording() {
       stopVadMonitor();
       stopLiveMicCaptions();
@@ -459,8 +508,13 @@
       isRecording = false;
       const orb = document.getElementById("orbBtn");
       if (orb) orb.classList.remove("recording");
+      playSoftTurnTone(640, 480);
+      const lang = document.getElementById("langSelect")?.value || "en-IN";
+      const bc = THINKING_BACKCHANNELS[lang] || THINKING_BACKCHANNELS["en-IN"];
       const status = document.getElementById("tapStatus");
-      if (status) status.textContent = "● HEARING & CHECKING VERIFIED RULES...";
+      if (status) status.textContent = `● ${bc}`;
+      const sumEl = document.getElementById("verdictSummary");
+      if (sumEl) sumEl.innerHTML = `<span style="color:var(--muted);">${escapeHtml(bc)}</span><span class="live-caret">▌</span>`;
     }
 
     async function toggleRecording() {
@@ -528,7 +582,8 @@
                   lastSpeechAt = now;
                 }
                 const autoEnabled = document.getElementById("autoVadToggle")?.checked;
-                if (autoEnabled && sawSpeech && (now - startedAt) > 1500 && (now - lastSpeechAt) > 1400) {
+                const adaptivePauseMs = computeAdaptiveSilenceMs(liveSpokenPreview);
+                if (autoEnabled && sawSpeech && (now - startedAt) > 1300 && (now - lastSpeechAt) > adaptivePauseMs) {
                   stopActiveRecording();
                   return;
                 }
@@ -711,10 +766,18 @@
         audioEl.style.display = "block";
         replayBtn.disabled = false;
         audioEl.onplay = () => {
+          const orb = document.getElementById("orbBtn");
+          if (orb) orb.classList.add("speaking");
           status.textContent = "● SPEAKING REPLY... (TAP MIC OR SPACE TO INTERRUPT)";
           startLiveReplyTypewriter(replyDisplayText, audioEl);
         };
+        audioEl.onpause = () => {
+          const orb = document.getElementById("orbBtn");
+          if (orb) orb.classList.remove("speaking");
+        };
         audioEl.onended = () => {
+          const orb = document.getElementById("orbBtn");
+          if (orb) orb.classList.remove("speaking");
           stopReplyTypewriter();
           document.getElementById("verdictSummary").textContent = replyDisplayText;
           status.textContent = "● TAP MIC OR PRESS SPACE TO TALK";

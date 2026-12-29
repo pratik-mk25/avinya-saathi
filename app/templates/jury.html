@@ -216,7 +216,7 @@
             {% if intel_after %}{{ intel_after.summary.task_completion_counts }}{% else %}32/32{% endif %}
           </div>
           <div class="kpi-lbl mono">15-PERSONA SWARM</div>
-          <div class="kpi-note">Offline 12.5% → 100% · Live 9/9 · 0.0% code-mix WER · 55/55 CI tests</div>
+          <div class="kpi-note">Offline 12.5% → 100% · Live 9/9 · 0.0% code-mix WER · 56/56 CI tests</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val">11 / 11</div>
@@ -355,7 +355,7 @@
         <article class="tactic-card">
           <div class="tactic-head">
             <span class="tactic-tag mono">TACTIC 09 · 15-PERSONA INTELLIGENCE LAB</span>
-            <span class="tactic-delta mono">12.5% → 100% (32/32) · 55/55 CI</span>
+            <span class="tactic-delta mono">12.5% → 100% (32/32) · 56/56 CI</span>
           </div>
           <div class="tactic-title">Autonomous Multi-Turn Red-Teaming &amp; Continuous Regression Gate</div>
           <div class="tactic-body">Instead of cherry-picking happy paths, we built a 15-persona autonomous swarm (<a href="/intelligence-lab"><code>/intelligence-lab</code></a>) generating dynamic follow-ups across EN/MR/HI/Hinglish, distress, sarcasm, noise, memory, privacy, isolation, and strict jury personas — every discovered failure received a minimal generalized fix and a permanent regression test with unseen paraphrases.</div>
@@ -623,7 +623,7 @@
             <li>All 11 admin write/OCR/scrape routes enforce <code>X-Avinya-Admin-Key</code> in production while keeping read-only inspection open.</li>
             <li>P0 Privacy Access Control permanently scrubbed 50 placement/account docs (<code>0</code> PII leaks) and blocks sensitive queries before generation or web fallback.</li>
             <li>SSRF guard blocks <code>localhost</code>, RFC1918, link-local (<code>169.254.*</code>), and non-HTTP schemes on both <code>/api/admin/scrape</code> and opt-in Live Web Fallback.</li>
-            <li>Per-IP credit-guard rate limiter (<code>30 req/min</code>), <code>55/55</code> pytest CI green, and strict NDA compliance (zero private model IDs in repo/UI).</li>
+            <li>Per-IP credit-guard rate limiter (<code>30 req/min</code>), <code>56/56</code> pytest CI green, and strict NDA compliance (zero private model IDs in repo/UI).</li>
           </ul>
         </div>
         <div class="mini-card">

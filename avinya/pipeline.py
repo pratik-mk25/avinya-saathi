@@ -445,7 +445,7 @@ class AvinyaPipeline:
         institution: str | None = None,
         include_audio: bool = True,
         expressive_tts: bool = True,
-        history: list[dict[str, str]] | None = None,
+        history: list[dict[str, Any]] | None = None,
         allow_web_search: bool = False,
         _record_gap: bool = True,
     ) -> SaathiAnswer:
@@ -466,6 +466,16 @@ class AvinyaPipeline:
                     lines.append(f"Prev Q: {q_prev}")
                 if a_prev:
                     lines.append(f"Prev A: {a_prev[:300]}")
+                srcs = turn.get("sources") or []
+                if isinstance(srcs, list) and srcs:
+                    src_labels = [
+                        f"[{i + 1}] {s.get('name', 'Record')}"
+                        + (f" ({s.get('clause_ref')})" if s.get("clause_ref") else "")
+                        for i, s in enumerate(srcs[:4])
+                        if isinstance(s, dict)
+                    ]
+                    if src_labels:
+                        lines.append("Prev Sources: " + "; ".join(src_labels))
             if lines:
                 history_prefix = (
                     "[Prior conversation turns — reference ONLY if the Current Question below explicitly refers back to them; "
@@ -1138,7 +1148,7 @@ class AvinyaPipeline:
         workspace_id: str = "ssgmce_shegaon",
         institution: str | None = None,
         expressive_tts: bool = True,
-        history: list[dict[str, str]] | None = None,
+        history: list[dict[str, Any]] | None = None,
         allow_web_search: bool = False,
     ) -> SaathiAnswer:
         """End-to-end Talk-First Loop: Saaras v4 STT -> Isolated Workspace Graph -> Prism -> TTS."""

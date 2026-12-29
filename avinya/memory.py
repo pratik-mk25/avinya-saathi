@@ -19,11 +19,11 @@ _ORDINAL_SOURCE_RE = re.compile(
 )
 
 _ANAPHORA_RE = re.compile(
-    r"\b(?:that\s+(?:team|club|division|program|honours|section|rule|document|source|scheme|scholarship|patent|policy|project)|"
-    r"this\s+(?:team|club|division|program|section|rule|document|scheme)|"
-    r"those\s+(?:rules|projects|patents|sections|divisions)|"
-    r"same\s+(?:rule|section|club|program)|"
-    r"tell\s+me\s+more|elaborate|more\s+details|what\s+about\s+(?:the\s+)?|"
+    r"\b(?:that\s+(?:[\w-]+\s+)?(?:team|club|division|program|honours|section|rule|document|source|scheme|scholarship|patent|policy|project)|"
+    r"this\s+(?:[\w-]+\s+)?(?:team|club|division|program|section|rule|document|source|scheme)|"
+    r"those\s+(?:rules|projects|patents|sections|divisions|sources)|"
+    r"same\s+(?:rule|section|club|program|division)|"
+    r"tell\s+me\s+more|elaborate|more\s+details|what\s+about\s+(?:the\s+|it|them)?|"
     r"above|previous(?:ly)?|earlier|you\s+just\s+(?:cited|mentioned)|"
     r"seed\s+spreader\s+patent\s+status|not\s+sure\s+if\s+that['’]?s\s+complete)\b|"
     r"(?:त्या\s+(?:क्लब|विभाग|प्रकल्प|नियम)|त्यामध्ये|यामध्ये|त्यात|त्याबद्दल|"
@@ -53,8 +53,11 @@ _ENTITY_HINT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:attendance|condonation|medical)\b", re.I), "attendance medical condonation"),
 ]
 
-# Detect safety follow-up specifically about "that team" in a hardware/drone club context
-_TEAM_SAFETY_RE = re.compile(r"\b(?:that\s+team|this\s+team)\b.*\b(?:safety|lipo|batter|flight\s+controller|lab)\b", re.I)
+# Detect safety follow-up specifically about "that team" / "that hardware team" in a hardware/drone club context
+_TEAM_SAFETY_RE = re.compile(
+    r"\b(?:that|this)\s+(?:[\w-]+\s+)?(?:team|division|club)\b.*\b(?:safety|lipo|batter|flight\s+controller|lab)\b",
+    re.I,
+)
 
 
 def resolve_contextual_query(

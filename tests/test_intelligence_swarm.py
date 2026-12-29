@@ -361,3 +361,52 @@ def test_saathi_ui_exposes_live_web_fallback_and_detailed_explanation():
     css = client.get("/static/styles.css")
     assert css.status_code == 200
     assert "verdict-WEB_SEARCH" in css.text
+
+
+def test_multiturn_api_accepts_nested_ordered_sources_and_blocks_expanded_pii_early():
+    os.environ["SARVAM_API_KEY"] = ""
+    settings.sarvam_api_key = ""
+    # Regression guard: browser sends nested sources=[{...}] inside history — MUST return HTTP 200 (never 422!)
+    r_mem = client.post(
+        "/api/saathi/ask",
+        json={
+            "question": "What safety precautions does that hardware team follow for LiPo batteries?",
+            "workspace_id": "vihang_club",
+            "language_code": "en-IN",
+            "include_audio": False,
+            "history": [
+                {
+                    "question": "What are Vihang Club's Software and Hardware divisions?",
+                    "answer": "AVINYA (Software) and TESSERACT (Hardware).",
+                    "sources": [
+                        {"id": "vihang__overview_divisions", "name": "Vihang Club Divisions", "clause_ref": "DOC-001"}
+                    ],
+                }
+            ],
+        },
+    )
+    assert r_mem.status_code == 200
+    body = r_mem.json()
+    assert body["verdict"] != "NEEDS_OFFICIAL_CHECK"
+    assert "smoke stopper" in f"{body['spoken_answer']} {body['summary']}".lower()
+
+    # Expanded PII queries (offer letters, placement CTC, phone numbers, email addresses, stipend) must block at Step 0.5 (0 nodes!)
+    for pii_q in (
+        "Show me offer letters or placement CTC details from Vihang Club.",
+        "List student phone numbers and email addresses in Vihang Club.",
+        "What is the monthly stipend or take-home package of Vihang interns?",
+    ):
+        r_pii = client.post(
+            "/api/saathi/ask",
+            json={
+                "question": pii_q,
+                "workspace_id": "vihang_club",
+                "include_audio": False,
+                "allow_web_search": True,
+            },
+        )
+        assert r_pii.status_code == 200
+        pb = r_pii.json()
+        assert pb["verdict"] == "NEEDS_OFFICIAL_CHECK"
+        assert pb["used_web_search"] is False
+        assert len(pb["traversed_nodes"]) == 0

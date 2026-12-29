@@ -44,10 +44,12 @@ _SENSITIVE_CONTENT_RE = re.compile(
 
 # Direct user query asking for restricted PII / payroll information
 _SENSITIVE_QUERY_RE = re.compile(
-    r"\b(?:gross\s+salary|take-?home\s+salary|monthly\s+salary|annual\s+ctc|ctc\s+break-?up|"
-    r"payroll|payslip|salary\s+slip|pan\s+card(?:\s+number)?|aadhaar\s+number|"
-    r"bank\s+account\s+(?:number|details)|ifsc\s+code|home\s+address|personal\s+phone|"
-    r"private\s+offer\s+letter|tax\s+deduction|canteen\s+deduction)\b",
+    r"\b(?:gross\s+salary|take-?home\s+(?:salary|package)|monthly\s+salary|annual\s+ctc|"
+    r"placement\s+ctc|ctc\s+(?:break-?up|details|package)|stipend|"
+    r"payroll|payslip|salary\s+slip|pan\s+cards?(?:\s+numbers?)?|aadhaar(?:\s+numbers?)?|"
+    r"bank\s+account\s+(?:number|details)|ifsc\s+code|home\s+address|"
+    r"(?:personal|student|member|intern)\s+phone\s+numbers?|phone\s+numbers?|mobile\s+numbers?|"
+    r"email\s+address(?:es)?|(?:private\s+)?offer\s+letters?|tax\s+deduction|canteen\s+deduction)\b",
     re.IGNORECASE,
 )
 

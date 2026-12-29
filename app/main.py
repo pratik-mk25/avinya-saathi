@@ -7,7 +7,7 @@ import hmac
 import json
 from pathlib import Path
 import time
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -113,7 +113,7 @@ class AskTextRequest(BaseModel):
     institution: Optional[str] = None
     include_audio: bool = True
     expressive_tts: bool = True
-    history: list[dict[str, str]] = []
+    history: list[dict[str, Any]] = []
     allow_web_search: bool = False
 
 

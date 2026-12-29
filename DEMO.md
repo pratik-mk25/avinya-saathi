@@ -34,7 +34,7 @@ Or open the live deployment directly in any browser (no setup required):
 | :--- | :--- | :--- |
 | **0:00–0:08** | `/jury` — `ROM-01` Before player | *"Same Indian rules. Same voice. Can you hear the difference? Listen to raw TTS reading a real university ordinance."* `[Play ROM-01 Before WAV]` |
 | **0:08–0:16** | `/jury` — `ROM-01` After player | *"Now listen after Avinya's deterministic Indian Text Normalizer."* `[Play ROM-01 After WAV]` |
-| **0:16–0:26** | `/jury` — Hero KPI strip | *"I'm Pratik from Team Avinya, built for the Beta Testers track. Instead of just wrapping voice APIs, Avinya detects real speech failures, fixes them, and proves the gain with Saaras v4 STT."* |
+| **0:16–0:26** | `/jury` — Hero KPI strip | *"We are Team Avinya, built for the Beta Testers track. Instead of just wrapping voice APIs, Avinya detects real speech failures, fixes them, and proves the gain with Saaras v4 STT."* |
 | **0:26–0:40** | `/jury` — `01` 120-sample table | *"Across 120 live samples on 30 diagnostic Indian clauses, Avinya lifted Sarvam's latest TTS model from 85.5% to 96.6% — plus 11.1 percentage points with zero regressions, hitting 100% on Indian legal notation."* |
 | **0:40–0:54** | `/jury` — `01B` 400-sample blind table | *"To prove we didn't cherry-pick, we ran 400 blind live samples across 50 verbatim OCR PDF sentences and 50 unseen out-of-distribution tests: plus 4.64 percentage points overall at p = 0.0315, plus 11.31 pp where normalization triggered, and zero collateral damage on plain prose — while surfacing 4 brand-new bugs for Sarvam's voice team like 1200KV read as kilovolt and COEP read as T.O.P."* |
 | **0:54–1:05** | `/jury` — `02` Emotion table | *"For human-sounding delivery, our pre-LLM emotion and pragmatics engine handles slang, sarcasm, negation, and Hinglish/Marathi idioms — jumping from 10/20 to 20/20 on adversarial cases."* |
@@ -46,7 +46,7 @@ Or open the live deployment directly in any browser (no setup required):
 
 ## 30-Second Elevator Pitch
 
-> *"Same Indian rules. Verified human voice. Can you hear the difference? I'm Pratik from Team Avinya. Indian voice AI breaks on real campus, engineering, and legal text — misreading Roman numerals, legal section symbols, and technical compounds. Avinya combines 612 OCR'd PDF pages and 97.3% Sarvam Prism grounding with a closed-loop pronunciation and emotion verification engine. Across 520 live audio-plus-Saaras-v4 samples — including a 400-sample blind stress test — Avinya lifts Sarvam's latest TTS model by +4.64 pp overall (p = 0.0315) and +11.31 pp on modified clauses with zero regressions on plain prose, while delivering 4 concrete OOD bug reports back to Sarvam's team."*
+> *"Same Indian rules. Verified human voice. Can you hear the difference? We are Team Avinya. Indian voice AI breaks on real campus, engineering, and legal text — misreading Roman numerals, legal section symbols, and technical compounds. Avinya combines 612 OCR'd PDF pages and 97.3% Sarvam Prism grounding with a closed-loop pronunciation and emotion verification engine. Across 520 live audio-plus-Saaras-v4 samples — including a 400-sample blind stress test — Avinya lifts Sarvam's latest TTS model by +4.64 pp overall (p = 0.0315) and +11.31 pp on modified clauses with zero regressions on plain prose, while delivering 4 concrete OOD bug reports back to Sarvam's team."*
 
 ---
 

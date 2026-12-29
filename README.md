@@ -6,7 +6,9 @@
 > **11-Language Tongue-Twister Acoustic RSI Arena:** https://avinya-saathi.vercel.app/beta-lab · **Admin Studio (Read-Only Jury Mode):** https://avinya-saathi.vercel.app/admin  
 > **Interactive OpenAPI Docs:** https://avinya-saathi.vercel.app/docs · **Demo & Shot List:** [`DEMO.md`](DEMO.md)
 
-## Product Showcase (Live Production Screenshots)
+## Product Showcase (Team Avinya Architecture & Live Production)
+
+![Team Avinya — 6-Stage Sovereign Voice AI Pipeline & Verified Proof](docs/team-avinya-showcase.png)
 
 | Jury Evidence Brief (`/jury` — Playable Before/After Audio + 520 Samples) | Focused Front Door (`/hub` — Zero-Confusion Entry) |
 | :--- | :--- |
@@ -29,7 +31,7 @@ What differentiates Avinya for the **Beta Testers** track is that it does not st
 3. **Stage 3 — Active Call Voice Ingress & Bidirectional Language Lock:** Hands-free `Active Call` loop, adaptive VAD (`0.68s/0.95s/1.55s`), `<100ms` pre-synthesized real Sarvam backchannels, `Saaras v4` (`mode="translate"` for EN lock), `Mayura v1` bidirectional checks + Devanagari `ळ`/lexical Hindi↔Marathi separation, and 3-turn ordered-source memory (`avinya/memory.py`).
 4. **Stage 4 — Explanatory Synthesis & Concurrent Prism Gate:** Greeting fast-path (`1.63s`) or `Sarvam 105B Conversations` producing both a warm explanatory spoken reply (`<= 400` chars, single fast TTS chunk) and a Detailed Explanation breakdown, verified via concurrent `ThreadPoolExecutor` `Sarvam Prism` + speculative TTS (`~6.2s → 3.88s`) + bounded RSI Loop 1 reflexion.
 5. **Stage 5 — 6-Stage Safety-First Emotion + Acoustic TN + 11-Lang Tongue-Twister RSI → TTS:** Strict 6-stage emotion hierarchy (`20/20` dev + `24/24` fresh holdout after fixing literal hazard/illness overrides caught in our 75-case audit), NeMo/Indic/Wordninja pre-TTS normalizer (`+11.1 pp` on 120 samples; `+47.4 pp` Legal § accuracy on repaired Unicode/polarity-aware 400-sample blind audit), 11-language tongue-twister phonetic cleaner (`10/11` monotone gate, Odia `+14.29 pp`, Malayalam regression caught & rejected), and lossless multi-chunk WAV stitching.
-6. **Stage 6 — Safe Opt-In Live Web Fallback & RSI Self-Healing Queue:** SSRF-guarded Wikipedia + DuckDuckGo Instant API rescue (`allow_web_search=False` by default in API for closed-book evals; toggled ON in UI with `LIVE WEB VERIFIED` badges + clickable URLs, blocked on PII/injection/cross-workspace/fictional queries), plus `👍/👎 Flag Outdated` feeding RSI Loop 3 and `55/55` pytest CI green.
+6. **Stage 6 — Safe Opt-In Live Web Fallback & RSI Self-Healing Queue:** SSRF-guarded Wikipedia + DuckDuckGo Instant API rescue (`allow_web_search=False` by default in API for closed-book evals; toggled ON in UI with `LIVE WEB VERIFIED` badges + clickable URLs, blocked on PII/injection/cross-workspace/fictional queries), plus `👍/👎 Flag Outdated` feeding RSI Loop 3 and `56/56` pytest CI green.
 
 ### One Sovereign Pipeline → Three Isolated Flagship Products
 | # | Flagship Product | Live Public URL | Isolated Namespace + Shared Regulator |
@@ -129,7 +131,7 @@ Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"
 | **15-Persona Intelligence Swarm** | 15 personas (32 offline turns) + bounded live (9 turns + 3 noisy audio probes) | **Offline `12.5% → 100.0% (32/32)` · Live `9/9` · `0.0%` code-mix WER · `0` PII/isolation leaks** | `evals/run_intelligence_swarm.py` |
 | **v3 Multi-Product & Red-Team Eval** | Multi-workspace + 3 prompt-injection probes + 5 blueprints | **`95.2%` recall (`+13.1 pp`) · `0` isolation leaks · `3/3` prompt-injection probes blocked · `5/5` blueprints (`0.38 ms`)** | `storage/eval_reports/v3_eval_report.md` |
 | **11-Lang Tongue-Twister RSI** | 22 tongue twisters across all 11 Sarvam languages (`TTS → Saaras v4`) | **`10/11` monotone gate accepted · Odia `+14.29 pp` (`78.6% → 92.9%`) · Malayalam regression rejected** | `evals/run_tongue_twister_rsi.py` |
-| **Automated Pytest Suite** | Isolation, P0 privacy scrub, bi-temporal staleness, NeMo/Whisper TN, Unicode/polarity scorer, 6-stage emotion (20 dev + 24 holdout), multi-chunk WAV stitching, 11-lang tongue-twister RSI, memory, active call backchannels, opt-in web search, auth, SSRF, `/jury`, `/intelligence-lab`, MCP | **`55/55` PASSED** | `tests/` |
+| **Automated Pytest Suite** | Isolation, P0 privacy scrub, bi-temporal staleness, NeMo/Whisper TN, Unicode/polarity scorer, 6-stage emotion (20 dev + 24 holdout), multi-chunk WAV stitching, 11-lang tongue-twister RSI, multi-turn ordered-source API memory, active call backchannels, opt-in web search, auth, SSRF, `/jury`, `/intelligence-lab`, MCP | **`56/56` PASSED** | `tests/` |
 
 ---
 

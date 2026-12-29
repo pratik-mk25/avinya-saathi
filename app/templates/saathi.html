@@ -337,6 +337,97 @@
     let vadAudioCtx = null;
     let vadRafId = null;
     let voicePlaybackRate = 1.0;
+    let liveSpeechRec = null;
+    let liveSpokenPreview = "";
+    let replyTypewriterRaf = null;
+    let replyTypewriterTimer = null;
+
+    function stopReplyTypewriter() {
+      if (replyTypewriterRaf) { cancelAnimationFrame(replyTypewriterRaf); replyTypewriterRaf = null; }
+      if (replyTypewriterTimer) { clearInterval(replyTypewriterTimer); replyTypewriterTimer = null; }
+    }
+
+    function startLiveReplyTypewriter(fullText, audioEl) {
+      stopReplyTypewriter();
+      const targetEl = document.getElementById("verdictSummary");
+      if (!targetEl) return;
+      const text = String(fullText || "");
+      if (!text) { targetEl.textContent = ""; return; }
+
+      // Audio-synced live typing: reveals letters in exact lockstep with Avinya's spoken audio!
+      if (audioEl && audioEl.src) {
+        const renderProgress = () => {
+          if (!audioEl.paused && audioEl.duration && isFinite(audioEl.duration) && audioEl.duration > 0) {
+            const pct = Math.min(1, (audioEl.currentTime + 0.18) / audioEl.duration);
+            const chars = Math.max(1, Math.floor(pct * text.length));
+            targetEl.innerHTML = escapeHtml(text.slice(0, chars)) + (chars < text.length ? '<span class="live-caret">▌</span>' : "");
+            if (chars < text.length) {
+              replyTypewriterRaf = requestAnimationFrame(renderProgress);
+              return;
+            }
+          } else if (audioEl.ended) {
+            targetEl.textContent = text;
+            return;
+          } else {
+            // Audio metadata still loading — keep waiting cleanly
+            replyTypewriterRaf = requestAnimationFrame(renderProgress);
+            return;
+          }
+          targetEl.textContent = text;
+        };
+        targetEl.innerHTML = '<span class="live-caret">▌</span>';
+        replyTypewriterRaf = requestAnimationFrame(renderProgress);
+        return;
+      }
+
+      // Smooth fallback character typewriter when audio is muted/unavailable
+      let idx = 0;
+      targetEl.innerHTML = '<span class="live-caret">▌</span>';
+      replyTypewriterTimer = setInterval(() => {
+        idx = Math.min(text.length, idx + 3);
+        targetEl.innerHTML = escapeHtml(text.slice(0, idx)) + (idx < text.length ? '<span class="live-caret">▌</span>' : "");
+        if (idx >= text.length) {
+          stopReplyTypewriter();
+          targetEl.textContent = text;
+        }
+      }, 22);
+    }
+
+    function startLiveMicCaptions(langCode) {
+      stopLiveMicCaptions();
+      liveSpokenPreview = "";
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      try {
+        liveSpeechRec = new SR();
+        liveSpeechRec.lang = langCode || "en-IN";
+        liveSpeechRec.interimResults = true;
+        liveSpeechRec.continuous = true;
+        liveSpeechRec.onresult = (ev) => {
+          let finalTxt = "";
+          let interimTxt = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            const t = ev.results[i][0]?.transcript || "";
+            if (ev.results[i].isFinal) finalTxt += t + " ";
+            else interimTxt += t;
+          }
+          liveSpokenPreview = (finalTxt + interimTxt).trim();
+          const spokenEl = document.getElementById("spokenText");
+          if (spokenEl && liveSpokenPreview) {
+            spokenEl.innerHTML = `“${escapeHtml(liveSpokenPreview)}<span class="live-caret">▌</span>”`;
+          }
+        };
+        liveSpeechRec.onerror = () => {};
+        liveSpeechRec.start();
+      } catch (_) {}
+    }
+
+    function stopLiveMicCaptions() {
+      if (liveSpeechRec) {
+        try { liveSpeechRec.stop(); } catch (_) {}
+        liveSpeechRec = null;
+      }
+    }
 
     function cyclePlaybackSpeed() {
       voicePlaybackRate = voicePlaybackRate === 1.0 ? 1.15 : (voicePlaybackRate === 1.15 ? 0.92 : 1.0);
@@ -361,6 +452,7 @@
 
     function stopActiveRecording() {
       stopVadMonitor();
+      stopLiveMicCaptions();
       if (mediaRecorder && mediaRecorder.state === "recording") {
         mediaRecorder.stop();
       }
@@ -397,6 +489,9 @@
           mediaRecorder.start();
           isRecording = true;
           orb.classList.add("recording");
+          const spokenEl = document.getElementById("spokenText");
+          if (spokenEl) spokenEl.innerHTML = 'Listening… <span class="live-caret">▌</span>';
+          startLiveMicCaptions(document.getElementById("langSelect")?.value || "en-IN");
           const autoVad = document.getElementById("autoVadToggle")?.checked;
           status.textContent = autoVad
             ? "● LISTENING... SPEAK NATURALLY (AUTO-STOPS ON SILENCE)"
@@ -538,7 +633,8 @@
         emoPill.textContent = `TONE: ${data.emotion_tone.replaceAll("_", " ")}`;
         emoPill.style.display = "inline-flex";
       }
-      document.getElementById("verdictSummary").textContent = data.summary || data.spoken_answer;
+      const replyDisplayText = data.spoken_answer || data.summary || "";
+      document.getElementById("verdictSummary").textContent = replyDisplayText;
       document.getElementById("portalCta").textContent = `${data.official_portal_label || "OPEN PORTAL"} →`;
       document.getElementById("latencyBadge").textContent = `~₹0.04/query · ${data.latency_ms}ms · 0 tenant leaks`;
 
@@ -614,11 +710,21 @@
         audioEl.playbackRate = voicePlaybackRate;
         audioEl.style.display = "block";
         replayBtn.disabled = false;
-        audioEl.onplay = () => { status.textContent = "● SPEAKING REPLY... (TAP MIC OR SPACE TO INTERRUPT)"; };
-        audioEl.onended = () => { status.textContent = "● TAP MIC OR PRESS SPACE TO TALK"; };
-        audioEl.play().catch(() => {});
+        audioEl.onplay = () => {
+          status.textContent = "● SPEAKING REPLY... (TAP MIC OR SPACE TO INTERRUPT)";
+          startLiveReplyTypewriter(replyDisplayText, audioEl);
+        };
+        audioEl.onended = () => {
+          stopReplyTypewriter();
+          document.getElementById("verdictSummary").textContent = replyDisplayText;
+          status.textContent = "● TAP MIC OR PRESS SPACE TO TALK";
+        };
+        audioEl.play().catch(() => {
+          startLiveReplyTypewriter(replyDisplayText, null);
+        });
       } else {
         replayBtn.disabled = true;
+        startLiveReplyTypewriter(replyDisplayText, null);
       }
     }
 

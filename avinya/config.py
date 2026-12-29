@@ -22,18 +22,19 @@ class LanguageSpec:
 
 
 # 10 Indian languages + Indian English (11 languages total)
+# Uses Sarvam's native conversational / companion speaker personas per language (never ads voices!)
 # Note: Odia uses 'od-IN' for REST STT, TTS, Translation, and Document Digitization.
 SUPPORTED_LANGUAGES: dict[str, LanguageSpec] = {
     "en-IN": LanguageSpec("en-IN", "English (India)", "English", "aparna_en_companion", "en-IN"),
-    "hi-IN": LanguageSpec("hi-IN", "Hindi", "हिंदी", "shubh_enhi_ads", "hi-IN"),
-    "mr-IN": LanguageSpec("mr-IN", "Marathi", "मराठी", "shubh_enhi_ads", "mr-IN"),
-    "ta-IN": LanguageSpec("ta-IN", "Tamil", "தமிழ்", "aparna_en_companion", "ta-IN"),
-    "te-IN": LanguageSpec("te-IN", "Telugu", "తెలుగు", "aparna_en_companion", "te-IN"),
-    "bn-IN": LanguageSpec("bn-IN", "Bengali", "বাংলা", "aparna_en_companion", "bn-IN"),
-    "gu-IN": LanguageSpec("gu-IN", "Gujarati", "ગુજરાતી", "shubh_enhi_ads", "gu-IN"),
-    "kn-IN": LanguageSpec("kn-IN", "Kannada", "ಕನ್ನಡ", "aparna_en_companion", "kn-IN"),
+    "hi-IN": LanguageSpec("hi-IN", "Hindi", "हिंदी", "roopa_hi_conversational", "hi-IN"),
+    "mr-IN": LanguageSpec("mr-IN", "Marathi", "मराठी", "ishita_mr_conversational", "mr-IN"),
+    "ta-IN": LanguageSpec("ta-IN", "Tamil", "தமிழ்", "gokul_ta_narration", "ta-IN"),
+    "te-IN": LanguageSpec("te-IN", "Telugu", "తెలుగు", "kavitha_te_conversation", "te-IN"),
+    "bn-IN": LanguageSpec("bn-IN", "Bengali", "বাংলা", "roopa_bn_conversational", "bn-IN"),
+    "gu-IN": LanguageSpec("gu-IN", "Gujarati", "ગુજરાતી", "pooja_gu_conversational", "gu-IN"),
+    "kn-IN": LanguageSpec("kn-IN", "Kannada", "ಕನ್ನಡ", "chaitra_kn_conversation", "kn-IN"),
     "ml-IN": LanguageSpec("ml-IN", "Malayalam", "മലയാളം", "aparna_en_companion", "ml-IN"),
-    "pa-IN": LanguageSpec("pa-IN", "Punjabi", "ਪੰਜਾਬੀ", "shubh_enhi_ads", "pa-IN"),
+    "pa-IN": LanguageSpec("pa-IN", "Punjabi", "ਪੰਜਾਬੀ", "anand_pa_conversation", "pa-IN"),
     "od-IN": LanguageSpec("od-IN", "Odia", "ଓଡ଼ିଆ", "aparna_en_companion", "od-IN"),
 }
 

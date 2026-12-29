@@ -644,3 +644,20 @@ def test_acoustic_standardized_accuracy_whisper_nemo_equivalences():
     assert acoustic_standardized_accuracy("SGBAU NEP 2020 madhe ATKT sathi up to 4 backlogs", "S G B A U NEP 2020 मध्ये ATKT साठी up to four backlogs") == 1.0
     # Must still penalize genuine pronunciation/content errors
     assert acoustic_standardized_accuracy("B N S Section 318", "BNS Section 420") < 1.0
+
+
+def test_strict_bidirectional_language_lock_prevents_script_leakage():
+    from avinya.pipeline import _detect_indic_script_lang, _has_indic_script, _matches_target_script
+
+    # English UI (en-IN) must REJECT any leaked Devanagari/Indic script
+    assert _matches_target_script("Submit forms to Exam Cell before 2 PM.", "en-IN") is True
+    assert _matches_target_script("Submit forms to परीक्षा विभाग before 2 PM.", "en-IN") is False
+    assert _has_indic_script("मला सांगा ATKT नियम") is True
+    assert _detect_indic_script_lang("मला सांगा ATKT नियम") in {"hi-IN", "mr-IN"}
+    assert _detect_indic_script_lang("வேணும் CGPA") == "ta-IN"
+
+    # Indic UI (mr-IN) must REJECT mostly-English mixed strings (<35% Devanagari) and ACCEPT real Marathi
+    mixed_leak = "SGBAU NEP 2020 अंतर्गत minimum 75% attendance required and medical condonation must be submitted."
+    assert _matches_target_script(mixed_leak, "mr-IN") is False
+    clean_mr = "ATKT आणि वैद्यकीय उपस्थिती सवलतीसाठी प्रथम विभागाच्या HOD ची स्वाक्षरी आवश्यक आहे."
+    assert _matches_target_script(clean_mr, "mr-IN") is True

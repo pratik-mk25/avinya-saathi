@@ -50,7 +50,7 @@
           </option>
         {% endfor %}
       </select>
-      <select id="langSelect" class="lang-select mono" aria-label="Select Language">
+      <select id="langSelect" class="lang-select mono" aria-label="Select Language" onchange="onLanguageChange()">
         {% for lang in languages %}
           <option value="{{ lang.code }}" {% if lang.code == 'en-IN' %}selected{% endif %}>
             {{ lang.native_name }} · {{ lang.name }}
@@ -208,6 +208,11 @@
     function getActiveWorkspace() {
       const id = document.getElementById("wsSelect").value;
       return WORKSPACES.find(w => w.id === id) || WORKSPACES[0];
+    }
+
+    function onLanguageChange() {
+      conversationHistory = [];
+      lastQuestion = "";
     }
 
     function onWorkspaceChange() {

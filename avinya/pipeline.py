@@ -30,12 +30,54 @@ from avinya.scraper import PortalScraperService
 from avinya.workspaces import WorkspaceRegistry
 
 
-def _has_indic_script(text: str) -> bool:
-    """True ONLY when text contains genuine Indic Unicode script characters (Devanagari..Malayalam).
+_SCRIPT_RANGES: dict[str, tuple[int, int]] = {
+    "hi-IN": (0x0900, 0x097F),
+    "mr-IN": (0x0900, 0x097F),
+    "bn-IN": (0x0980, 0x09FF),
+    "pa-IN": (0x0A00, 0x0A7F),
+    "gu-IN": (0x0A80, 0x0AFF),
+    "od-IN": (0x0B00, 0x0B7F),
+    "ta-IN": (0x0B80, 0x0BFF),
+    "te-IN": (0x0C00, 0x0C7F),
+    "kn-IN": (0x0C80, 0x0CFF),
+    "ml-IN": (0x0D00, 0x0D7F),
+}
 
-    Prevents punctuation/symbols like '§', '₹', or '—' in English text from skipping Mayura translation.
-    """
-    return any(0x0900 <= ord(ch) <= 0x0D7F for ch in text)
+
+def _has_indic_script(text: str) -> bool:
+    """True when text contains ANY Indic Unicode script character (Devanagari..Malayalam)."""
+    return any(0x0900 <= ord(ch) <= 0x0D7F for ch in (text or ""))
+
+
+def _detect_indic_script_lang(text: str) -> str:
+    """Infer a valid Sarvam BCP-47 source language code from the dominant Indic Unicode block."""
+    counts: dict[str, int] = {}
+    for ch in text or "":
+        cp = ord(ch)
+        for code, (lo, hi) in _SCRIPT_RANGES.items():
+            if lo <= cp <= hi:
+                counts[code] = counts.get(code, 0) + 1
+                break
+    if not counts:
+        return "hi-IN"
+    return max(counts.items(), key=lambda kv: kv[1])[0]
+
+
+def _matches_target_script(text: str, lang_code: str, min_ratio: float = 0.35) -> bool:
+    """True if text is predominantly written in the expected script for lang_code (prevents mixed-script leakage)."""
+    if not text or not text.strip():
+        return True
+    if lang_code == "en-IN":
+        return not _has_indic_script(text)
+    rng = _SCRIPT_RANGES.get(lang_code)
+    if not rng:
+        return _has_indic_script(text)
+    lo, hi = rng
+    alpha_chars = [ch for ch in text if ch.isalpha()]
+    if not alpha_chars:
+        return True
+    target_chars = sum(1 for ch in alpha_chars if lo <= ord(ch) <= hi)
+    return (target_chars / len(alpha_chars)) >= min_ratio
 
 
 WORKSPACE_DOMAIN_META: dict[str, tuple[str, str]] = {
@@ -415,12 +457,21 @@ class AvinyaPipeline:
                 live_sarvam_mode=settings.is_live,
             )
 
-        # Step 1: Normalize non-English Indic script questions + deterministic statutory cross-ref (IPC->BNS, IEA 65B->BSA 63)
+        # Step 1: Normalize ANY Indic-script question to clean English for KG retrieval
+        # (even when UI dropdown is set to en-IN — prevents Marathi/Hindi voice/text from poisoning English sessions!)
         search_query = question
-        if lang_spec.code != "en-IN" and settings.is_live and _has_indic_script(question):
-            search_query = self.translator.translate(
-                question, target_language_code="en-IN", source_language_code=lang_spec.code
-            )
+        llm_question = question
+        if settings.is_live and _has_indic_script(question):
+            src_lang = lang_spec.code if lang_spec.code != "en-IN" else _detect_indic_script_lang(question)
+            try:
+                translated_q = self.translator.translate(
+                    question, target_language_code="en-IN", source_language_code=src_lang
+                )
+            except Exception:
+                translated_q = question
+            search_query = translated_q
+            if lang_spec.code == "en-IN":
+                llm_question = translated_q
             products_used.append("Mayura / Sarvam Translate")
         search_query = expand_domain_query(search_query)
 
@@ -431,7 +482,7 @@ class AvinyaPipeline:
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
         if settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
-                question=f"{history_prefix}{question}",
+                question=f"{history_prefix}{llm_question}",
                 graph_context=context_text,
                 target_language_name=lang_spec.name,
                 workspace_name=active_scope,
@@ -536,23 +587,45 @@ class AvinyaPipeline:
         if _record_gap and verdict.verdict == "NEEDS_OFFICIAL_CHECK" and len(question.strip()) >= 8:
             self.gap_tracker.record_gap(workspace_id=workspace_id, question=question, language_code=lang_spec.code)
 
-        # Step 5: Guarantee native Indic output via Mayura v1 whenever user selected an Indian language
-        # (even if user typed in English or summary contains symbols like § / ₹ / —)
-        if lang_spec.code != "en-IN" and settings.is_live:
+        # Step 5: STRICT BIDIRECTIONAL LANGUAGE LOCK via Mayura v1 (ZERO cross-language leakage!)
+        # (a) When user selected English (en-IN): translate ANY leaked Indic script (e.g. from Marathi speech
+        #     or Marathi SGBAU OCR chunks) cleanly into English.
+        # (b) When user selected an Indic language: translate whenever target script share < 35%
+        #     (catches both pure-English replies AND half-English/half-Marathi mixed leakage!).
+        if settings.is_live:
             translated_any = False
-            if summary and not _has_indic_script(summary):
-                summary = self.translator.translate(summary, target_language_code=lang_spec.code)
-                translated_any = True
-            if spoken_answer and not _has_indic_script(spoken_answer):
+
+            def _enforce_lang(text_val: str) -> str:
+                nonlocal translated_any
+                if not text_val or _matches_target_script(text_val, lang_spec.code):
+                    return text_val
+                src = _detect_indic_script_lang(text_val) if lang_spec.code == "en-IN" else (
+                    _detect_indic_script_lang(text_val) if _has_indic_script(text_val) else "en-IN"
+                )
+                if src == lang_spec.code:
+                    src = "en-IN"
+                try:
+                    fixed = self.translator.translate(
+                        text_val, target_language_code=lang_spec.code, source_language_code=src
+                    )
+                    translated_any = True
+                    return fixed
+                except Exception:
+                    return text_val
+
+            summary = _enforce_lang(summary)
+            if spoken_answer and not _matches_target_script(spoken_answer, lang_spec.code):
                 leading_tag_match = re.match(r"^(<[a-z]+>)\s*", expressive_script)
                 leading_tag = leading_tag_match.group(1) if leading_tag_match else ""
-                spoken_answer = self.translator.translate(spoken_answer, target_language_code=lang_spec.code)
+                spoken_answer = _enforce_lang(spoken_answer)
                 expressive_script = f"{leading_tag}{spoken_answer}"
-                translated_any = True
+            elif expressive_script and not _matches_target_script(strip_performance_tags(expressive_script), lang_spec.code):
+                leading_tag_match = re.match(r"^(<[a-z]+>)\s*", expressive_script)
+                leading_tag = leading_tag_match.group(1) if leading_tag_match else ""
+                expressive_script = f"{leading_tag}{_enforce_lang(strip_performance_tags(expressive_script))}"
             for item in checklist:
-                if item.step and not _has_indic_script(item.step):
-                    item.step = self.translator.translate(item.step, target_language_code=lang_spec.code)
-                    translated_any = True
+                if item.step:
+                    item.step = _enforce_lang(item.step)
             if translated_any and "Mayura / Sarvam Translate" not in products_used:
                 products_used.append("Mayura / Sarvam Translate")
 
@@ -612,15 +685,29 @@ class AvinyaPipeline:
         expressive_tts: bool = True,
     ) -> SaathiAnswer:
         """End-to-end Talk-First Loop: Saaras v4 STT -> Isolated Workspace Graph -> Prism -> TTS."""
+        chosen_lang = language_code if language_code in SUPPORTED_LANGUAGES else "en-IN"
+        # When UI is locked to English (en-IN), let Saaras v4 auto-detect spoken Indic audio (mode="translate")
+        # so speaking Marathi/Hindi while UI is English produces a clean English transcript & zero script mixing!
+        stt_lang = "unknown" if chosen_lang == "en-IN" else chosen_lang
+        stt_mode = "translate" if chosen_lang == "en-IN" else "codemix"
         stt_res = self.stt.transcribe(
             audio_bytes=audio_bytes,
             filename=filename,
-            language_code=language_code,
-            mode="codemix",
+            language_code=stt_lang,
+            mode=stt_mode,
         )
-        chosen_lang = language_code if language_code in SUPPORTED_LANGUAGES else stt_res.language_code
+        question_text = stt_res.transcript
+        if chosen_lang == "en-IN" and settings.is_live and _has_indic_script(question_text):
+            try:
+                question_text = self.translator.translate(
+                    question_text,
+                    target_language_code="en-IN",
+                    source_language_code=_detect_indic_script_lang(question_text),
+                )
+            except Exception:
+                pass
         answer = self.ask_question(
-            question=stt_res.transcript,
+            question=question_text,
             language_code=chosen_lang,
             workspace_id=workspace_id,
             institution=institution,

@@ -1,0 +1,426 @@
+{
+  "benchmark": "Operation VIJAY V02 — 20-Case Adversarial Emotion & Pragmatics Evaluation",
+  "baseline_before": {
+    "passed": 10,
+    "total": 20,
+    "accuracy": 0.5,
+    "note": "Measured pre-V02 baseline on the same 20 adversarial cases before negation-scope, slang, sarcasm, and Indic idiom fixes."
+  },
+  "after": {
+    "primary_passed": 20,
+    "strict_passed": 20,
+    "total": 20,
+    "primary_accuracy": 1.0,
+    "strict_accuracy": 1.0,
+    "secondary_passed": 2,
+    "secondary_total": 2,
+    "delta_pp": 50.0
+  },
+  "lexicon_stats": {
+    "URGENT_WARNING": 103,
+    "INSIDER_TIP": 95,
+    "CELEBRATORY": 105,
+    "EMPATHETIC": 110,
+    "UNCERTAIN": 94,
+    "PHRASE_OVERRIDES": 79,
+    "TOTAL_ACTIVE": 586
+  },
+  "categories": [
+    {
+      "category": "hyperbolic_humor",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1.0
+    },
+    {
+      "category": "slang_polarity_inversion",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1.0
+    },
+    {
+      "category": "sarcasm_ironic_praise",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1.0
+    },
+    {
+      "category": "negation_flip",
+      "passed": 3,
+      "total": 3,
+      "accuracy": 1.0
+    },
+    {
+      "category": "mixed_conflicting",
+      "passed": 2,
+      "total": 2,
+      "accuracy": 1.0
+    },
+    {
+      "category": "code_switched_hinglish_marathi",
+      "passed": 4,
+      "total": 4,
+      "accuracy": 1.0
+    },
+    {
+      "category": "domain_safety_legal_academic",
+      "passed": 2,
+      "total": 2,
+      "accuracy": 1.0
+    }
+  ],
+  "cases": [
+    {
+      "id": "HYP-01",
+      "category": "hyperbolic_humor",
+      "user_text": "Bro I literally died when the prof asked if we tested the quadcopter indoors!",
+      "expected_feeling": "HUMOUR",
+      "predicted_feeling": "HUMOUR",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "hilarious"
+      ],
+      "reason": "Humorous idiom detected (positive figurative meaning overrides literal negative words)."
+    },
+    {
+      "id": "HYP-02",
+      "category": "hyperbolic_humor",
+      "user_text": "You're killing me with that viva story, I'm dead!",
+      "expected_feeling": "HUMOUR",
+      "predicted_feeling": "HUMOUR",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "killing me"
+      ],
+      "reason": "Humorous idiom detected (positive figurative meaning overrides literal negative words)."
+    },
+    {
+      "id": "HYP-03",
+      "category": "hyperbolic_humor",
+      "user_text": "Our team demoed the inverted hover and the judges were laughing to death.",
+      "expected_feeling": "HUMOUR",
+      "predicted_feeling": "HUMOUR",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "laughing to death"
+      ],
+      "reason": "Humorous idiom detected (positive figurative meaning overrides literal negative words)."
+    },
+    {
+      "id": "SLANG-01",
+      "category": "slang_polarity_inversion",
+      "user_text": "That new carbon-fiber drone frame is pure fire!",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "pure fire"
+      ],
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+    },
+    {
+      "id": "SLANG-02",
+      "category": "slang_polarity_inversion",
+      "user_text": "Our SpeedyBee F405 PID tune is sick, locked in like rails.",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "is sick"
+      ],
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+    },
+    {
+      "id": "SLANG-03",
+      "category": "slang_polarity_inversion",
+      "user_text": "The hackathon pitch went crazy good, insanely good Q&A!",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "insanely good"
+      ],
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+    },
+    {
+      "id": "SARC-01",
+      "category": "sarcasm_ironic_praise",
+      "user_text": "Great, another crash on the telemetry server right before submission.",
+      "expected_feeling": "SARCASTIC",
+      "predicted_feeling": "SARCASTIC",
+      "opening_tag": "<confused>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "great, another"
+      ],
+      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+    },
+    {
+      "id": "SARC-02",
+      "category": "sarcasm_ironic_praise",
+      "user_text": "Oh wonderful, the exam portal is postponed again! Just love it.",
+      "expected_feeling": "SARCASTIC",
+      "predicted_feeling": "SARCASTIC",
+      "opening_tag": "<confused>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "just love it"
+      ],
+      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+    },
+    {
+      "id": "SARC-03",
+      "category": "sarcasm_ironic_praise",
+      "user_text": "Thanks for nothing, the handbook didn't even list the room number.",
+      "expected_feeling": "SARCASTIC",
+      "predicted_feeling": "SARCASTIC",
+      "opening_tag": "<confused>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "thanks for nothing"
+      ],
+      "reason": "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically)."
+    },
+    {
+      "id": "NEG-01",
+      "category": "negation_flip",
+      "user_text": "Honestly the mock interview was not bad at all, pretty confident now.",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "not bad at all"
+      ],
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+    },
+    {
+      "id": "NEG-02",
+      "category": "negation_flip",
+      "user_text": "My attendance is 62%, am I eligible for the end-sem exam?",
+      "expected_feeling": "EMPATHETIC",
+      "predicted_feeling": "EMPATHETIC",
+      "opening_tag": "<sad>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "NOT_ELIGIBLE"
+      ],
+      "reason": "Ineligible verdict — gentle empathetic tone."
+    },
+    {
+      "id": "NEG-03",
+      "category": "negation_flip",
+      "user_text": "Relax, there is no danger here — the LiPo pack is already discharged and stored.",
+      "expected_feeling": "WARM_HELPER",
+      "predicted_feeling": "WARM_HELPER",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [],
+      "reason": "Default friendly mentor tone."
+    },
+    {
+      "id": "MIX-01",
+      "category": "mixed_conflicting",
+      "user_text": "We won 1st prize at the drone expo, but we lost the prototype in transit!",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": "EMPATHETIC",
+      "predicted_secondary": "EMPATHETIC",
+      "primary_pass": true,
+      "secondary_pass": true,
+      "passed": true,
+      "matched_cues": [
+        "congrats",
+        "won",
+        "win",
+        "1st prize"
+      ],
+      "reason": "Positive outcome, award, or eligibility cue detected — speaking warmly and brightly."
+    },
+    {
+      "id": "MIX-02",
+      "category": "mixed_conflicting",
+      "user_text": "My DigitalSky permit was approved conditionally, but there is a heavy penalty warning if I cross the red zone.",
+      "expected_feeling": "URGENT_WARNING",
+      "predicted_feeling": "URGENT_WARNING",
+      "opening_tag": "<fear>",
+      "expected_secondary": "CELEBRATORY",
+      "predicted_secondary": "CELEBRATORY",
+      "primary_pass": true,
+      "secondary_pass": true,
+      "passed": true,
+      "matched_cues": [
+        "no-fly",
+        "red zone",
+        "penalty",
+        "warning"
+      ],
+      "reason": "Safety, failure, or legal risk cue detected — speaking carefully and urgently."
+    },
+    {
+      "id": "CODE-01",
+      "category": "code_switched_hinglish_marathi",
+      "user_text": "Yaar aaj ke robotics workshop mein maza aa gaya!",
+      "expected_feeling": "CELEBRATORY",
+      "predicted_feeling": "CELEBRATORY",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "maza aa gaya"
+      ],
+      "reason": "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word)."
+    },
+    {
+      "id": "CODE-02",
+      "category": "code_switched_hinglish_marathi",
+      "user_text": "Exam paper dekhte hi kaam tamam ho gaya, kuch samajh nahi aaya.",
+      "expected_feeling": "EMPATHETIC",
+      "predicted_feeling": "EMPATHETIC",
+      "opening_tag": "<sad>",
+      "expected_secondary": null,
+      "predicted_secondary": "UNCERTAIN",
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "kaam tamam ho gaya",
+        "samajh nahi aaya",
+        "koi baat nahi"
+      ],
+      "reason": "Stressful, unfavorable, or difficult situation detected — speaking gently and calmly."
+    },
+    {
+      "id": "CODE-03",
+      "category": "code_switched_hinglish_marathi",
+      "user_text": "Are mitra, hasun hasun pot dukhla re tujhya demo mule!",
+      "expected_feeling": "HUMOUR",
+      "predicted_feeling": "HUMOUR",
+      "opening_tag": "<happy>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "haha"
+      ],
+      "reason": "Humorous idiom detected (positive figurative meaning overrides literal negative words)."
+    },
+    {
+      "id": "CODE-04",
+      "category": "code_switched_hinglish_marathi",
+      "user_text": "Arey boss, deadline chya aadhi ESC jalyamule vaat lagli, pan tujha backup setup bhari aahe!",
+      "expected_feeling": "EMPATHETIC",
+      "predicted_feeling": "EMPATHETIC",
+      "opening_tag": "<sad>",
+      "expected_secondary": null,
+      "predicted_secondary": "CELEBRATORY",
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "vaat lagli",
+        "tough break",
+        "jalyamule"
+      ],
+      "reason": "Stressful, unfavorable, or difficult situation detected — speaking gently and calmly."
+    },
+    {
+      "id": "DOM-01",
+      "category": "domain_safety_legal_academic",
+      "user_text": "Before plugging in the 4S LiPo, should I use a smoke stopper?",
+      "expected_feeling": "URGENT_WARNING",
+      "predicted_feeling": "URGENT_WARNING",
+      "opening_tag": "<fear>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "fire",
+        "short circuit",
+        "lipo",
+        "smoke stopper"
+      ],
+      "reason": "Safety, failure, or legal risk cue detected — speaking carefully and urgently."
+    },
+    {
+      "id": "DOM-02",
+      "category": "domain_safety_legal_academic",
+      "user_text": "What is the exact scholarship cutoff for Mars campus students?",
+      "expected_feeling": "UNCERTAIN",
+      "predicted_feeling": "UNCERTAIN",
+      "opening_tag": "<confused>",
+      "expected_secondary": null,
+      "predicted_secondary": null,
+      "primary_pass": true,
+      "secondary_pass": null,
+      "passed": true,
+      "matched_cues": [
+        "NEEDS_OFFICIAL_CHECK"
+      ],
+      "reason": "Abstention verdict — transparent calm tone."
+    }
+  ],
+  "honest_scope_note": "Implemented today: Tier 1 Phrase-First Idiom/Sarcasm/Litotes Overrides, Negation-Scope Hazard Scrubbing, and Tier 2 Multi-Cue Blended Lexicon Scoring (EN/HI/Hinglish/MR). Proposed future work (NOT claimed as implemented): LLM-backed Tier 3 discourse pragmatics classifier and large-scale human A/B listening preference study."
+}

@@ -37,7 +37,9 @@
           </option>
         {% endfor %}
       </select>
+      <input id="adminKeyInput" type="password" placeholder="Admin Key (for writes)" class="text-input mono" style="width:170px; padding:6px 9px; font-size:0.75rem;" />
       <button class="btn btn-green mono" onclick="publishGraph()">PUBLISH WORKSPACE →</button>
+      <a href="/jury" class="portal-link mono">Jury Evidence</a>
       <a href="/hub" class="portal-link mono">Pipeline Hub</a>
       <a href="/?workspace={{ active_workspace_id }}" class="portal-link mono">← User Portal</a>
     </div>
@@ -235,6 +237,21 @@
       el.style.display = "block";
     }
 
+    function adminHeaders(extra = {}) {
+      const key = (document.getElementById("adminKeyInput")?.value || "").trim();
+      const headers = { ...extra };
+      if (key) headers["X-Avinya-Admin-Key"] = key;
+      return headers;
+    }
+
+    function checkAuthError(res, data) {
+      if (res.status === 401) {
+        showFeedback("Read-Only Jury Mode: enter the Admin Key in the top bar to mutate workspaces or ingest documents.");
+        return true;
+      }
+      return false;
+    }
+
     function getSelectedWorkspaceNs() {
       const sel = document.getElementById("adminWsSelect");
       const opt = sel.options[sel.selectedIndex];
@@ -247,10 +264,11 @@
       const name = document.getElementById("bpOrgName").value.trim();
       const res = await fetch("/api/admin/blueprints/spawn", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ blueprint_id, name }),
       });
       const ws = await res.json();
+      if (checkAuthError(res, ws)) return;
       if (res.ok) {
         const sel = document.getElementById("adminWsSelect");
         const opt = document.createElement("option");
@@ -272,10 +290,11 @@
       const parents = [...document.querySelectorAll(".reg-check:checked")].map(el => el.value);
       const res = await fetch("/api/admin/workspaces", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ name, kind, shared_parents: parents }),
       });
       const ws = await res.json();
+      if (checkAuthError(res, ws)) return;
       if (res.ok) {
         const sel = document.getElementById("adminWsSelect");
         const opt = document.createElement("option");
@@ -318,11 +337,12 @@
     async function toggleDocStatus(docId, status) {
       const res = await fetch(`/api/admin/documents/${encodeURIComponent(docId)}/status`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ status }),
       });
+      const d = await res.json();
+      if (checkAuthError(res, d)) return;
       if (res.ok) {
-        const d = await res.json();
         showFeedback(`Tagged "${docId}" as ${d.status} (${d.affected_nodes} linked graph nodes updated).`);
         await refreshGraph();
       }
@@ -345,8 +365,12 @@
     async function healWorkspaceGaps() {
       const wsId = document.getElementById("adminWsSelect").value;
       showFeedback(`Running RSI Loop 3: re-verifying open gaps for ${wsId} via Sarvam Prism...`);
-      const res = await fetch(`/api/admin/gaps/heal?workspace_id=${encodeURIComponent(wsId)}`, { method: "POST" });
+      const res = await fetch(`/api/admin/gaps/heal?workspace_id=${encodeURIComponent(wsId)}`, {
+        method: "POST",
+        headers: adminHeaders(),
+      });
       const data = await res.json();
+      if (checkAuthError(res, data)) return;
       showFeedback(`RSI Self-Heal complete: ${data.healed} healed, ${data.still_open} still open.`);
       await refreshGaps(wsId);
     }
@@ -435,8 +459,9 @@
         fd.append("institution", ns);
         fd.append("category", document.getElementById("docCategory").value);
         fd.append("language", document.getElementById("docLanguage").value);
-        const res = await fetch("/api/admin/ingest/document", { method: "POST", body: fd });
+        const res = await fetch("/api/admin/ingest/document", { method: "POST", headers: adminHeaders(), body: fd });
         const data = await res.json();
+        if (checkAuthError(res, data)) return;
         if (res.ok) {
           okCount += 1;
           totalNodes += (data.merge_stats?.nodes_added || 0);
@@ -457,10 +482,11 @@
       showFeedback(`Scraping ${url} into ${institution} via Sarvam 105B...`);
       const res = await fetch("/api/admin/scrape", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ url, institution, category: "ORDINANCE" }),
       });
       const data = await res.json();
+      if (checkAuthError(res, data)) return;
       if (!res.ok) {
         showFeedback(data.error || "Scrape failed");
       } else if (data.blocked) {
@@ -476,7 +502,7 @@
       e.preventDefault();
       const res = await fetch("/api/admin/ingest/text", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           title: document.getElementById("textTitle").value,
           content: document.getElementById("textContent").value,
@@ -485,6 +511,7 @@
         }),
       });
       const data = await res.json();
+      if (checkAuthError(res, data)) return;
       showFeedback(res.ok ? `Added ${data.document.title} to Knowledge Graph!` : (data.error || "Failed"));
       document.getElementById("textTitle").value = "";
       document.getElementById("textContent").value = "";
@@ -507,8 +534,9 @@
             fd.append("audio", blob, "senior_handover.webm");
             fd.append("title", "Senior Voice Handover");
             fd.append("language_code", "hi-IN");
-            const res = await fetch("/api/admin/ingest/voice", { method: "POST", body: fd });
+            const res = await fetch("/api/admin/ingest/voice", { method: "POST", headers: adminHeaders(), body: fd });
             const data = await res.json();
+            if (checkAuthError(res, data)) return;
             status.textContent = res.ok ? `Saved voice handover: "${data.transcript}"` : (data.error || "Requires SARVAM_API_KEY");
             await refreshGraph();
           };
@@ -527,8 +555,9 @@
     }
 
     async function publishGraph() {
-      const res = await fetch("/api/admin/publish", { method: "POST" });
+      const res = await fetch("/api/admin/publish", { method: "POST", headers: adminHeaders() });
       const data = await res.json();
+      if (checkAuthError(res, data)) return;
       showFeedback(`Published Graph v${data.version} (${data.nodes} nodes, ${data.edges} edges) live to Avinya Saathi!`);
     }
 
@@ -551,8 +580,9 @@
             fd.append("audio", blob, "dictation.webm");
             fd.append("language_code", document.getElementById("docLanguage").value || "en-IN");
             showFeedback("Transcribing spoken circular via Sarvam Dictate (Saaras v4)...");
-            const res = await fetch("/api/admin/dictate", { method: "POST", body: fd });
+            const res = await fetch("/api/admin/dictate", { method: "POST", headers: adminHeaders(), body: fd });
             const data = await res.json();
+            if (checkAuthError(res, data)) return;
             if (res.ok && data.transcript) {
               const box = document.getElementById("textContent");
               box.value = (box.value ? box.value + " " : "") + data.transcript;
@@ -582,10 +612,11 @@
       showFeedback(`Generating spoken ${language_code} Audio Circular Briefing for ${wsId}...`);
       const res = await fetch("/api/admin/briefing", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ workspace_id: wsId, topic, language_code, expressive_tts: true }),
       });
       const data = await res.json();
+      if (checkAuthError(res, data)) return;
       if (res.ok) {
         document.getElementById("briefingOut").style.display = "block";
         document.getElementById("briefingScript").textContent = data.script || "";

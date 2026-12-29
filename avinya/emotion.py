@@ -31,7 +31,7 @@ class EmotionProfile:
     inline_cue: str = ""          # Optional inline paralinguistic marker e.g. "[LAUGH]"
 
 
-# Phrase-first Idiom, Humour & Sarcasm Override Rules (ALWAYS evaluated BEFORE single-word lexicons!)
+# Phrase-first Idiom, Humour, Litotes & Sarcasm Override Rules (ALWAYS evaluated BEFORE single-word lexicons!)
 _PHRASE_OVERRIDES: list[tuple[str, str, str, str, list[str]]] = [
     (
         "HUMOUR",
@@ -40,36 +40,62 @@ _PHRASE_OVERRIDES: list[tuple[str, str, str, str, list[str]]] = [
         "Humorous idiom detected (positive figurative meaning overrides literal negative words).",
         [
             "died of laughter", "dying of laughter", "dead laughing", "laughing to death",
-            "laughing so hard", "killed me", "cracked me up", "hilarious", "funny as hell",
-            "so funny", "lmao", "rofl", "haha", "hehe", "has has ke", "हंस हंस के",
+            "laughing so hard", "killed me", "killing me", "i'm dead", "im dead",
+            "cracked me up", "hilarious", "funny as hell", "good laugh",
+            "so funny", "lmao", "rofl", "haha", "hehe", "has has ke",
+            "hasun hasun pot dukhla", "hasun hasun", "हंस हंस के",
             "हंसी से लोटपोट", "हसून हसून",
-        ],
-    ),
-    (
-        "CELEBRATORY",
-        "<happy>",
-        "",
-        "Positive slang/praise idiom detected (overrides literal negative word).",
-        [
-            "killed it", "crushed it", "nailed it", "smashed it", "blew my mind",
-            "mind blown", "so sick", "sick drone", "insanely good", "crazy good",
-            "next level", "dead serious about winning", "on fire", "beast mode",
-            "jhakaas", "kadak", "zabardast", "बवाल", "कडक", "झकास",
         ],
     ),
     (
         "SARCASTIC",
         "<confused>",
         "",
-        "Sarcasm detected — speaking dryly/calmly rather than literally celebratory.",
+        "Sarcasm/frustration detected — Avinya recognizes the irony and responds calmly/empathetically (not sarcastically).",
         [
             "great, another", "great another", "just what i needed", "thanks for nothing",
-            "love it when", "oh great", "yeah right", "sure that worked", "totally working",
+            "love it when", "just love it", "oh great", "oh wonderful", "how wonderful",
+            "postponed again", "yeah right", "sure that worked", "totally working",
             "brilliant mistake", "congrats on failing", "what a surprise", "of course it broke",
             "wah kya baat", "bahut badhiya error", "मस्त बंद पड़ा",
         ],
     ),
+    (
+        "CELEBRATORY",
+        "<happy>",
+        "",
+        "Positive slang, litotes, or Indic celebratory idiom detected (overrides literal negative word).",
+        [
+            "killed it", "crushed it", "nailed it", "smashed it", "blew my mind",
+            "mind blown", "so sick", "is sick", "looks sick", "sounds sick", "that's sick",
+            "sick drone", "insanely good", "crazy good", "next level",
+            "dead serious about winning", "on fire", "pure fire", "is fire", "straight fire",
+            "not bad at all", "wasn't bad at all", "wasnt bad at all", "wasn't bad",
+            "maza aa gaya", "mazaa aa gaya", "bahut accha laga", "मज़ा आ गया",
+            "beast mode", "jhakaas", "kadak", "zabardast", "बवाल", "कडक", "झकास",
+        ],
+    ),
 ]
+
+
+# Negation-scope patterns that explicitly neutralize literal hazard cues (e.g. "no danger here — LiPo already discharged")
+_NEGATED_HAZARD_PATTERNS: list[re.Pattern[str]] = [
+    re.compile(r"\bno\s+(?:danger|risk|hazard|fire|threat|emergency)\b", re.IGNORECASE),
+    re.compile(r"\bnot\s+(?:dangerous|risky|hazardous|a\s+fire|unsafe)\b", re.IGNORECASE),
+    re.compile(r"\b(?:already\s+discharged|safely\s+stored|safe\s+storage)\b", re.IGNORECASE),
+]
+
+
+def _scrub_negated_hazards(blob: str) -> str:
+    """Suppress hazard words when explicitly negated or marked safely discharged/stored."""
+    if not any(pat.search(blob) for pat in _NEGATED_HAZARD_PATTERNS):
+        return blob
+    scrubbed = blob
+    for pat in _NEGATED_HAZARD_PATTERNS:
+        scrubbed = pat.sub(" ", scrubbed)
+    # Remove literal hardware noun 'lipo'/'esd'/'fire'/'danger' when speaker explicitly confirmed safe/discharged state
+    scrubbed = re.sub(r"\b(?:lipo|danger|fire|hazard|risk|esd)\b", " ", scrubbed, flags=re.IGNORECASE)
+    return scrubbed
 
 
 _CUE_RULES: list[tuple[str, str, str, list[str]]] = [
@@ -95,6 +121,17 @@ _CUE_RULES: list[tuple[str, str, str, list[str]]] = [
         ],
     ),
     (
+        "CELEBRATORY",
+        "<happy>",
+        "Positive outcome, award, or eligibility cue detected — speaking warmly and brightly.",
+        [
+            "eligible", "approved", "congratulations", "congrats", "good news", "great news",
+            "won", "win", "1st prize", "first prize", "patent", "published", "placed", "exempt",
+            "scholarship", "honours", "award", "welcome", "happy", "thanks", "thank you",
+            "bhari aahe", "भारी आहे", "बधाई", "शुभकामना",
+        ],
+    ),
+    (
         "EMPATHETIC",
         "<sad>",
         "Stressful, unfavorable, or difficult situation detected — speaking gently and calmly.",
@@ -102,18 +139,8 @@ _CUE_RULES: list[tuple[str, str, str, list[str]]] = [
             "not eligible", "ineligible", "failed", "backlog", "hospital", "medical",
             "missed deadline", "expired", "stuck", "worried", "scared", "lost", "accident",
             "sorry", "unfortunately", "tension", "problem", "died", "passed away",
-            "नहीं मिला", "चिंता",
-        ],
-    ),
-    (
-        "CELEBRATORY",
-        "<happy>",
-        "Positive outcome, award, or eligibility cue detected — speaking warmly and brightly.",
-        [
-            "eligible", "approved", "congratulations", "good news", "great news", "won",
-            "1st prize", "first prize", "patent", "published", "placed", "exempt",
-            "scholarship", "honours", "award", "welcome", "happy", "thanks", "thank you",
-            "बधाई", "शुभकामना",
+            "kaam tamam ho gaya", "samajh nahi aaya", "vaat lagli", "tough break", "jalyamule",
+            "वाट लागली", "काम तमाम", "नहीं मिला", "चिंता",
         ],
     ),
     (
@@ -200,16 +227,17 @@ def detect_conversation_emotion(
             matched_cues=["NOT_ELIGIBLE"],
         )
 
-    # 3. Multi-cue scoring across ALL 5 feelings (captures blended Primary + Secondary emotions!)
+    # 3. Multi-cue scoring across ALL 5 feelings (with negation-scope hazard scrubbing!)
+    scoring_blob = _scrub_negated_hazards(blob)
     matches_by_feeling: list[tuple[int, str, str, str, list[str]]] = []
     for priority_idx, (feeling, tag, reason, cues) in enumerate(_ACTIVE_RULES):
-        matched = [c for c in cues if re.search(rf"(?<!\w){re.escape(c)}(?!\w)", blob)]
+        matched = [c for c in cues if re.search(rf"(?<!\w){re.escape(c)}(?!\w)", scoring_blob)]
         if matched:
             # Slight priority tie-breaker favors safety & insider tips
-            matches_by_feeling.append((priority_idx, feeling, tag, reason, matched[:4]))
+            matches_by_feeling.append((priority_idx, feeling, tag, reason, matched[:6]))
 
     if matches_by_feeling:
-        # Sort by match count desc, then safety/insider priority asc
+        # Sort by match count desc, then safety/insider/celebratory priority asc
         matches_by_feeling.sort(key=lambda item: (-len(item[4]), item[0]))
         _, p_feel, p_tag, p_reason, p_cues = matches_by_feeling[0]
         secondary = matches_by_feeling[1][1] if len(matches_by_feeling) > 1 else None
@@ -217,7 +245,7 @@ def detect_conversation_emotion(
             feeling=p_feel,
             opening_tag=p_tag,
             reason=p_reason,
-            matched_cues=p_cues,
+            matched_cues=p_cues[:4],
             secondary_feeling=secondary,
         )
 

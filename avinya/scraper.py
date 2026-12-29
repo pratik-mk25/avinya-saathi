@@ -7,7 +7,9 @@ official regulatory PDF links for selective Sarvam Document AI OCR ingestion.
 
 from __future__ import annotations
 
+import ipaddress
 import re
+import socket
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
@@ -18,6 +20,14 @@ from bs4 import BeautifulSoup
 
 USER_AGENT = "AvinyaAcademicIndexer/1.0 (+https://github.com/pratik-mk25/avinya-saathi)"
 
+BLOCKED_HOSTNAMES = {
+    "localhost",
+    "localhost.localdomain",
+    "metadata.google.internal",
+    "metadata.goog",
+    "169.254.169.254",
+}
+
 ANTIBOT_MARKERS = (
     "attention required! | cloudflare",
     "cf-challenge",
@@ -27,6 +37,48 @@ ANTIBOT_MARKERS = (
     "hcaptcha",
     "turnstile",
 )
+
+
+def validate_public_url(url: str) -> str | None:
+    """Return an error string if URL fails SSRF/scheme validation, else None."""
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https"):
+        return "Only http:// and https:// public URLs are allowed."
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return "URL must include a valid hostname."
+    if host in BLOCKED_HOSTNAMES or host.endswith((".local", ".internal", ".localhost")):
+        return f"Blocked internal/private hostname for SSRF protection: {host}"
+
+    def _is_forbidden_ip(ip_str: str) -> bool:
+        try:
+            ip = ipaddress.ip_address(ip_str)
+            return bool(
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            )
+        except ValueError:
+            return False
+
+    # Direct IP literal check
+    if _is_forbidden_ip(host):
+        return f"Blocked private/loopback/link-local IP address for SSRF protection: {host}"
+
+    # DNS resolution check (blocks DNS rebinding to RFC1918/loopback/IMDS)
+    try:
+        infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        for info in infos:
+            addr = info[4][0]
+            if _is_forbidden_ip(addr):
+                return f"Blocked URL resolving to private/internal IP ({addr}) for SSRF protection."
+    except socket.gaierror:
+        # Let normal network layer report DNS failure if offline/invalid domain
+        pass
+    return None
 
 
 @dataclass
@@ -71,6 +123,10 @@ class PortalScraperService:
 
     def scrape_url(self, url: str) -> ScrapedPage:
         """Fetch and extract clean regulatory text + PDF links from a public university URL."""
+        ssrf_err = validate_public_url(url)
+        if ssrf_err:
+            return ScrapedPage(url=url, title="", text="", blocked_reason=ssrf_err)
+
         if not self._is_allowed_by_robots(url):
             return ScrapedPage(
                 url=url,
@@ -83,6 +139,9 @@ class PortalScraperService:
         try:
             with httpx.Client(timeout=self.timeout_s, follow_redirects=True, headers=headers) as client:
                 resp = client.get(url)
+                final_err = validate_public_url(str(resp.url))
+                if final_err:
+                    return ScrapedPage(url=url, title="", text="", blocked_reason=final_err)
         except Exception as exc:
             return ScrapedPage(url=url, title="", text="", blocked_reason=f"Network error: {exc}")
 

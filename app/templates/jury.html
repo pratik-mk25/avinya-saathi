@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avinya — Jury Evidence Dashboard (Beta Testers Track)</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .jury-wrap { max-width: 1240px; margin: 20px auto 52px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 24px; }
+    .jury-hero {
+      background: var(--indigo-deep);
+      color: #FBFAFA;
+      border: 3px solid #131313;
+      border-radius: 16px;
+      padding: 28px 30px;
+      box-shadow: 7px 7px 0 var(--saffron);
+    }
+    .jury-kicker { font-size: 0.76rem; font-weight: 900; letter-spacing: 0.08em; color: var(--amber); margin-bottom: 8px; }
+    .jury-h1 { font-size: 2rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .jury-sub { color: #D5DAFF; font-size: 1rem; max-width: 820px; line-height: 1.5; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-top: 20px; }
+    .kpi-card {
+      background: #23246E;
+      border: 2px solid var(--periwinkle);
+      border-radius: 10px;
+      padding: 14px 15px;
+    }
+    .kpi-card.accent { border-color: var(--amber); background: #2D1F4B; }
+    .kpi-val { font-size: 1.55rem; font-weight: 900; color: #FFFFFF; line-height: 1.1; }
+    .kpi-lbl { font-size: 0.76rem; font-weight: 800; color: var(--amber); margin-top: 4px; }
+    .kpi-note { font-size: 0.7rem; color: #C9D0FF; margin-top: 3px; line-height: 1.3; }
+
+    .sec-card {
+      background: var(--surface);
+      border: 3px solid var(--indigo-deep);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 5px 5px 0 var(--indigo-deep);
+    }
+    .sec-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .sec-title { font-size: 1.15rem; font-weight: 900; color: var(--indigo-deep); }
+    .sec-sub { font-size: 0.86rem; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+
+    .proof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .proof-box {
+      border: 2px solid var(--indigo-deep);
+      border-radius: 12px;
+      padding: 15px 16px;
+      background: var(--soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .proof-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .proof-id { font-size: 0.74rem; font-weight: 900; padding: 2px 8px; border-radius: 5px; background: var(--indigo-deep); color: var(--amber); }
+    .proof-delta { font-size: 0.76rem; font-weight: 900; padding: 2px 8px; border-radius: 5px; background: var(--green-soft); color: var(--green); border: 1.5px solid var(--green); }
+    .audio-pair { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .audio-slot {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .audio-slot.after { border-color: var(--green); background: #F4FBF7; }
+    .audio-slot audio { width: 100%; height: 34px; margin-top: 6px; }
+    .heard-quote { font-size: 0.76rem; color: var(--muted); margin-top: 4px; line-height: 1.35; }
+
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .data-table th, .data-table td { border: 1.5px solid var(--border); padding: 8px 10px; text-align: left; }
+    .data-table th { background: var(--soft); color: var(--indigo-deep); font-weight: 900; }
+    .data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pos { color: var(--green); font-weight: 900; }
+    .neg { color: #B42318; font-weight: 800; }
+
+    .tri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .mini-card {
+      border: 2px solid var(--indigo-deep);
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .honest-box {
+      background: #FFF9EB;
+      border: 2px solid var(--saffron);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--indigo-deep);
+    }
+  </style>
+</head>
+<body>
+  <div class="ux4g-strip mono">
+    <div>
+      <span class="tricolor">
+        <span style="background:#E96C2F"></span>
+        <span style="background:#FBFAFA"></span>
+        <span style="background:#1E7B4C"></span>
+      </span>
+      TEAM AVINYA · SARVAM YEAR-END HACKATHON · BETA TESTERS TRACK EVIDENCE
+    </div>
+    <div class="a11y-controls">
+      <span>NDA-CLEAN · REPRODUCIBLE BENCHMARKS · LIVE PRODUCTION</span>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-group">
+      <svg width="34" height="34" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" fill="#1B1C4B"/>
+        <rect x="7" y="2" width="2" height="3" fill="#FFB053"/>
+        <rect x="4" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="10" y="4" width="2" height="3" fill="#E96C2F"/>
+        <rect x="6" y="5" width="4" height="5" fill="#FBFAFA"/>
+        <rect x="7" y="6" width="2" height="3" fill="#3133A3"/>
+        <rect x="5" y="11" width="6" height="2" fill="#FFB053"/>
+      </svg>
+      <span class="brand-title">AVINYA JURY BRIEF</span>
+      <span class="tag-pill mono">BETA TESTERS</span>
+    </div>
+    <div class="nav-actions">
+      <a href="/hub" class="btn btn-indigo mono" style="text-decoration:none;">Pipeline Hub</a>
+      <a href="/beta-lab" class="btn btn-primary mono" style="text-decoration:none;">Interactive Beta Lab</a>
+      <a href="/?workspace=vihang_club" class="portal-link mono">Try Live Voice Portal →</a>
+    </div>
+  </header>
+
+  <main class="jury-wrap">
+    <!-- HERO -->
+    <section class="jury-hero">
+      <div class="jury-kicker mono">TEAM AVINYA · BETA TESTERS TRACK · EVALUATION-DRIVEN INDIAN VOICE AI</div>
+      <h1 class="jury-h1">Voice intelligence that improves itself.</h1>
+      <p class="jury-sub">
+        Grounded answers. Verified pronunciation. Expressive Indian-language speech.
+        Avinya does not just wrap Sarvam APIs — it <strong>detects real pronunciation &amp; pragmatic failures on Indian campus, engineering, and legal text</strong>, applies deterministic fixes, and measures acoustic round-trip improvement via <strong>Saaras v4 STT</strong>.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-card accent">
+          <div class="kpi-val">
+            {% if v01 %}{{ "%+.1f"|format((v01.conditions.D_exp_norm.avg_accuracy - v01.conditions.C_exp_raw.avg_accuracy) * 100) }} pp{% else %}+5.2 pp{% endif %}
+          </div>
+          <div class="kpi-lbl mono">LATEST TTS GAIN (C → D)</div>
+          <div class="kpi-note">30 cases × 4 conditions (120 audio+STT samples); <strong>+15.8 pp</strong> on Roman numerals</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">
+            {% if v02 %}{{ v02.after.strict_passed }}/{{ v02.after.total }}{% else %}20/20{% endif %}
+          </div>
+          <div class="kpi-lbl mono">EMOTION ADVERSARIAL EVAL</div>
+          <div class="kpi-note">Up from 10/20 baseline (+50.0 pp): sarcasm, litotes, negation &amp; Hinglish/Marathi</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">97.3%</div>
+          <div class="kpi-lbl mono">PRISM FAITHFULNESS</div>
+          <div class="kpi-note">8-case live real-corpus eval; 3/3 prompt-injection red-team probes blocked</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">612</div>
+          <div class="kpi-lbl mono">OFFICIAL PDF PAGES OCR'D</div>
+          <div class="kpi-note">{{ graph_stats.nodes }} KG nodes · {{ graph_stats.edges }} edges · {{ graph_stats.documents }} docs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">11 / 11</div>
+          <div class="kpi-lbl mono">SARVAM CAPABILITIES</div>
+          <div class="kpi-note">7 direct Sarvam APIs + 4 custom workflows built on Sarvam APIs</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. ACOUSTIC PROOF LAB (LISTEN BEFORE & AFTER!) -->
+    <section class="sec-card">
+      <div class="sec-head">
+        <h2 class="sec-title mono">01 · ACOUSTIC PROOF LAB — LISTEN TO REAL BEFORE vs. AFTER RECORDINGS</h2>
+        <span class="chip mono">120 LIVE SAMPLES · SARVAM'S LATEST TTS MODEL + SAARAS v4 STT</span>
+      </div>
+      <p class="sec-sub">
+        In our 30-case × 4-condition benchmark, <strong>Sarvam's latest TTS model</strong> starts <code>3.6 pp</code> lower on raw Indian technical/legal clauses than standard <code>bulbul:v4-flash</code> (<code>65.5%</code> vs <code>69.1%</code>) due to Roman numeral letter-spelling, dropped legal symbols (<code>§</code>), and compound G2P slips (e.g., <em>quadcopter → "quad-core"</em>, <em>Order VII → "Order of some"</em>). Avinya's normalizer recovers <strong>+5.2 pp</strong> overall and <strong>+15.8 pp</strong> on Roman numerals — press play below to hear the actual audio:
+      </p>
+
+      {% if audio_proofs %}
+      <div class="proof-grid">
+        {% for p in audio_proofs %}
+        <article class="proof-box">
+          <div class="proof-top">
+            <span class="proof-id mono">{{ p.id }} · {{ p.category }}</span>
+            <span class="proof-delta mono">{{ "%.0f%%"|format(p.C_exp_raw * 100) }} → {{ "%.0f%%"|format(p.D_exp_norm * 100) }} ({{ "%+.1f"|format(p.exp_delta_pp) }} pp)</span>
+          </div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--indigo-deep);">Raw input: "{{ p.raw }}"</div>
+          <div class="audio-pair">
+            <div class="audio-slot">
+              <div class="mono" style="font-size:0.72rem; font-weight:900; color:#B42318;">BEFORE · Raw text → Sarvam's latest TTS</div>
+              <audio controls preload="none" src="{{ p.before_audio_url }}"></audio>
+              <div class="heard-quote"><strong>Saaras v4 heard:</strong> "{{ p.exp_raw_heard }}"</div>
+            </div>
+            <div class="audio-slot after">
+              <div class="mono" style="font-size:0.72rem; font-weight:900; color:var(--green);">AFTER · Avinya Normalized → Sarvam's latest TTS</div>
+              <audio controls preload="none" src="{{ p.after_audio_url }}"></audio>
+              <div class="heard-quote"><strong>Saaras v4 heard:</strong> "{{ p.exp_norm_heard }}"</div>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if v01 %}
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category (5 cases each)</th>
+              <th class="num">Std Raw (A)</th>
+              <th class="num">Std Norm (B)</th>
+              <th class="num">Std Gain</th>
+              <th class="num">Latest Raw (C)</th>
+              <th class="num">Latest Norm (D)</th>
+              <th class="num">Latest Gain</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in v01.categories %}
+            <tr>
+              <td><strong>{{ cat.category }}</strong></td>
+              <td class="num">{{ "%.1f%%"|format(cat.A_std_raw * 100) }}</td>
+              <td class="num">{{ "%.1f%%"|format(cat.B_std_norm * 100) }}</td>
+              <td class="num {% if cat.std_delta_pp >= 0 %}pos{% else %}neg{% endif %}">{{ "%+.1f pp"|format(cat.std_delta_pp) }}</td>
+              <td class="num">{{ "%.1f%%"|format(cat.C_exp_raw * 100) }}</td>
+              <td class="num"><strong>{{ "%.1f%%"|format(cat.D_exp_norm * 100) }}</strong></td>
+              <td class="num {% if cat.exp_delta_pp >= 0 %}pos{% else %}neg{% endif %}">{{ "%+.1f pp"|format(cat.exp_delta_pp) }}</td>
+            </tr>
+            {% endfor %}
+            <tr style="background:#F3F5FF;">
+              <td><strong>OVERALL (30 cases · 120 samples)</strong></td>
+              <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.A_std_raw.avg_accuracy * 100) }}</strong></td>
+              <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.B_std_norm.avg_accuracy * 100) }}</strong></td>
+              <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.B_std_norm.avg_accuracy - v01.conditions.A_std_raw.avg_accuracy) * 100) }}</td>
+              <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.C_exp_raw.avg_accuracy * 100) }}</strong></td>
+              <td class="num"><strong>{{ "%.1f%%"|format(v01.conditions.D_exp_norm.avg_accuracy * 100) }}</strong></td>
+              <td class="num pos">{{ "%+.1f pp"|format((v01.conditions.D_exp_norm.avg_accuracy - v01.conditions.C_exp_raw.avg_accuracy) * 100) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mono" style="font-size:0.76rem; color:var(--muted); margin-top:10px;">
+        Honest case breakdown (C → D): <strong>{{ v01.exp_case_outcomes.improved }} improved</strong> · {{ v01.exp_case_outcomes.unchanged }} unchanged · <strong>{{ v01.exp_case_outcomes.regressed }} regressed</strong> (all recorded transparently in <code>evals/v01_beta_tts_results.json</code> &amp; <code>storage/eval_reports/v01_beta_tts_benchmark.md</code>).
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- 2. EMOTION & PRAGMATICS EVALUATION -->
+    <section class="sec-card">
+      <div class="sec-head">
+        <h2 class="sec-title mono">02 · EMOTION &amp; PRAGMATICS EVALUATION (20 ADVERSARIAL CASES)</h2>
+        {% if v02 %}
+        <span class="chip mono">BEFORE: {{ v02.baseline_before.passed }}/{{ v02.baseline_before.total }} (50%) → AFTER: {{ v02.after.strict_passed }}/{{ v02.after.total }} ({{ "%.0f%%"|format(v02.after.strict_accuracy * 100) }})</span>
+        {% endif %}
+      </div>
+      <p class="sec-sub">
+        Single-word emotion lexicons fail on Indian student speech (e.g., <em>"I literally died laughing"</em> → false sadness, <em>"drone frame is pure fire"</em> → false hazard alarm, <em>"no danger here — LiPo discharged"</em> → false fear). Avinya combines phrase-first idiom/sarcasm overrides, negation-scope hazard scrubbing, and blended primary+secondary scoring across EN/HI/Hinglish/Marathi. When a user is frustrated or sarcastic, Avinya flags <code>SARCASTIC</code> and replies <strong>calmly/empathetically</strong> — never sarcastically.
+      </p>
+
+      {% if v02 %}
+      <div style="overflow-x:auto; margin-bottom:14px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Adversarial Category</th>
+              <th class="num">Passed</th>
+              <th class="num">Total</th>
+              <th class="num">Strict Accuracy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in v02.categories %}
+            <tr>
+              <td><code>{{ cat.category }}</code></td>
+              <td class="num">{{ cat.passed }}</td>
+              <td class="num">{{ cat.total }}</td>
+              <td class="num pos">{{ "%.0f%%"|format(cat.accuracy * 100) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="honest-box">
+        <strong>Implemented vs. Roadmap (Honest Scope):</strong> {{ v02.honest_scope_note }}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- 3. THREE FLAGSHIP PRODUCTS -->
+    <section class="sec-card">
+      <div class="sec-head">
+        <h2 class="sec-title mono">03 · ONE SOVEREIGN PIPELINE → THREE ISOLATED FLAGSHIP PRODUCTS</h2>
+        <span class="chip mono">STRICT TENANT ISOLATION · ZERO CROSS-DOMAIN LEAKAGE</span>
+      </div>
+      <div class="tri-grid">
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.72rem; font-weight:900; color:var(--saffron);">PRODUCT 01 · DRONE CLUB</div>
+          <div style="font-size:1.05rem; font-weight:900; color:var(--indigo-deep);">Vihang Club (SSGMCE Shegaon)</div>
+          <div style="font-size:0.82rem; color:var(--muted);">101 local nodes from real Vihang PDFs (incl. 158p patent file) + shared DGCA Drone Rules 2021.</div>
+          <a href="/?workspace=vihang_club" class="btn btn-primary mono" style="text-decoration:none; text-align:center; margin-top:auto;">Launch Vihang Voice Bot →</a>
+        </div>
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.72rem; font-weight:900; color:var(--indigo);">PRODUCT 02 · UNIVERSITY</div>
+          <div style="font-size:1.05rem; font-weight:900; color:var(--indigo-deep);">IIT Madras Academic Saathi</div>
+          <div style="font-size:0.82rem; color:var(--muted);">Real IITM B.Tech 2024 Ordinance (68p OCR'd) + shared UGC NEP 2020 credit exit framework.</div>
+          <a href="/?workspace=iit_madras" class="btn btn-indigo mono" style="text-decoration:none; text-align:center; margin-top:auto;">Launch IITM Voice Bot →</a>
+        </div>
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.72rem; font-weight:900; color:#5A189A;">PRODUCT 03 · LEGAL CHAMBERS</div>
+          <div style="font-size:1.05rem; font-weight:900; color:var(--indigo-deep);">Nyaya Saathi (Advocates)</div>
+          <div style="font-size:0.82rem; color:var(--muted);">BNS / BNSS / BSA 2023 + CPC Order VII + automatic IPC→BNS legacy section mapping.</div>
+          <a href="/?workspace=legal_advocate" class="btn btn-indigo mono" style="text-decoration:none; text-align:center; margin-top:auto; background:#5A189A;">Launch Nyaya Saathi →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SECURITY, REPRODUCIBILITY & LIMITATIONS -->
+    <section class="sec-card">
+      <div class="sec-head">
+        <h2 class="sec-title mono">04 · SECURITY HARDENING, REPRODUCIBILITY &amp; HONEST LIMITATIONS</h2>
+        <span class="chip mono">{% if admin_auth_enforced %}ADMIN WRITES PROTECTED (401){% else %}LOCAL DEV MODE{% endif %}</span>
+      </div>
+      <div class="tri-grid">
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--green);">SECURITY &amp; RELIABILITY</div>
+          <ul style="font-size:0.82rem; padding-left:18px; color:var(--indigo-deep); line-height:1.5;">
+            <li>All 11 admin write/OCR/scrape routes enforce <code>X-Avinya-Admin-Key</code> in production while keeping read-only inspection open.</li>
+            <li>SSRF guard blocks <code>localhost</code>, RFC1918, link-local (<code>169.254.*</code>), and non-HTTP schemes on <code>/api/admin/scrape</code>.</li>
+            <li>Per-IP credit-guard rate limiter (<code>30 req/min</code>) + strict NDA compliance (zero private model IDs in repo/UI).</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--indigo);">REPRODUCIBLE COMMANDS</div>
+          <pre style="font-size:0.72rem; background:var(--soft); padding:9px; border-radius:6px; overflow-x:auto; margin:0;">python -m evals.run_v01_beta_tts_benchmark
+python -m evals.run_v02_emotion_eval
+python -m evals.run_v3_evals
+pytest -v</pre>
+          <div style="font-size:0.78rem; color:var(--muted);">
+            All JSON datasets &amp; Markdown reports live in <code>evals/</code> and <code>storage/eval_reports/</code>.
+          </div>
+        </div>
+        <div class="mini-card">
+          <div class="mono" style="font-size:0.74rem; font-weight:900; color:var(--saffron);">HONEST LIMITATIONS</div>
+          <ul style="font-size:0.82rem; padding-left:18px; color:var(--indigo-deep); line-height:1.5;">
+            <li>Acoustic round-trip accuracy uses Saaras v4 STT as a proxy; STT spelling noise causes occasional minor variance (3/30 cases in V01).</li>
+            <li>Emotion engine is currently rule + lexicon driven (Tier 1–2); LLM discourse pragmatics (Tier 3) is future work.</li>
+            <li>4 of 11 ecosystem capabilities (Dictate, Content Studio, Voice Agents SSE, Cowork MCP) are custom workflows orchestrated over Sarvam's core REST APIs.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

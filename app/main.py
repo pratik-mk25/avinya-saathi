@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+import hmac
 import json
 from pathlib import Path
 import time
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -18,6 +19,7 @@ from avinya.config import SUPPORTED_LANGUAGES, settings
 from avinya.pipeline import AvinyaPipeline
 from avinya.sarvam.client import SarvamServiceError
 from avinya.sarvam.tts import normalize_for_speech
+from avinya.scraper import validate_public_url
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -35,6 +37,22 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 pipeline = AvinyaPipeline()
+
+
+def require_admin_write(request: Request) -> None:
+    """Protect admin mutation & credit-consuming write endpoints in production/Vercel deployments."""
+    if not settings.require_admin_auth:
+        return
+    provided = request.headers.get("x-avinya-admin-key", "").strip()
+    expected = settings.admin_passcode.strip()
+    if not provided or not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=401,
+            detail=(
+                "Admin write access requires a valid X-Avinya-Admin-Key header. "
+                "Read-only jury inspection (/jury, /hub, /admin graph view, and voice queries) stays open."
+            ),
+        )
 
 # Lightweight sliding-window per-IP rate limiter to protect live Sarvam credits on public deployments
 _RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
@@ -156,6 +174,42 @@ class SpawnBlueprintRequest(BaseModel):
 # -----------------------------------------------------------------------------
 # HTML Portals (Part 2: Common User Portal at /, Part 1: Admin Feeder at /admin)
 # -----------------------------------------------------------------------------
+
+
+@app.get("/jury", response_class=HTMLResponse)
+async def jury_evidence_dashboard(request: Request):
+    bench_dir = BASE_DIR / "static" / "benchmarks"
+    v01_path = bench_dir / "v01_beta_tts_results.json"
+    if not v01_path.exists():
+        v01_path = Path("evals/v01_beta_tts_results.json")
+    v02_path = bench_dir / "v02_emotion_results.json"
+    if not v02_path.exists():
+        v02_path = Path("evals/v02_emotion_results.json")
+    v01_data = json.loads(v01_path.read_text(encoding="utf-8")) if v01_path.exists() else None
+    v02_data = json.loads(v02_path.read_text(encoding="utf-8")) if v02_path.exists() else None
+
+    audio_proofs = []
+    if v01_data:
+        for row in v01_data.get("cases", []):
+            if row.get("before_audio_url") and row.get("after_audio_url"):
+                audio_proofs.append(row)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="jury.html",
+        context={
+            "is_live": settings.is_live,
+            "v01": v01_data,
+            "v02": v02_data,
+            "audio_proofs": audio_proofs,
+            "graph_stats": {
+                "nodes": pipeline.kg.graph.number_of_nodes(),
+                "edges": pipeline.kg.graph.number_of_edges(),
+                "documents": len(pipeline.kg.documents),
+            },
+            "admin_auth_enforced": settings.require_admin_auth,
+        },
+    )
 
 
 @app.get("/beta-lab", response_class=HTMLResponse)
@@ -434,7 +488,7 @@ async def get_blueprints():
     return {"blueprints": list_blueprints()}
 
 
-@app.post("/api/admin/blueprints/spawn")
+@app.post("/api/admin/blueprints/spawn", dependencies=[Depends(require_admin_write)])
 async def spawn_from_blueprint(payload: SpawnBlueprintRequest):
     if not payload.name.strip():
         raise HTTPException(status_code=400, detail="Organization or product name is required.")
@@ -447,7 +501,7 @@ async def spawn_from_blueprint(payload: SpawnBlueprintRequest):
     return ws.model_dump()
 
 
-@app.post("/api/admin/workspaces")
+@app.post("/api/admin/workspaces", dependencies=[Depends(require_admin_write)])
 async def create_workspace(payload: CreateWorkspaceRequest):
     if not payload.name.strip():
         raise HTTPException(status_code=400, detail="Workspace name is required.")
@@ -532,7 +586,7 @@ async def admin_get_graph(workspace_id: Optional[str] = None):
     return pipeline.kg.snapshot()
 
 
-@app.post("/api/admin/ingest/document")
+@app.post("/api/admin/ingest/document", dependencies=[Depends(require_admin_write)])
 async def admin_ingest_document(
     file: UploadFile = File(...),
     title: Optional[str] = Form(None),
@@ -558,7 +612,7 @@ async def admin_ingest_document(
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
 
 
-@app.post("/api/admin/ingest/text")
+@app.post("/api/admin/ingest/text", dependencies=[Depends(require_admin_write)])
 async def admin_ingest_text(payload: AdminTextFeedRequest):
     if not payload.content.strip():
         raise HTTPException(status_code=400, detail="Circular or handover content cannot be empty.")
@@ -574,7 +628,7 @@ async def admin_ingest_text(payload: AdminTextFeedRequest):
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
 
 
-@app.post("/api/admin/ingest/voice")
+@app.post("/api/admin/ingest/voice", dependencies=[Depends(require_admin_write)])
 async def admin_ingest_voice(
     audio: UploadFile = File(...),
     title: str = Form("Graduating Senior Voice Handover"),
@@ -596,10 +650,11 @@ async def admin_ingest_voice(
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
 
 
-@app.post("/api/admin/scrape")
+@app.post("/api/admin/scrape", dependencies=[Depends(require_admin_write)])
 async def admin_scrape_portal(payload: AdminScrapeRequest):
-    if not payload.url.strip().startswith(("http://", "https://")):
-        raise HTTPException(status_code=400, detail="Please enter a valid http(s) university portal URL.")
+    ssrf_err = validate_public_url(payload.url)
+    if ssrf_err:
+        raise HTTPException(status_code=400, detail=ssrf_err)
     try:
         return pipeline.admin_scrape_url(
             url=payload.url.strip(),
@@ -611,7 +666,7 @@ async def admin_scrape_portal(payload: AdminScrapeRequest):
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
 
 
-@app.post("/api/admin/dictate")
+@app.post("/api/admin/dictate", dependencies=[Depends(require_admin_write)])
 async def admin_dictate_circular(
     audio: UploadFile = File(...),
     language_code: str = Form("en-IN"),
@@ -629,7 +684,7 @@ async def admin_dictate_circular(
         return JSONResponse(status_code=exc.status_code or 502, content={"error": str(exc)})
 
 
-@app.post("/api/admin/briefing")
+@app.post("/api/admin/briefing", dependencies=[Depends(require_admin_write)])
 async def admin_audio_briefing(payload: AdminBriefingRequest):
     try:
         return pipeline.admin_generate_audio_briefing(
@@ -647,7 +702,7 @@ async def admin_list_gaps(workspace_id: Optional[str] = None):
     return {"gaps": pipeline.gap_tracker.list_gaps(workspace_id)}
 
 
-@app.post("/api/admin/gaps/heal")
+@app.post("/api/admin/gaps/heal", dependencies=[Depends(require_admin_write)])
 async def admin_heal_gaps(workspace_id: str = "ssgmce_shegaon"):
     return pipeline.admin_heal_workspace_gaps(workspace_id)
 
@@ -662,7 +717,7 @@ async def admin_rsi_status():
     }
 
 
-@app.post("/api/admin/documents/{doc_id}/status")
+@app.post("/api/admin/documents/{doc_id}/status", dependencies=[Depends(require_admin_write)])
 async def admin_update_document_status(doc_id: str, payload: DocumentStatusRequest):
     try:
         return pipeline.kg.set_document_status(
@@ -676,6 +731,6 @@ async def admin_update_document_status(doc_id: str, payload: DocumentStatusReque
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@app.post("/api/admin/publish")
+@app.post("/api/admin/publish", dependencies=[Depends(require_admin_write)])
 async def admin_publish():
     return pipeline.admin_publish()

@@ -25,6 +25,7 @@ storage/web_scrape_cache/
 storage/embeddings_cache.json
 storage/eval_reports/*.json
 *.wav
+!app/static/audio_proofs/*.wav
 *.mp3
 *.log
 

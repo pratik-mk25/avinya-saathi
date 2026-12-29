@@ -506,3 +506,102 @@ def test_mcp_tools_list_and_invoke_normalize_speech():
     norm = data["normalized"] if "normalized" in data else str(data)
     assert "seventh or eighth semester" in norm
     assert "quadcopter" not in norm.lower() or norm != "Micro quadcopter rules in VII or VIII semester"
+
+
+def test_admin_write_auth_enforced_when_enabled(tmp_path):
+    from app.main import pipeline
+    from avinya.config import settings
+
+    orig_req = settings.require_admin_auth
+    orig_pass = settings.admin_passcode
+    orig_kg_path = pipeline.kg.storage_path
+    settings.require_admin_auth = True
+    settings.admin_passcode = "test-secret-key"
+    pipeline.kg.storage_path = tmp_path / "auth_kg.json"
+    try:
+        # Read-only jury endpoints stay open (200)
+        assert client.get("/api/admin/graph?workspace_id=vihang_club").status_code == 200
+        assert client.get("/api/admin/rsi/status").status_code == 200
+
+        # Admin writes blocked without header or with wrong key (401)
+        assert client.post("/api/admin/publish").status_code == 401
+        assert (
+            client.post("/api/admin/publish", headers={"X-Avinya-Admin-Key": "wrong-key"}).status_code
+            == 401
+        )
+        assert (
+            client.post("/api/admin/workspaces", json={"name": "Unauthorized Lab"}).status_code
+            == 401
+        )
+
+        # Valid X-Avinya-Admin-Key succeeds (200)
+        r_ok = client.post("/api/admin/publish", headers={"X-Avinya-Admin-Key": "test-secret-key"})
+        assert r_ok.status_code == 200
+        assert r_ok.json()["published"] is True
+    finally:
+        settings.require_admin_auth = orig_req
+        settings.admin_passcode = orig_pass
+        pipeline.kg.storage_path = orig_kg_path
+        pipeline.kg.load()
+
+
+def test_scraper_ssrf_guard_blocks_internal_and_non_http_urls():
+    from avinya.scraper import validate_public_url
+
+    forbidden = [
+        "http://127.0.0.1:8055/admin",
+        "http://localhost:8055/health",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.1/internal",
+        "http://192.168.1.1/",
+        "file:///etc/passwd",
+    ]
+    for bad_url in forbidden:
+        assert validate_public_url(bad_url) is not None
+        r = client.post("/api/admin/scrape", json={"url": bad_url})
+        assert r.status_code == 400
+
+
+def test_v02_adversarial_emotion_suite_passes_all_20_cases():
+    import json
+    from pathlib import Path
+    from avinya.emotion import detect_conversation_emotion
+
+    cases = json.loads(Path("evals/emotion_adversarial_eval.json").read_text(encoding="utf-8"))
+    assert len(cases) == 20
+    for c in cases:
+        prof = detect_conversation_emotion(
+            user_text=c["user_text"],
+            answer_text=c.get("answer_text", ""),
+            verdict=c.get("verdict", ""),
+        )
+        assert prof.feeling == c["expected_feeling"], f"{c['id']}: got {prof.feeling} expected {c['expected_feeling']}"
+        if c.get("expected_secondary"):
+            assert prof.secondary_feeling == c["expected_secondary"], (
+                f"{c['id']}: got secondary {prof.secondary_feeling} expected {c['expected_secondary']}"
+            )
+
+
+def test_cross_tenant_negative_isolation_across_all_three_flagships():
+    checks = [
+        ("legal_advocate", "What is IIT Madras B.Tech Honours CGPA?", {"IIT_MADRAS", "VIHANG_CLUB"}),
+        ("vihang_club", "Under BNS Section 318 what replaces IPC 420?", {"BNS_BNSS_LAW", "LEGAL_CHAMBERS", "IIT_MADRAS"}),
+        ("iit_madras", "What smoke stopper rule applies to Vihang F405 drones?", {"VIHANG_CLUB", "DGCA_DRONE_FED", "LEGAL_CHAMBERS"}),
+    ]
+    for ws_id, q, forbidden_insts in checks:
+        r = client.post(
+            "/api/saathi/ask",
+            json={"question": q, "workspace_id": ws_id, "include_audio": False},
+        )
+        assert r.status_code == 200
+        seen = {n.get("institution") for n in r.json()["traversed_nodes"]}
+        assert seen.isdisjoint(forbidden_insts), f"{ws_id} leaked {seen & forbidden_insts}"
+
+
+def test_jury_evidence_dashboard_renders_v01_v02_and_audio_proofs():
+    r = client.get("/jury")
+    assert r.status_code == 200
+    assert "AVINYA JURY BRIEF" in r.text
+    assert "ACOUSTIC PROOF LAB" in r.text
+    assert "EMOTION &amp; PRAGMATICS EVALUATION" in r.text
+    assert "/static/audio_proofs/rom-01_C_exp_raw.wav" in r.text

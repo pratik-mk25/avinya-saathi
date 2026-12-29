@@ -92,6 +92,12 @@ class Settings:
     admin_passcode: str = field(
         default_factory=lambda: os.getenv("AVINYA_ADMIN_PASSCODE", "avinya-admin")
     )
+    require_admin_auth: bool = field(
+        default_factory=lambda: (
+            os.getenv("AVINYA_REQUIRE_ADMIN_AUTH", "").strip().lower() in {"1", "true", "yes"}
+            or bool(os.getenv("VERCEL"))
+        )
+    )
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_v2_base_url: str = "https://api.sarvam.ai/v2"
 

@@ -131,24 +131,133 @@ body.high-contrast .brand-title { color: #FFFFFF; }
 }
 body.high-contrast .portal-link { color: #FFFFFF; border-color: var(--periwinkle); }
 
-/* Mode Banner */
+/* Mode Banner -> Sleek single-line scope pill */
 .status-banner {
   max-width: 1280px;
-  margin: 14px auto 0 auto;
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: 2px dashed var(--saffron);
+  margin: 12px auto 0 auto;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--saffron);
   background: var(--amber-soft);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 800;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 .status-banner.live {
   border-color: var(--green);
   background: var(--green-soft);
+  color: var(--green);
+}
+
+/* High-contrast light-surface feedback pills (fixes invisible white-on-white 👍/👎 buttons) */
+.fb-pill {
+  background: var(--surface);
+  color: var(--indigo-deep);
+  border: 2px solid var(--indigo-deep);
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.fb-pill:hover:not(:disabled) {
+  background: var(--amber-soft);
+  border-color: var(--saffron);
+}
+.fb-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+body.high-contrast .fb-pill {
+  background: var(--soft);
+  color: #FFFFFF;
+  border-color: var(--periwinkle);
+}
+
+/* 3-Step Interactive Spotlight Onboarding Tour */
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(19, 20, 48, 0.48);
+  z-index: 900;
+  display: none;
+}
+.tour-highlight {
+  position: relative !important;
+  z-index: 950 !important;
+  box-shadow: 0 0 0 5px #FFB053, 0 0 0 10px rgba(233, 108, 47, 0.45) !important;
+  border-radius: 12px !important;
+}
+.tour-popover {
+  position: fixed;
+  z-index: 1000;
+  width: min(340px, calc(100vw - 28px));
+  background: #FFF9EB;
+  color: #1B1C4B;
+  border: 3px solid #1B1C4B;
+  border-radius: 14px;
+  padding: 15px 16px;
+  box-shadow: 6px 6px 0 #E96C2F;
+  display: none;
+}
+.tour-step-tag {
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #E96C2F;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+.tour-title {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #1B1C4B;
+  margin-bottom: 5px;
+}
+.tour-body {
+  font-size: 0.84rem;
+  color: #2B2E52;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+.tour-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Compact 3-turn memory strip */
+.memory-strip {
+  background: var(--soft);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 0.8rem;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Single-row bottom action grid */
+.action-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .action-row-4 { grid-template-columns: repeat(2, 1fr); }
+}
+.action-row-4 .btn {
+  padding: 9px 8px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Main Grid */

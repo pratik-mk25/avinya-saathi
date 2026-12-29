@@ -764,3 +764,6 @@ def test_conversational_speech_rhythm_cleanup_and_voice_ui_vad():
     assert r_ui.status_code == 200
     assert "autoVadToggle" in r_ui.text
     assert "history_json" in r_ui.text
+    assert "startGuidedTour" in r_ui.text
+    assert "sampleTryBtn" in r_ui.text
+    assert "fb-pill" in r_ui.text

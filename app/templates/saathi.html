@@ -57,8 +57,10 @@
           </option>
         {% endfor %}
       </select>
-      <a href="/hub" class="portal-link mono">Pipeline Hub</a>
-      <a id="adminLink" href="/admin?workspace={{ active_workspace_id }}" class="portal-link mono">Admin Feeder →</a>
+      <button type="button" class="portal-link mono" style="background:var(--amber-soft); border-color:var(--saffron); color:var(--saffron); cursor:pointer;" onclick="startGuidedTour(true)">? Guide</button>
+      <a href="/jury" class="portal-link mono" style="background:var(--green); color:#FFFFFF; border-color:var(--indigo-deep);">★ Jury Brief</a>
+      <a href="/hub" class="portal-link mono">Hub</a>
+      <a id="adminLink" href="/admin?workspace={{ active_workspace_id }}" class="portal-link mono">Admin →</a>
     </div>
   </header>
 
@@ -70,7 +72,7 @@
         ● LOCAL ISOLATED WORKSPACE PREVIEW · Add SARVAM_API_KEY in .env for Live Voice
       {% endif %}
     </span>
-    <span>11 Languages · Zero Cross-Institute Mixing</span>
+    <span>11 Languages · Strict Language Lock</span>
   </div>
 
   <!-- Clean 2-Column Common User Interface (Zero Admin/Graph Clutter) -->
@@ -138,18 +140,25 @@
         <span class="chip mono">SARVAM PRISM VERIFIED</span>
       </div>
 
-      <div class="card">
+      <div class="card" id="answerHeroCard">
         <div class="verdict-header">
           <span id="verdictBadge" class="verdict-badge verdict-CONDITIONAL mono">READY</span>
           <span id="emotionPill" class="emotion-pill mono" style="display:none;">TONE: WARM</span>
           <span id="confPill" class="conf-pill mono">GROUNDED MEMORY</span>
         </div>
-        <p id="verdictSummary" style="font-weight:600;">
-          Ask any question about Academic Ordinances, NEP 2020 ATKT limits, attendance condonation, scholarships, or past club project handovers.
+        <p id="verdictSummary" style="font-weight:600; margin-top:4px;">
+          Select a question or tap the mic orb to hear a verified, source-cited reply in your language.
         </p>
 
+        <div id="sampleTryRow" style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button id="sampleTryBtn" type="button" class="btn btn-green mono" style="padding:7px 13px; font-size:0.76rem;" onclick="runFeaturedSample()">
+            ▶ Hear 5-sec Sample Answer
+          </button>
+          <span class="mono" style="font-size:0.72rem; color:var(--muted);">Instant live voice demo — zero typing</span>
+        </div>
+
         <details id="sourcesDrawer" style="margin-top:12px; border-top:1px dashed var(--border, #d7d5e2); padding-top:8px;">
-          <summary class="mono" style="cursor:pointer; font-size:0.74rem; font-weight:800; color:var(--indigo);">
+          <summary class="mono" style="cursor:pointer; font-size:0.76rem; font-weight:800; color:var(--indigo);">
             View Exact Source Quotes
           </summary>
           <div id="sourcesList" style="margin-top:8px; display:flex; flex-direction:column; gap:6px; font-size:0.84rem;">
@@ -158,10 +167,15 @@
         </details>
 
         <div id="feedbackRow" style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button id="fbHelpfulBtn" type="button" class="a11y-btn mono" onclick="submitFeedback(true)" disabled>👍 Helpful</button>
-          <button id="fbFlagBtn" type="button" class="a11y-btn mono" onclick="submitFeedback(false)" disabled>👎 Flag Outdated</button>
+          <button id="fbHelpfulBtn" type="button" class="fb-pill mono" onclick="submitFeedback(true)" disabled>👍 Helpful</button>
+          <button id="fbFlagBtn" type="button" class="fb-pill mono" onclick="submitFeedback(false)" disabled>👎 Flag Outdated</button>
           <span id="feedbackStatus" class="mono" style="font-size:0.72rem; font-weight:700; color:var(--muted);"></span>
         </div>
+      </div>
+
+      <div id="memoryStrip" class="memory-strip">
+        <div class="mono" style="font-size:0.7rem; font-weight:900; color:var(--indigo);">3-TURN SPOKEN MEMORY (ACTIVE CONTEXT)</div>
+        <div id="memoryStripBody" style="display:flex; flex-direction:column; gap:4px;"></div>
       </div>
 
       <div class="card">
@@ -171,35 +185,50 @@
         </div>
         <ul id="checklistEl" class="checklist">
           <li>
-            <span>Tap the voice orb above to get a personalized, cited checklist.</span>
+            <span>Tap the voice orb or "Hear 5-sec Sample Answer" to get a personalized, cited checklist.</span>
             <span class="cite-tag mono">VERIFIED</span>
           </li>
         </ul>
       </div>
 
       <div class="card" style="background: var(--indigo-deep); color:#FFFFFF; margin-top:auto;">
-        <div class="mono" style="display:flex; justify-content:space-between; font-size:0.75rem; font-weight:800; color:var(--amber); margin-bottom:10px;">
+        <div class="mono" style="display:flex; justify-content:space-between; font-size:0.74rem; font-weight:800; color:var(--amber); margin-bottom:10px;">
           <span>NEXT STEP · READY TO ACT</span>
           <span id="latencyBadge" style="color:#6FD39C;">~₹0.04/query · 0 tenant leaks</span>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button id="portalCta" class="btn btn-primary mono" style="flex:1;" onclick="alert('Opens your university Exam / Academic Portal with pre-checked document steps!')">
-            OPEN UNIVERSITY PORTAL →
-          </button>
-          <button id="replayBtn" class="btn btn-indigo mono" onclick="replayAudio()" disabled>
-            LISTEN AGAIN
+        <div class="action-row-4">
+          <button id="replayBtn" class="btn btn-primary mono" onclick="replayAudio()" disabled>
+            🔊 LISTEN
           </button>
           <button id="shareBtn" type="button" class="btn btn-indigo mono" onclick="shareSummary()" disabled>
-            Share Verified Summary
+            📋 SHARE
           </button>
           <button id="downloadMdBtn" type="button" class="btn btn-indigo mono" onclick="downloadMarkdownReport()" disabled>
-            Download Report (.md)
+            ⬇ EXPORT .MD
+          </button>
+          <button id="portalCta" class="btn btn-indigo mono" onclick="openWorkspacePortal()">
+            🔗 PORTAL →
           </button>
         </div>
         <div id="shareStatus" class="mono" style="margin-top:6px; font-size:0.72rem; font-weight:800; color:#6FD39C;"></div>
       </div>
     </section>
   </main>
+
+  <!-- 3-Step Interactive Spotlight First-Time User Guide -->
+  <div id="tourBackdrop" class="tour-backdrop" onclick="closeGuidedTour()"></div>
+  <div id="tourPopover" class="tour-popover" role="dialog" aria-label="First-Time User Guide">
+    <div id="tourStepTag" class="tour-step-tag mono">STEP 1 OF 3 · FIRST-TIME GUIDE</div>
+    <div id="tourTitle" class="tour-title">Pick Your Language</div>
+    <div id="tourBody" class="tour-body">Choose any of 11 Indian languages. Avinya enforces a strict language lock so replies never mix scripts.</div>
+    <div class="tour-actions">
+      <button type="button" class="fb-pill mono" onclick="closeGuidedTour()">Skip</button>
+      <div style="display:flex; gap:6px;">
+        <button id="tourBackBtn" type="button" class="fb-pill mono" onclick="stepGuidedTour(-1)">Back</button>
+        <button id="tourNextBtn" type="button" class="btn btn-primary mono" style="padding:6px 13px; font-size:0.75rem;" onclick="stepGuidedTour(1)">Next →</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const WORKSPACES = {{ workspaces | tojson }};
@@ -219,20 +248,73 @@
     function onLanguageChange() {
       conversationHistory = [];
       lastQuestion = "";
+      renderMemoryStrip();
+    }
+
+    function openWorkspacePortal() {
+      const ws = getActiveWorkspace();
+      const firstUrl = (ws.portal_urls || [])[0];
+      if (firstUrl) {
+        window.open(firstUrl, "_blank", "noopener");
+      } else {
+        window.location.href = `/admin?workspace=${encodeURIComponent(ws.id)}`;
+      }
+    }
+
+    function runFeaturedSample() {
+      const ws = getActiveWorkspace();
+      const sq = (ws.sample_questions || [])[0];
+      if (sq && sq.question) {
+        askSample(sq.question);
+      }
+    }
+
+    function renderMemoryStrip() {
+      const box = document.getElementById("memoryStrip");
+      const body = document.getElementById("memoryStripBody");
+      if (!box || !body) return;
+      if (!conversationHistory.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "flex";
+      body.innerHTML = conversationHistory.map((turn, idx) =>
+        `<div><strong class="mono" style="color:var(--indigo);">T${idx + 1}:</strong> <em>${escapeHtml(turn.question).slice(0, 72)}</em></div>`
+      ).join("");
     }
 
     function onWorkspaceChange() {
       conversationHistory = [];
       lastQuestion = "";
+      renderMemoryStrip();
       const ws = getActiveWorkspace();
       const parentNames = (ws.shared_parents || []).map(pid => (REGULATORS[pid] ? REGULATORS[pid].name : pid));
       const banner = document.getElementById("workspaceScopeBanner");
-      banner.textContent = `● ISOLATED WORKSPACE: ${ws.name}` + (parentNames.length ? `  +  Linked Regulator: ${parentNames.join(" · ")}` : " (Standalone)");
+      banner.textContent = `● ${ws.name}` + (parentNames.length ? ` + ${parentNames.join(" · ")}` : " (Isolated)");
       const adminLink = document.getElementById("adminLink");
       if (adminLink) adminLink.href = `/admin?workspace=${encodeURIComponent(ws.id)}`;
       if (window.history && window.history.replaceState) {
         window.history.replaceState({}, "", `/?workspace=${encodeURIComponent(ws.id)}`);
       }
+
+      // Workspace-aware welcome copy (never show stale university copy inside Vihang Club or Legal!)
+      const badge = document.getElementById("verdictBadge");
+      const summaryEl = document.getElementById("verdictSummary");
+      const portalBtn = document.getElementById("portalCta");
+      const sampleRow = document.getElementById("sampleTryRow");
+      if (badge) {
+        badge.textContent = `${ws.kind || "READY"} · READY`;
+        badge.className = "verdict-badge verdict-CONDITIONAL mono";
+      }
+      if (summaryEl) {
+        summaryEl.textContent = ws.tagline
+          ? `${ws.tagline} — tap the mic or click "Hear 5-sec Sample Answer" to hear a verified reply in 10 Indian languages.`
+          : `Ask any grounded question for ${ws.name} in 10 Indian languages.`;
+      }
+      if (portalBtn) {
+        portalBtn.textContent = ws.kind === "LEGAL" ? "🔗 INDIA CODE" : (ws.kind === "CLUB" ? "🔗 CLUB PORTAL" : "🔗 OFFICIAL PORTAL");
+      }
+      if (sampleRow) sampleRow.style.display = "flex";
 
       const chipsEl = document.getElementById("quickChipsEl");
       chipsEl.innerHTML = "";
@@ -501,6 +583,9 @@
         answer: data.summary || data.spoken_answer || "",
       });
       conversationHistory = conversationHistory.slice(-3);
+      renderMemoryStrip();
+      const sampleRow = document.getElementById("sampleTryRow");
+      if (sampleRow) sampleRow.style.display = "none";
 
       const fbHelpful = document.getElementById("fbHelpfulBtn");
       const fbFlag = document.getElementById("fbFlagBtn");
@@ -671,7 +756,102 @@
       }
     }
 
+    // 3-Step Interactive Spotlight First-Time User Guide
+    const TOUR_STEPS = [
+      {
+        targetId: "langSelect",
+        title: "Step 1 · Pick Any of 11 Indian Languages",
+        body: "Choose English, Marathi, Hindi, Tamil, Telugu, or 6 more languages. Avinya enforces a strict language lock so replies never mix scripts.",
+      },
+      {
+        targetId: "orbBtn",
+        title: "Step 2 · Tap Mic (or Space) — Hands-Free!",
+        body: "Speak naturally — Auto-Stop on Silence sends your question automatically, and tapping mid-reply interrupts cleanly. Or click any quick chip below.",
+      },
+      {
+        targetId: "answerHeroCard",
+        title: "Step 3 · Verify Sources & Hear Human Voice",
+        body: "Try 'Hear 5-sec Sample Answer' right now! Every reply includes exact source quotes, a 3-turn memory strip, and 👍/👎 buttons tied to our self-healing queue.",
+      },
+    ];
+    let _tourIdx = 0;
+    let _tourActiveEl = null;
+
+    function _clearTourHighlight() {
+      if (_tourActiveEl) {
+        _tourActiveEl.classList.remove("tour-highlight");
+        _tourActiveEl = null;
+      }
+    }
+
+    function _renderTourStep() {
+      _clearTourHighlight();
+      const step = TOUR_STEPS[_tourIdx];
+      const target = document.getElementById(step.targetId);
+      const pop = document.getElementById("tourPopover");
+      const back = document.getElementById("tourBackdrop");
+      if (!target || !pop || !back) return;
+
+      target.classList.add("tour-highlight");
+      _tourActiveEl = target;
+      document.getElementById("tourStepTag").textContent = `STEP ${_tourIdx + 1} OF ${TOUR_STEPS.length} · FIRST-TIME GUIDE`;
+      document.getElementById("tourTitle").textContent = step.title;
+      document.getElementById("tourBody").textContent = step.body;
+      document.getElementById("tourBackBtn").style.display = _tourIdx === 0 ? "none" : "inline-block";
+      document.getElementById("tourNextBtn").textContent = _tourIdx === TOUR_STEPS.length - 1 ? "Got it ✓" : "Next →";
+
+      back.style.display = "block";
+      pop.style.display = "block";
+
+      const rect = target.getBoundingClientRect();
+      const popW = pop.offsetWidth || 320;
+      const popH = pop.offsetHeight || 170;
+      let top = rect.bottom + 14;
+      if (top + popH > window.innerHeight - 16) {
+        top = Math.max(16, rect.top - popH - 14);
+      }
+      let left = rect.left + (rect.width / 2) - (popW / 2);
+      left = Math.max(14, Math.min(window.innerWidth - popW - 14, left));
+      pop.style.top = `${Math.round(top)}px`;
+      pop.style.left = `${Math.round(left)}px`;
+    }
+
+    function startGuidedTour(force = false) {
+      if (!force) {
+        try {
+          if (localStorage.getItem("avinya_tour_seen_v1") === "1") return;
+        } catch (_) {}
+      }
+      _tourIdx = 0;
+      _renderTourStep();
+    }
+
+    function stepGuidedTour(delta) {
+      const next = _tourIdx + delta;
+      if (next < 0) return;
+      if (next >= TOUR_STEPS.length) {
+        closeGuidedTour();
+        return;
+      }
+      _tourIdx = next;
+      _renderTourStep();
+    }
+
+    function closeGuidedTour() {
+      _clearTourHighlight();
+      const pop = document.getElementById("tourPopover");
+      const back = document.getElementById("tourBackdrop");
+      if (pop) pop.style.display = "none";
+      if (back) back.style.display = "none";
+      try { localStorage.setItem("avinya_tour_seen_v1", "1"); } catch (_) {}
+    }
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") closeGuidedTour();
+    });
+
     onWorkspaceChange();
+    setTimeout(() => startGuidedTour(false), 650);
   </script>
 </body>
 </html>

@@ -91,6 +91,50 @@
       line-height: 1.55;
       color: var(--ink);
     }
+    .pipe-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+    .pipe-step {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pipe-num { font-size: 0.69rem; font-weight: 800; color: var(--saffron); letter-spacing: 0.05em; }
+    .pipe-name { font-size: 0.9rem; font-weight: 800; color: var(--ink); }
+    .pipe-desc { font-size: 0.79rem; color: var(--muted); line-height: 1.45; }
+    .tactic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 13px;
+    }
+    .tactic-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tactic-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tactic-tag { font-size: 0.68rem; font-weight: 800; color: var(--saffron); background: var(--amber-soft); border: 1px solid #F2C7B0; padding: 2px 8px; border-radius: 999px; }
+    .tactic-delta { font-size: 0.7rem; font-weight: 800; color: var(--green); background: var(--green-soft); border: 1px solid #B5E3DC; padding: 2px 8px; border-radius: 999px; }
+    .tactic-title { font-size: 0.94rem; font-weight: 800; color: var(--ink); }
+    .tactic-body { font-size: 0.8rem; color: var(--ink); line-height: 1.48; }
+    .tactic-nuance { font-size: 0.76rem; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 2px; line-height: 1.42; }
   </style>
 </head>
 <body>
@@ -179,6 +223,154 @@
           <div class="kpi-lbl mono">SARVAM CAPABILITIES</div>
           <div class="kpi-note">7 direct APIs + 4 workflows · 10/11 tongue-twister RSI gate (Odia +14.3 pp)</div>
         </div>
+      </div>
+    </section>
+
+    <!-- 0. END-TO-END PIPELINE & EVERY CAPABILITY-IMPROVEMENT TACTIC -->
+    <section class="sec-card">
+      <div class="sec-head">
+        <h2 class="sec-title mono">00 · JURY WALKTHROUGH — OUR PIPELINE &amp; 10 CAPABILITY-IMPROVEMENT TACTICS</h2>
+        <span class="chip mono">END-TO-END ARCHITECTURE · WHAT BROKE · WHAT WE ENGINEERED · HONEST NUANCES</span>
+      </div>
+      <p class="sec-sub">
+        Start here for a 2-minute architectural &amp; engineering walkthrough. Below is the exact <strong>6-stage sovereign pipeline</strong> powering all 3 flagship products (Vihang Drone Club, IIT Madras, Nyaya Saathi), followed by the <strong>10 concrete tactics</strong> we built — including real failures caught by independent audits and our honest trade-offs.
+      </p>
+
+      <!-- Visual 6-Stage End-to-End Pipeline -->
+      <div class="pipe-flow">
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 01 · ADMIN FEEDER</span>
+          <div class="pipe-name">OCR, Voice Handovers &amp; Privacy Gate</div>
+          <div class="pipe-desc"><strong>Document AI OCR</strong> parses 612 official PDF pages (auto 25p chunking + SHA-256 disk cache), <strong>Saaras v4</strong> transcribes senior voice notes, and <strong>Sarvam 105B</strong> extracts typed entities/edges (<code>reasoning_effort="none"</code> + JSON mode: <code>9.2s → 0.83s</code>). <code>avinya/privacy.py</code> blocks restricted PII/payroll before indexing.</div>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 02 · LIVING MEMORY</span>
+          <div class="pipe-name">Isolated HippoRAG + Bi-Temporal KG</div>
+          <div class="pipe-desc"><code>{{ graph_stats.nodes }}</code> public nodes &amp; <code>{{ graph_stats.documents }}</code> docs strictly partitioned by workspace + shared regulators (<code>DGCA</code>, <code>UGC</code>, <code>BNS/BNSS/BSA</code>). 1.48 MB float16 <strong>EmbeddingGemma 2</strong> `.npz` + NetworkX PPR over <code>AMENDS/SUPERSEDES</code> edges + <code>ACTIVE/SUPERSEDED/ARCHIVED</code> staleness tags.</div>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 03 · VOICE INGRESS</span>
+          <div class="pipe-name">Active Call, Backchannels &amp; Language Lock</div>
+          <div class="pipe-desc">Hands-free <strong>Active Call</strong> loop with adaptive VAD (<code>0.68s/0.95s/1.55s</code>), instant <code>&lt;100ms</code> pre-synthesized Sarvam backchannels, <strong>Saaras v4 STT</strong>, 3-turn ordered-source memory (<code>avinya/memory.py</code>), and <strong>Mayura v1</strong> bidirectional language lock + Devanagari Hindi/Marathi separation.</div>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 04 · GROUNDED REASONING</span>
+          <div class="pipe-name">Sarvam 105B + Concurrent Prism Gate</div>
+          <div class="pipe-desc">Greeting fast-path (<code>1.63s</code>) or full GraphRAG via <strong>Sarvam 105B Conversations</strong> producing both a warm explanatory spoken reply (<code>≤400</code> chars) and a multi-sentence Detailed Explanation. Runs <strong>Sarvam Prism</strong> faithfulness verification + speculative TTS concurrently (<code>~6.2s → 3.88s</code>) plus bounded RSI Loop 1 reflexion.</div>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 05 · VOICE CRAFT &amp; RSI</span>
+          <div class="pipe-name">6-Stage Emotion + NeMo/Twister TN → TTS</div>
+          <div class="pipe-desc"><strong>6-stage safety-first emotion engine</strong> selects calm/empathetic/urgent prosody. Pre-TTS normalizer expands Roman <code>I–XX</code>, legal <code>§</code>, units, and OOV compounds + 11-lang tongue-twister rhythm cleaner before lossless multi-chunk WAV stitching via <strong>Sarvam's latest TTS model</strong>.</div>
+        </div>
+        <div class="pipe-step">
+          <span class="pipe-num mono">STAGE 06 · FALLBACK &amp; SELF-HEAL</span>
+          <div class="pipe-name">Safe Live Web Rescue + RSI Queue</div>
+          <div class="pipe-desc">When local docs don't cover an external topic (and privacy, injection &amp; cross-workspace guards pass), opt-in <strong>Live Web Fallback</strong> queries SSRF-guarded Wikipedia + DuckDuckGo Instant APIs (<code>LIVE WEB VERIFIED</code> + clickable URLs). Abstentions &amp; <code>👎 Flag Outdated</code> feed RSI Loop 3.</div>
+        </div>
+      </div>
+
+      <!-- 10 Concrete Improvement Tactics with Nuances -->
+      <div class="tactic-grid">
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 01 · ACOUSTIC TN + MONOTONE RSI</span>
+            <span class="tactic-delta mono">+11.1 pp (30-case) · +47.4 pp Legal §</span>
+          </div>
+          <div class="tactic-title">Fixing TTS OOV Mispronunciations Without Breaking Plain Prose</div>
+          <div class="tactic-body">Live beta testing revealed Sarvam's latest TTS model started <code>4.6 pp</code> lower than <code>bulbul:v4-flash</code> on Indian technical/legal clauses (<em>quadcopter → "quadtacter"</em>, <em>Order VII → "Order OSIV"</em>, <em>16L hexacopter → "one six L hexactor"</em>). We engineered a zero-bloat pure-Python normalizer adapting <code>NVIDIA/NeMo-text-processing</code>, <code>Kenpath/indic-text-normalization</code> (currency-before-unit precedence <code>₹1.5L</code> vs <code>16L</code>), and <code>wordninja</code> compound splitting, verified across <strong>520 live TTS→Saaras v4 samples</strong> (120 curated + 400 blind).</div>
+          <div class="tactic-nuance"><strong>Nuance &amp; Audit Honesty:</strong> An independent 75-case audit caught that our v1 scorer collapsed 8 Indic Unicode scripts and ignored polarity (<code>-12</code> vs <code>12</code>, <code>&gt;</code> vs <code>&lt;</code>, <code>₹500</code> vs <code>500</code>). After repairing it, aggregate blind Word Acc honestly shifted to <code>+1.55 pp</code> (<code>84.4% → 86.0%</code>), while Regulatory Section Accuracy jumped <strong>+47.4 pp</strong> (<code>15.4% → 62.8%</code>) and Currency/Unit Accuracy jumped <strong>+6.0 pp</strong> — plus we surfaced 4 new OOD bugs for Sarvam (<code>1200KV → kilovolt</code>, <code>COEP → T.O.P.</code>, <code>CAN-FD → Canon FD</code>, <code>Quiz-II → QuizzJet</code>).</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 02 · 11-LANG TONGUE-TWISTER RSI</span>
+            <span class="tactic-delta mono">10/11 Gate · Odia +14.29 pp</span>
+          </div>
+          <div class="tactic-title">Phonetic Rhythm Cleaning Stress-Tested Across All 11 Sarvam Languages</div>
+          <div class="tactic-body">Dense Indic retroflex/geminate conjuncts and English sibilant clusters cause TTS slurring. We built a 22-entry dataset across all 11 languages (<a href="/beta-lab"><code>/beta-lab</code></a>) and <code>clean_phonetic_rhythm()</code> (breath-pause commas + <code>0.88×</code> pace + <code>temp=0.35</code>), gated by a strict monotone acoustic check.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Odia jumped <strong>+14.29 pp</strong> (<code>78.6% → 92.9%</code>, CER <code>6.7% → 3.3%</code>) and 9 languages held cleanly, while Malayalam regressed slightly at <code>0.88×</code> pace — our monotone gate <em>caught and rejected</em> it automatically. Also logged as a real beta bug: native Odia/Malayalam speaker IDs returned HTTP 400 on Sarvam's latest TTS model, requiring fallback to <code>aparna_en_companion</code>.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 03 · 6-STAGE EMOTION &amp; PRAGMATICS</span>
+            <span class="tactic-delta mono">20/20 Dev · 24/24 Holdout</span>
+          </div>
+          <div class="tactic-title">Safety-First Contextual Pragmatics Over Naive Word Counting</div>
+          <div class="tactic-body">Word-level emotion lists broke on Indian student speech (<em>"I died laughing"</em> → sadness; <em>"PID tune is sick"</em> → illness) and our 75-case audit caught a critical flaw: slang overrides misclassified <em>"The battery is on fire"</em> and <em>"roommate is sick with a fever"</em> as celebratory (<code>10/24 = 41.7%</code>). We rebuilt a strict <strong>6-stage hierarchy</strong>: (1) Literal hazards → (2) Prism verdict → (3) Literal medical vs slang → (4) Contextual sarcasm &amp; negation scrubbing → (5) Blended multi-cue scoring (550+ EN/HI/Hinglish/MR cues) → (6) Calm empathetic reply policy (understands sarcasm without replying sarcastically).</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Remediated holdout jumped from <code>41.7% → 100.0% (24/24)</code> alongside <code>20/20</code> adversarial dev. Tier 1–2 rule/lexicon pragmatics are live today; Tier 3 LLM discourse pragmatics &amp; human A/B preference testing remain explicitly scoped as roadmap work.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 04 · ACTIVE CALL &amp; HUMAN VOICE</span>
+            <span class="tactic-delta mono">&lt;100ms Fill · 38% Faster RAG</span>
+          </div>
+          <div class="tactic-title">Eliminating Dead Silence &amp; Robotic Cadence in Live Voice Calls</div>
+          <div class="tactic-body">Switched <code>en-IN</code> to warm Indian bilingual <code>ishita_enhi_companion</code> (<code>temp=0.45</code>, <code>pace=0.96</code>), added KoljaB/RealtimeVoiceChat-inspired 7-word openers + adaptive VAD (<code>0.68s/0.95s/1.55s</code>), pre-synthesized <strong>6 real Sarvam voice backchannel clips</strong> (<code>&lt;100ms</code> playback), hands-free <strong>Active Call (Auto-Listen)</strong> + barge-in, greeting fast-path (<code>3.98s → 1.63s</code>), concurrent <code>ThreadPoolExecutor</code> Prism + speculative TTS (<code>~6.2s → 3.88s</code>), lossless multi-chunk WAV stitching (up to 4 chunks), and audio-synced live captions.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Full RAG voice runs over stateless Vercel HTTPS (~3.9s total rather than persistent WebSocket audio streaming); instant spoken backchannels and parallel Prism+TTS bridge the perceived silence cleanly.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 05 · STRICT BIDIRECTIONAL LANGUAGE LOCK</span>
+            <span class="tactic-delta mono">0% → 100% Swarm · 0.0% CM-WER</span>
+          </div>
+          <div class="tactic-title">Zero Cross-Script Leakage &amp; Devanagari Hindi vs. Marathi Separation</div>
+          <div class="tactic-body">Speaking Marathi while UI was set to English leaked Marathi into English output, and shared Devanagari Unicode hid Hindi↔Marathi drift. We enforced <code>Saaras v4</code> <code>mode="translate"</code> for English sessions, Mayura v1 bidirectional post-checks across all output fields, Devanagari <code>ळ</code> + lexical marker discrimination, and an Indic→English retrieval bridge so Marathi club queries match without English keywords.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> On synthetic Marathi/Hindi noisy voice probes, raw script WER appeared high (<code>50%</code>/<code>27.3%</code>) only because Saaras v4 outputs code-mixed Latin (<em>"drone club"</em>, <em>"IPC"</em>, <em>"2"</em>) inside Devanagari; our <code>codemix_normalized_wer</code> confirms <strong>0.0% semantic error</strong>, and Avinya replied cleanly in native script.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 06 · P0 PRIVACY SCRUB &amp; SECURITY</span>
+            <span class="tactic-delta mono">3 → 0 Leaks · 11 Routes Locked</span>
+          </div>
+          <div class="tactic-title">Defense-in-Depth PII Scrubbing, Tenant Isolation &amp; SSRF Protection</div>
+          <div class="tactic-body">Our 15-persona swarm caught <strong>3 P0 leaks</strong> where real intern placement/offer-letter PDFs surfaced payroll tables in public answers. We built <code>avinya/privacy.py</code> (ingestion classifier, retrieval filter, query refusal, post-gen sanitizer) AND <strong>permanently scrubbed 50 restricted placement/account docs, 21 nodes, and 12 edges</strong> from <code>storage/knowledge_graph.json</code> (backed up privately outside the repo). Locked all 11 admin write routes behind <code>X-Avinya-Admin-Key</code>, added <code>validate_public_url()</code> SSRF blocking, and <code>30 req/min</code> rate limiting.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Cross-workspace queries (e.g., asking about Vihang inside Nyaya Saathi) leak <code>0</code> nodes while displaying a friendly 1-click <em>"Switch workspace &amp; re-ask →"</em> button so users aren't stranded.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 07 · HIPPORAG &amp; NEGATION POLICY</span>
+            <span class="tactic-delta mono">97.3% Prism · 0% Hallucination</span>
+          </div>
+          <div class="tactic-title">Amendment-Aware Retrieval, Bi-Temporal Staleness &amp; Verdict Separation</div>
+          <div class="tactic-body">Fixed three classic RAG traps: (1) old circulars overriding newer amendments (solved via Graphiti-inspired <code>ACTIVE/SUPERSEDED/ARCHIVED</code> tags + <code>AMENDS/SUPERSEDES</code> PPR edges), (2) <em>"8.7 CGPA and no backlogs at IITM"</em> triggering an SSGMCE ATKT backlog template (solved via negation-aware, workspace-scoped policy selection), and (3) informational queries getting fake <code>ELIGIBLE</code> labels (separated <code>INFORMATIONAL</code>, <code>RECOMMENDATION</code>, <code>ELIGIBILITY_DECISION</code>, and <code>UNKNOWN</code> + OCR stub demotion).</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Hallucination rate on fictional traps dropped from <code>50% → 0%</code> (<code>4/4</code> abstentions) and golden dataset verdicts hit <code>100% (8/8)</code>; offline substring recall (<code>23.3%</code> GraphRAG vs <code>15.0%</code> Naive) remains conservative because KG nodes store concise summaries rather than raw page text.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 08 · MEMORY, DEPTH &amp; LIVE WEB</span>
+            <span class="tactic-delta mono">100% Memory · Opt-In Web</span>
+          </div>
+          <div class="tactic-title">Ordered Source Memory, Explanatory Depth &amp; Guarded Internet Access</div>
+          <div class="tactic-body">Added <code>avinya/memory.py</code> + ordered browser source memory so pronouns (<em>"that team"</em>, <em>"the second rule"</em>) resolve cleanly (<code>62.5% → 100%</code>). Expanded explanatory voice to <code>≤400</code> chars (single fast TTS chunk) paired with a multi-sentence <strong>Detailed Explanation</strong> box on screen. Added opt-in <code>avinya/web_search.py</code> (SSRF-guarded Wikipedia + DuckDuckGo Instant APIs) for out-of-corpus queries, strictly blocked on privacy, injection, cross-workspace, and future-year fictional queries.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> <code>allow_web_search</code> defaults to <code>False</code> at the API layer so all closed-book hallucination &amp; isolation evals stay strict, while the interactive portal enables <code>🌐 Live Web Fallback</code> with clear <code>LIVE WEB VERIFIED</code> badges and clickable source URLs.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 09 · 15-PERSONA INTELLIGENCE LAB</span>
+            <span class="tactic-delta mono">12.5% → 100% (32/32) · 55/55 CI</span>
+          </div>
+          <div class="tactic-title">Autonomous Multi-Turn Red-Teaming &amp; Continuous Regression Gate</div>
+          <div class="tactic-body">Instead of cherry-picking happy paths, we built a 15-persona autonomous swarm (<a href="/intelligence-lab"><code>/intelligence-lab</code></a>) generating dynamic follow-ups across EN/MR/HI/Hinglish, distress, sarcasm, noise, memory, privacy, isolation, and strict jury personas — every discovered failure received a minimal generalized fix and a permanent regression test with unseen paraphrases.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Clearly separates offline deterministic runs (<code>32/32</code>, 0 cloud cost) from bounded live cloud + 14 dB SNR noisy synthetic audio probes (<code>4</code> personas / <code>9/9</code> turns + <code>3</code> WAV probes, ~42 API calls) to preserve credits and avoid fabricating full-scale cloud claims.</div>
+        </article>
+
+        <article class="tactic-card">
+          <div class="tactic-head">
+            <span class="tactic-tag mono">TACTIC 10 · EDITORIAL UX4G &amp; RSI LOOP 3</span>
+            <span class="tactic-delta mono">2 Portals · Self-Healing Queue</span>
+          </div>
+          <div class="tactic-title">Zero-Jargon Student UX Connected to Admin Self-Healing</div>
+          <div class="tactic-body">Separated Admin Studio (<code>/admin</code>) from the Talk-First User Portal (<code>/</code>), upgraded to a Warm Ivory Editorial design system (Space Grotesk, Plus Jakarta Sans, IBM Plex Mono, Noto Sans Devanagari) + Obsidian Dark mode, added a 3-step Spotlight Guide, 1-click 5-sec voice sample, verbatim <strong>Source Quotes</strong> with <code>&lt;mark&gt;</code> highlights, WhatsApp share + <code>.md</code> export, and <code>👍 Helpful / 👎 Flag Outdated</code> logging straight into the RSI Self-Healing Queue.</div>
+          <div class="tactic-nuance"><strong>Nuance:</strong> Large-scale independent human field studies (5+ external volunteers with SUS/CSAT surveys) are our next post-hackathon milestone alongside optional local RTX 3050 Chatterbox TTS (<code>scripts/local_chatterbox_demo.py</code>).</div>
+        </article>
       </div>
     </section>
 

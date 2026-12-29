@@ -25,7 +25,7 @@ class LanguageSpec:
 # Uses Sarvam's native conversational / companion speaker personas per language (never ads voices!)
 # Note: Odia uses 'od-IN' for REST STT, TTS, Translation, and Document Digitization.
 SUPPORTED_LANGUAGES: dict[str, LanguageSpec] = {
-    "en-IN": LanguageSpec("en-IN", "English (India)", "English", "aparna_en_companion", "en-IN"),
+    "en-IN": LanguageSpec("en-IN", "English (India)", "English", "ishita_enhi_companion", "en-IN"),
     "hi-IN": LanguageSpec("hi-IN", "Hindi", "हिंदी", "roopa_hi_conversational", "hi-IN"),
     "mr-IN": LanguageSpec("mr-IN", "Marathi", "मराठी", "ishita_mr_conversational", "mr-IN"),
     "ta-IN": LanguageSpec("ta-IN", "Tamil", "தமிழ்", "gokul_ta_narration", "ta-IN"),

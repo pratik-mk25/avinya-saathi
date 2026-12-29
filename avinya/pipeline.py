@@ -124,7 +124,7 @@ EMOTION_SPEAKING_GUIDANCE: dict[str, str] = {
     "SARCASTIC": "User sounds frustrated or sarcastic. Acknowledge their frustration calmly and helpfully — NEVER respond sarcastically.",
     "URGENT_WARNING": "Safety, hardware, or legal penalty risk detected. Open with a sharp, caring friend-to-friend heads-up in short punchy sentences.",
     "HUMOUR": "User is joking or laughing. Match their lighthearted warmth briefly, then give the grounded facts cleanly.",
-    "CELEBRATORY": "Positive news or achievement. Sound genuinely upbeat and encouraging!",
+    "CELEBRATORY": "Positive achievement or good news. Sound genuinely upbeat and natural, staying strictly on the user's exact topic (NEVER say 'you're eligible' unless they asked about eligibility).",
     "INSIDER_TIP": "Senior handover / practical tip requested. Speak like a helpful senior sharing a quiet, practical shortcut.",
     "UNCERTAIN": "Rule may be missing or unverified. Be transparent, reassuring, and never guess.",
     "WARM_HELPER": "Speak like a friendly, articulate Indian college senior explaining clearly over coffee — natural contractions, warm pacing, zero robotic jargon.",
@@ -461,7 +461,12 @@ class AvinyaPipeline:
                 if a_prev:
                     lines.append(f"Prev A: {a_prev[:300]}")
             if lines:
-                history_prefix = "[Recent conversation context:\n" + "\n".join(lines) + "]\n\n"
+                history_prefix = (
+                    "[Prior conversation turns — reference ONLY if the Current Question below explicitly refers back to them; "
+                    "otherwise IGNORE completely and answer ONLY the Current Question:\n"
+                    + "\n".join(lines)
+                    + "]\n\nCurrent Question: "
+                )
 
         # Resolve strictly-isolated allowed namespaces (own institute/club + its linked regulatory bodies)
         ws = self.workspaces.get_workspace(workspace_id)
@@ -678,12 +683,13 @@ class AvinyaPipeline:
                 products_used.append("Mayura / Sarvam Translate")
 
         # Step 5.5: Emotion & Prosody Cue Engine — reads conversation cues + verdict to drive expressive feeling
+        # Always derive expressive_script directly from spoken_answer so live captions stay 100% synced to audio!
         emotion = detect_conversation_emotion(
             user_text=question,
             answer_text=spoken_answer,
             verdict=verdict.verdict,
         )
-        expressive_script = apply_emotion_prosody(expressive_script, emotion)
+        expressive_script = apply_emotion_prosody(spoken_answer, emotion)
 
         # Step 6: Synthesize voice reply via Bulbul v4 Flash or Sarvam's latest expressive TTS
         audio_b64 = None

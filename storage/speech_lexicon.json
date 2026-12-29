@@ -21,7 +21,13 @@
     "DigitalSky": "Digital Sky",
     "SpeedyBee": "Speedy Bee",
     "IndiaCode": "India Code",
-    "AeroVision": "Aero Vision"
+    "AeroVision": "Aero Vision",
+    "UAV": "U A V",
+    "UAVs": "U A Vs",
+    "FPV": "F P V",
+    "ESP32": "E S P 32",
+    "STM32": "S T M 32",
+    "IPR": "I P R"
   },
   "history": []
 }

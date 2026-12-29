@@ -636,16 +636,17 @@
 
     async function askSample(question) {
       document.getElementById("questionInput").value = question;
-      await askText(question);
+      // Sample chips are standalone fresh topics — never drag unrelated previous turns into them
+      await askText(question, false);
     }
 
     async function handleTextSubmit(event) {
       event.preventDefault();
       const q = document.getElementById("questionInput").value.trim();
-      if (q) await askText(q);
+      if (q) await askText(q, true);
     }
 
-    async function askText(question) {
+    async function askText(question, includeHistory = true) {
       const status = document.getElementById("tapStatus");
       status.textContent = "● CHECKING VERIFIED RULES...";
       document.getElementById("spokenText").textContent = `“${question}”`;
@@ -661,7 +662,7 @@
           workspace_id: wsId,
           include_audio: true,
           expressive_tts: true,
-          history: conversationHistory.slice(-3),
+          history: includeHistory ? conversationHistory.slice(-3) : [],
         }),
       });
       const data = await res.json();

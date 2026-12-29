@@ -207,6 +207,10 @@ def normalize_for_speech(text: str, language_code: str = "en-IN") -> str:
     out = re.sub(r"\betc\.", "and so on", out, flags=re.I)
     out = re.sub(r"\bapprox\.?\s*", "about ", out, flags=re.I)
     out = re.sub(r"\bB\.E\.?\s*/\s*B\.Tech\.?", "B E or B Tech", out, flags=re.I)
+    # Prevent TTS from spelling out ALL-CAPS proper names letter-by-letter
+    out = re.sub(r"\bAVINYA\b", "Avinya", out)
+    out = re.sub(r"\bTESSERACT\b", "Tesseract", out)
+    out = re.sub(r"\bVIHANG\b", "Vihang", out)
 
     out = PREFIXED_ROMAN_RE.sub(_replace_prefixed, out)
     out = SUFFIXED_ROMAN_RE.sub(_replace_suffixed, out)
@@ -364,6 +368,9 @@ class BulbulTTSService:
                 language_code=lang_spec.code,
                 model=model_id,
                 speaker=chosen_speaker,
+                temperature=0.45,
+                pace=0.96,
+                enable_preprocessing=True,
             )
             audios = getattr(response, "audios", None) or []
             if not audios:

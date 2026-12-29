@@ -360,8 +360,8 @@ def detect_conversation_emotion(
 
     return EmotionProfile(
         feeling="WARM_HELPER",
-        opening_tag="<happy>",
-        reason="Default friendly mentor tone.",
+        opening_tag="",
+        reason="Default calm, natural mentor tone.",
         matched_cues=[],
     )
 

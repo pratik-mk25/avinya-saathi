@@ -88,6 +88,17 @@ WORKSPACE_DOMAIN_META: dict[str, tuple[str, str]] = {
     "COMPANY": ("HR / Compliance Lead", "Open Company Policy Portal"),
 }
 
+EMOTION_SPEAKING_GUIDANCE: dict[str, str] = {
+    "EMPATHETIC": "User sounds stressed or worried. Start with genuine warmth and calm reassurance before giving the clear steps.",
+    "SARCASTIC": "User sounds frustrated or sarcastic. Acknowledge their frustration calmly and helpfully — NEVER respond sarcastically.",
+    "URGENT_WARNING": "Safety, hardware, or legal penalty risk detected. Open with a sharp, caring friend-to-friend heads-up in short punchy sentences.",
+    "HUMOUR": "User is joking or laughing. Match their lighthearted warmth briefly, then give the grounded facts cleanly.",
+    "CELEBRATORY": "Positive news or achievement. Sound genuinely upbeat and encouraging!",
+    "INSIDER_TIP": "Senior handover / practical tip requested. Speak like a helpful senior sharing a quiet, practical shortcut.",
+    "UNCERTAIN": "Rule may be missing or unverified. Be transparent, reassuring, and never guess.",
+    "WARM_HELPER": "Speak like a friendly, articulate Indian college senior explaining clearly over coffee — natural contractions, warm pacing, zero robotic jargon.",
+}
+
 
 class AvinyaPipeline:
     """Connects all 7 Sarvam products across the Admin Feeder and User Voice portals."""
@@ -479,6 +490,10 @@ class AvinyaPipeline:
         retrieved = self.kg.graph_retrieve(search_query, allowed_namespaces=allowed_ns)
         context_text = retrieved["context_text"]
 
+        # Step 2.5: Detect user conversational emotion BEFORE LLM synthesis so spoken phrasing is truly human!
+        pre_emotion = detect_conversation_emotion(user_text=question)
+        pre_guidance = EMOTION_SPEAKING_GUIDANCE.get(pre_emotion.feeling, EMOTION_SPEAKING_GUIDANCE["WARM_HELPER"])
+
         # Step 3: Grounded synthesis via Sarvam 105B Conversations (or deterministic grounded fallback)
         if settings.is_live and context_text:
             llm_out = self.llm.synthesize_voice_answer(
@@ -488,6 +503,8 @@ class AvinyaPipeline:
                 workspace_name=active_scope,
                 workspace_kind=ws_kind,
                 authority_label=authority_label,
+                user_emotion_tone=pre_emotion.feeling,
+                user_emotion_guidance=pre_guidance,
             )
             products_used.append("Sarvam 105B")
             spoken_answer = strip_performance_tags(str(llm_out.get("spoken_answer") or ""))

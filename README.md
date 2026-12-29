@@ -1,13 +1,20 @@
 # AVINYA — Evaluation-Driven Sovereign Indian Voice AI
 
 > **Sarvam Year-End Hackathon (Dec 25 – 30, 2026) · Team Avinya · Track: `Beta Testers`**  
-> **Jury Evidence Brief (Start Here — Playable Audio Proofs + Benchmarks):** https://avinya-saathi.vercel.app/jury  
-> **Pipeline Showcase Hub:** https://avinya-saathi.vercel.app/hub  
-> **Interactive Beta Testers Lab:** https://avinya-saathi.vercel.app/beta-lab  
-> **Admin Studio (`Avinya Feeder` — Read-Only Jury Mode live):** https://avinya-saathi.vercel.app/admin  
+> **Jury Evidence Brief (Start Here — Playable Audio Proofs + 520-Sample Benchmarks):** https://avinya-saathi.vercel.app/jury  
+> **Live Front Door (`/hub`):** https://avinya-saathi.vercel.app/hub · **Demo & Shot List:** [`DEMO.md`](DEMO.md)  
+> **Interactive Beta Testers Lab:** https://avinya-saathi.vercel.app/beta-lab · **Admin Studio (Read-Only Jury Mode):** https://avinya-saathi.vercel.app/admin  
 > **Interactive OpenAPI Docs:** https://avinya-saathi.vercel.app/docs
 
-![Avinya Two-Portal Voice Architecture](docs/architecture-wireframe.png)
+## Product Showcase (Live Production Screenshots)
+
+| Jury Evidence Brief (`/jury` — Playable Before/After Audio + 520 Samples) | Focused Front Door (`/hub` — Zero-Confusion Entry) |
+| :--- | :--- |
+| ![Avinya Jury Evidence Brief](docs/screenshots/01-jury-proof-lab.png) | ![Avinya Front Door](docs/screenshots/02-hub-front-door.png) |
+
+| Flagship Live Voice Mentor (`/?workspace=vihang_club` — 10 Indian Languages) | Two-Portal Sovereign Architecture |
+| :--- | :--- |
+| ![Vihang Club Voice Saathi](docs/screenshots/03-vihang-voice-saathi.png) | ![Avinya Two-Portal Voice Architecture](docs/architecture-wireframe.png) |
 
 ---
 
@@ -98,7 +105,7 @@ Evaluated on `evals/emotion_adversarial_eval.json` covering hyperbolic humor (`"
 | **Live Sarvam Prism Eval** | 8 real-corpus queries across 127 OCR'd UGC + IITM + SGBAU pages | **`97.3%` avg faithfulness · `2.7%` hallucination risk · `+25.0 pp` recall vs Naive RAG** | `evals/run_live_evals.py` |
 | **v3 Multi-Product & Red-Team Eval** | Multi-workspace + 3 prompt-injection probes + 5 blueprints | **`95.2%` recall (`+13.1 pp`) · `0` isolation leaks · `3/3` prompt-injection probes blocked · `5/5` blueprints (`0.38 ms`)** | `storage/eval_reports/v3_eval_report.md` |
 | **Single-Clause Acoustic RSI** | 3 flagship clauses (`TTS → Saaras v4`) | **University: `65% → 94% (+29 pp)` · Legal: `32% → 41% (+9 pp)` · Drone: `59% → 65% (+6 pp)`** | `storage/eval_reports/acoustic_rsi_report.md` |
-| **Automated Pytest Suite** | Isolation, bi-temporal staleness, NeMo/Whisper TN & scorer, RSI, auth, SSRF, V02 emotion, `/jury`, MCP, Voice Agent | **`28/28` PASSED** | `tests/test_avinya.py` |
+| **Automated Pytest Suite** | Isolation, bi-temporal staleness, NeMo/Whisper TN & scorer, bidirectional language lock, RSI, auth, SSRF, V02 emotion, `/jury`, MCP, Voice Agent | **`29/29` PASSED** | `tests/test_avinya.py` |
 
 ---
 

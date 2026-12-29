@@ -263,7 +263,7 @@ def test_scraper_antibot_detector():
 def test_two_portal_html_routes_render():
     r_hub = client.get("/hub")
     assert r_hub.status_code == 200
-    assert "AVINYA PIPELINE HUB" in r_hub.text
+    assert "EVALUATION-DRIVEN INDIAN VOICE AI" in r_hub.text
     assert "Vihang Club (SSGMCE Shegaon)" in r_hub.text
 
     r_user = client.get("/?workspace=vihang_club")

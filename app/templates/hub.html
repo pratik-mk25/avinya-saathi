@@ -3,76 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Avinya — One Sovereign Pipeline, Any Institute or Club</title>
+  <title>Avinya — Self-Improving Indian Voice AI (Sarvam Beta Testers Track)</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
-    .hub-wrap { max-width: 1280px; margin: 20px auto 44px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+    .hub-wrap { max-width: 1220px; margin: 22px auto 48px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 24px; }
     .hero-box {
       background: var(--indigo-deep);
       color: #FBFAFA;
       border: 3px solid #131313;
-      border-radius: 14px;
-      padding: 24px 26px;
+      border-radius: 16px;
+      padding: 28px 30px;
       box-shadow: 7px 7px 0 var(--saffron);
     }
-    .hero-title { font-size: 1.65rem; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 6px; }
-    .hero-sub { color: #D5DAFF; font-size: 0.96rem; max-width: 860px; }
+    .hero-kicker { font-size: 0.76rem; font-weight: 900; color: var(--amber); letter-spacing: 0.08em; margin-bottom: 8px; }
+    .hero-title { font-size: 2rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 10px; }
+    .hero-sub { color: #D5DAFF; font-size: 1rem; max-width: 820px; line-height: 1.5; }
 
-    .pipe-grid {
-      margin-top: 18px;
+    .primary-doors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 22px;
+    }
+    @media (max-width: 840px) { .primary-doors { grid-template-columns: 1fr; } }
+    .door-card {
+      background: #23246E;
+      border: 2.5px solid var(--periwinkle);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .door-card.featured {
+      background: #2D1F4B;
+      border-color: var(--amber);
+    }
+    .door-tag { font-size: 0.72rem; font-weight: 900; color: var(--amber); letter-spacing: 0.06em; }
+    .door-title { font-size: 1.18rem; font-weight: 900; color: #FFFFFF; }
+    .door-desc { font-size: 0.86rem; color: #D5DAFF; line-height: 1.45; }
+    .door-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .door-stat {
+      font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+      background: rgba(255,255,255,0.12); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .pipe-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
-    @media (max-width: 900px) { .pipe-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 900px) { .pipe-strip { grid-template-columns: 1fr 1fr; } }
     .pstep {
-      background: #23246E;
-      border: 2px solid var(--periwinkle);
+      background: var(--surface);
+      border: 2px solid var(--indigo-deep);
       border-radius: 10px;
-      padding: 13px 14px;
+      padding: 12px 14px;
     }
-    .pstep.hi { border-color: var(--amber); background: #2D1F4B; }
-    .pstep-num { font-size: 0.7rem; font-weight: 900; color: var(--amber); letter-spacing: 0.06em; }
-    .pstep-name { font-size: 0.96rem; font-weight: 800; color: #FFFFFF; margin: 3px 0; }
-    .pstep-tech { font-size: 0.76rem; color: #D5DAFF; }
+    .pstep-num { font-size: 0.7rem; font-weight: 900; color: var(--saffron); letter-spacing: 0.06em; }
+    .pstep-name { font-size: 0.94rem; font-weight: 900; color: var(--indigo-deep); margin: 3px 0; }
+    .pstep-tech { font-size: 0.74rem; color: var(--muted); }
 
     .ws-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
     }
     .ws-card {
       background: var(--surface);
-      border: 3px solid var(--indigo-deep);
-      border-radius: 14px;
-      padding: 18px 20px;
-      box-shadow: 5px 5px 0 var(--indigo-deep);
+      border: 2.5px solid var(--indigo-deep);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 4px 4px 0 var(--indigo-deep);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
-    .ws-card.club { box-shadow: 5px 5px 0 var(--saffron); }
+    .ws-card.club { box-shadow: 4px 4px 0 var(--saffron); }
+    .ws-card.legal { box-shadow: 4px 4px 0 #5A189A; }
     .ws-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .ws-name { font-size: 1.15rem; font-weight: 900; color: var(--indigo-deep); }
+    .ws-name { font-size: 1.08rem; font-weight: 900; color: var(--indigo-deep); }
     .ws-kind {
-      font-size: 0.7rem; font-weight: 900; padding: 3px 9px; border-radius: 5px;
+      font-size: 0.68rem; font-weight: 900; padding: 3px 8px; border-radius: 5px;
       border: 1.5px solid var(--indigo); background: var(--soft); color: var(--indigo);
     }
     .ws-kind.CLUB { border-color: var(--saffron); background: var(--amber-soft); color: var(--saffron); }
     .ws-kind.LEGAL { border-color: #7B2CBF; background: #F3E8FF; color: #5A189A; }
-    .ws-card.legal { box-shadow: 5px 5px 0 #5A189A; }
-    .flagship-badge {
-      display: inline-block; font-size: 0.68rem; font-weight: 900; padding: 2px 8px;
-      border-radius: 4px; background: var(--indigo-deep); color: var(--amber); margin-bottom: 6px;
-    }
-    .ws-tag { font-size: 0.86rem; color: var(--muted); font-weight: 600; line-height: 1.4; }
+    .ws-tag { font-size: 0.84rem; color: var(--muted); font-weight: 600; line-height: 1.4; }
     .ws-pills { display: flex; flex-wrap: wrap; gap: 6px; }
     .ws-pill {
-      font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 5px;
+      font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 5px;
       background: var(--green-soft); border: 1.5px solid var(--green); color: var(--green);
     }
     .ws-pill.stat { background: var(--soft); border-color: var(--border); color: var(--indigo-deep); }
-    .ws-actions { display: flex; gap: 10px; margin-top: auto; padding-top: 6px; }
+    .ws-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
     .ws-actions a { text-decoration: none; text-align: center; flex: 1; }
   </style>
 </head>
@@ -84,10 +108,10 @@
         <span style="background:#FBFAFA"></span>
         <span style="background:#1E7B4C"></span>
       </span>
-      AVINYA PLATFORM · ONE REUSABLE SARVAM PIPELINE → MANY ISOLATED VOICE PORTALS
+      TEAM AVINYA · SARVAM YEAR-END HACKATHON · BETA TESTERS TRACK
     </div>
     <div class="a11y-controls">
-      <span>11 SARVAM CAPABILITIES · 11 LANGUAGES · BOUNDED RSI</span>
+      <span>520 LIVE TTS SAMPLES · 20/20 EMOTION EVAL · 612 OCR PAGES</span>
     </div>
   </div>
 
@@ -102,95 +126,115 @@
         <rect x="7" y="6" width="2" height="3" fill="#3133A3"/>
         <rect x="5" y="11" width="6" height="2" fill="#FFB053"/>
       </svg>
-      <span class="brand-title">AVINYA PIPELINE HUB</span>
-      <span class="tag-pill mono">1 PIPELINE · ANY ORG</span>
+      <span class="brand-title">AVINYA</span>
+      <span class="tag-pill mono">BETA TESTERS</span>
     </div>
     <div class="nav-actions">
-      <a href="/jury" class="btn btn-green mono" style="text-decoration:none;">★ Jury Evidence →</a>
-      <a href="/beta-lab" class="btn btn-primary mono" style="text-decoration:none;">Beta Testers Lab</a>
-      <a href="/admin" class="btn btn-indigo mono" style="text-decoration:none;">+ Spawn Workspace</a>
-      <a href="/" class="portal-link mono">Voice Portal</a>
+      <a href="/jury" class="btn btn-green mono" style="text-decoration:none;">★ Jury Proof Lab →</a>
+      <a href="/?workspace=vihang_club" class="btn btn-primary mono" style="text-decoration:none;">Try Live Voice →</a>
+      <a href="/beta-lab" class="portal-link mono">Beta Lab</a>
+      <a href="/admin" class="portal-link mono">Admin Studio</a>
     </div>
   </header>
 
   <main class="hub-wrap">
-    <!-- THE ONE REUSABLE PIPELINE -->
+    <!-- ONE UNMISTAKABLE FRONT DOOR -->
     <section class="hero-box">
-      <div class="mono" style="font-size:0.75rem; font-weight:800; color:var(--amber); margin-bottom:6px;">
-        THE SINGLE REUSABLE ENGINE (ZERO HARDCODING PER ORG)
-      </div>
-      <h1 class="hero-title">One Self-Improving Sarvam Pipeline → 3 Flagship Products (Club · University · Legal).</h1>
+      <div class="hero-kicker mono">AVINYA · EVALUATION-DRIVEN INDIAN VOICE AI</div>
+      <h1 class="hero-title">Same Indian rules. Verified human voice. Can you hear the difference?</h1>
       <p class="hero-sub">
-        Build once, deploy anywhere: feed any organization's PDFs, web portal, and senior handovers into an isolated Knowledge Graph, link shared regulatory codes (DGCA, UGC, BNS/BNSS/CPC), verify with <strong>Bounded RSI</strong> (Sarvam Prism Reflexion + TTS→Saaras Acoustic Loop + Knowledge-Gap Self-Healing), and launch a zero-clutter UX4G Voice Portal.
+        Avinya is an <strong>evaluation-driven voice mentor</strong> built for Indian campuses and technical clubs. It reads official PDFs via <strong>Sarvam Document AI</strong>, grounds answers via <strong>Sarvam Prism</strong>, detects real pronunciation &amp; pragmatic failures on Indian text, fixes them deterministically, and proves the acoustic gain with <strong>Saaras v4 STT</strong>.
       </p>
 
-      <div class="pipe-grid">
-        <div class="pstep">
-          <div class="pstep-num mono">STEP 01 · FEED</div>
-          <div class="pstep-name">OCR + Scrape + Dictate</div>
-          <div class="pstep-tech mono">Document AI · Scraper · Saaras v4</div>
+      <div class="primary-doors">
+        <div class="door-card featured">
+          <div class="door-tag mono">START HERE · FOR JURY &amp; SARVAM VOICE TEAM</div>
+          <div class="door-title">01 · 520-Sample Acoustic &amp; Emotion Proof Lab</div>
+          <div class="door-desc">
+            Listen to real Before/After recordings from <strong>Sarvam's latest TTS model</strong>, inspect our <strong>120-sample diagnostic</strong> (<code>85.5% → 96.6%</code>, <code>0</code> regressions) + <strong>400-sample blind anti-cherry-picking stress test</strong> (<code>+4.64 pp</code>, <code>p=0.0315</code>), and review 4 unseen OOD bugs surfaced for Sarvam.
+          </div>
+          <div class="door-stats mono">
+            <span class="door-stat">520 Live Audio+STT Samples</span>
+            <span class="door-stat">20/20 Emotion Eval</span>
+            <span class="door-stat">29/29 CI Green</span>
+          </div>
+          <a href="/jury" class="btn btn-primary mono" style="text-decoration:none; text-align:center; margin-top:auto;">OPEN JURY EVIDENCE BRIEF →</a>
         </div>
-        <div class="pstep">
-          <div class="pstep-num mono">STEP 02 · COMPOSE</div>
-          <div class="pstep-name">Isolated KG + Shared Law</div>
-          <div class="pstep-tech mono">Sarvam 105B · EmbeddingGemma 2</div>
-        </div>
-        <div class="pstep">
-          <div class="pstep-num mono">STEP 03 · RSI VERIFY</div>
-          <div class="pstep-name">Prism Reflexion + Gap Heal</div>
-          <div class="pstep-tech mono">Sarvam Prism · 97.3% Faithfulness</div>
-        </div>
-        <div class="pstep hi">
-          <div class="pstep-num mono">STEP 04 · RSI SPEAK</div>
-          <div class="pstep-name">Acoustic-Verified Voice</div>
-          <div class="pstep-tech mono">TTS→Saaras Loop · 10 Indian Langs</div>
+
+        <div class="door-card">
+          <div class="door-tag mono">FLAGSHIP LIVE PRODUCT · TALK IN 10 INDIAN LANGUAGES</div>
+          <div class="door-title">02 · Vihang Club (SSGMCE Shegaon) Voice Saathi</div>
+          <div class="door-desc">
+            Tap &amp; talk in Marathi, Hindi, English, or 8 more Indian languages. Powered by <strong>101 real nodes from Vihang Club PDFs</strong> (incl. 158p patent file) + shared <strong>DGCA Drone Rules</strong>, with humanized mentor speech, verbatim source quotes, and strict bidirectional language lock.
+          </div>
+          <div class="door-stats mono">
+            <span class="door-stat">612 Real PDF Pages OCR'd</span>
+            <span class="door-stat">97.3% Prism Faithfulness</span>
+            <span class="door-stat">Zero Language Leakage</span>
+          </div>
+          <a href="/?workspace=vihang_club" class="btn btn-green mono" style="text-decoration:none; text-align:center; margin-top:auto;">LAUNCH FLAGSHIP VOICE PORTAL →</a>
         </div>
       </div>
     </section>
 
-    <!-- LIVE INSTANCES BUILT WITH THIS EXACT SAME PIPELINE -->
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-        <h2 class="mono" style="font-size:1rem; font-weight:900; color:var(--indigo-deep); letter-spacing:0.04em;">
-          3 FLAGSHIP PRODUCTS + {{ workspace_cards | length - 3 }} MORE PORTALS SPAWNED WITH THIS SAME PIPELINE
+    <!-- COMPACT 4-STEP PIPELINE STRIP -->
+    <section class="pipe-strip">
+      <div class="pstep">
+        <div class="pstep-num mono">STEP 01 · DIGITIZE</div>
+        <div class="pstep-name">OCR + Scrape + Dictate</div>
+        <div class="pstep-tech mono">Document AI · SSRF-Safe Scraper · Saaras v4</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num mono">STEP 02 · GROUND</div>
+        <div class="pstep-name">Isolated KG + Prism Gate</div>
+        <div class="pstep-tech mono">Sarvam 105B · EmbeddingGemma 2 · Prism</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num mono">STEP 03 · HUMANIZE</div>
+        <div class="pstep-name">Pre-LLM Emotion + Language Lock</div>
+        <div class="pstep-tech mono">20/20 Pragmatics · Mayura Strict Lock</div>
+      </div>
+      <div class="pstep">
+        <div class="pstep-num mono">STEP 04 · VERIFY VOICE</div>
+        <div class="pstep-name">NeMo/Indic TN → Saaras Loop</div>
+        <div class="pstep-tech mono">Sarvam Latest TTS · 520 Live Samples</div>
+      </div>
+    </section>
+
+    <!-- PROVEN REUSABILITY ACROSS ISOLATED DOMAINS (SECONDARY, ZERO CONFUSION) -->
+    <section>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+        <h2 class="mono" style="font-size:0.95rem; font-weight:900; color:var(--indigo-deep); letter-spacing:0.04em;">
+          SAME PIPELINE · PROVEN ZERO-LEAKAGE ACROSS {{ workspace_cards | length }} ISOLATED WORKSPACES
         </h2>
-        <span class="chip mono">STRICT TENANT ISOLATION · ZERO CROSS-DOMAIN LEAKAGE</span>
+        <span class="chip mono">ZERO CROSS-TENANT LEAKS · READ-ONLY JURY ADMIN AT /admin</span>
       </div>
 
       <div class="ws-grid">
         {% for card in workspace_cards %}
           <article class="ws-card {% if card.kind == 'CLUB' %}club{% elif card.kind == 'LEGAL' %}legal{% endif %}">
-            {% if card.flagship_label %}
-              <div class="flagship-badge mono">{{ card.flagship_label }}</div>
-            {% endif %}
             <div class="ws-top">
               <div>
                 <div class="ws-name">{{ card.name }}</div>
-                <div class="mono" style="font-size:0.72rem; color:var(--muted); margin-top:2px;">
-                  URL: /?workspace={{ card.id }}
-                </div>
+                <div class="mono" style="font-size:0.7rem; color:var(--muted); margin-top:2px;">/?workspace={{ card.id }}</div>
               </div>
               <span class="ws-kind {{ card.kind }} mono">{{ card.kind }}</span>
             </div>
-
             <p class="ws-tag">{{ card.tagline }}</p>
-
             <div class="ws-pills">
               <span class="ws-pill stat mono">{{ card.own_nodes }} Local Nodes</span>
-              <span class="ws-pill stat mono">{{ card.total_nodes }} Total Accessible</span>
               {% for reg in card.parent_names %}
-                <span class="ws-pill mono">+ Shared: {{ reg }}</span>
+                <span class="ws-pill mono">+ {{ reg }}</span>
               {% endfor %}
             </div>
-
             <div class="ws-actions">
-              <a href="/?workspace={{ card.id }}" class="btn btn-primary mono">OPEN VOICE PORTAL →</a>
-              <a href="/admin?workspace={{ card.id }}" class="portal-link mono">Feeder</a>
+              <a href="/?workspace={{ card.id }}" class="btn btn-indigo mono">Open Voice Bot →</a>
+              <a href="/admin?workspace={{ card.id }}" class="portal-link mono">Graph</a>
             </div>
           </article>
         {% endfor %}
       </div>
-    </div>
+    </section>
   </main>
 </body>
 </html>

@@ -34,7 +34,13 @@ Rules:
 5. STRICT LANGUAGE LOCK (CRITICAL): Write spoken_answer, expressive_script, summary, and checklist steps EXCLUSIVELY in the requested Target Language — ZERO cross-language mixing!
    - If Target Language is "English (India)", write 100% pure English ONLY (NEVER echo Marathi, Hindi, or any Indic script from OCR evidence or user speech — translate all facts into clean English!).
    - If Target Language is an Indian language (e.g., Marathi, Hindi, Tamil), write 100% in that language's native script (e.g., Devanagari for Marathi/Hindi), EVEN IF the user asked in English.
-6. Keep spoken_answer warm, natural, and conversational — like a friendly senior or mentor talking to you (use natural phrasing, brief pauses with commas, and 2-3 short sentences, <=380 characters) with ZERO tags in spoken_answer.
+6. HUMANIZED SPOKEN VOICE RULE (CRITICAL):
+   - Keep `summary` and `checklist` crisp, factual, and scannable for the visual UI card.
+   - Make `spoken_answer` and `expressive_script` sound like a REAL, warm Indian senior/mentor talking out loud — NOT a bureaucratic memo or textbook!
+   - Use natural contractions ("don't", "you'll", "here's", "it's"), short breathable spoken clauses separated by commas, and match the detected Emotional Tone Guidance below.
+   - BAD (robotic): "For ATKT carry-forward and medical condonation, you must obtain prior Department HOD signature and submit to the Exam Section before 2 PM."
+   - GOOD (human): "Hey, don't stress — here's the quick rule. First, get your HOD's signature on the form, then drop it at the Exam Section before 2 PM with two xerox copies."
+   - Keep `spoken_answer` concise (2-3 short conversational sentences, <=360 characters) with ZERO tags in `spoken_answer`.
 7. In expressive_script, make it genuinely human and expressive by placing 1-2 OPENING-ONLY emotion tags (<happy> for good news, <whisper> for an insider senior warning, <confused> when abstaining, <sad> for bad news/ineligible, or [LAUGH] for lighthearted remarks) before natural phrases — NEVER use closing tags like </happy>.
 8. Return strict JSON:
 {
@@ -93,13 +99,19 @@ class SarvamLLMService:
         workspace_name: str = "Active Workspace",
         workspace_kind: str = "INSTITUTE",
         authority_label: str = "Official Office / Advisor",
+        user_emotion_tone: str = "WARM_HELPER",
+        user_emotion_guidance: str = "",
     ) -> dict[str, Any]:
-        """Generate a grounded, cited, voice-ready answer strictly matched to workspace domain & language."""
+        """Generate a grounded, cited, humanized voice-ready answer matched to workspace, language & emotion."""
         client = get_openai_v2_client(timeout=45.0)
+        tone_line = f"Detected User Emotion / Spoken Delivery Style: {user_emotion_tone}"
+        if user_emotion_guidance:
+            tone_line += f" — {user_emotion_guidance}"
         user_prompt = (
             f"Active Workspace: {workspace_name} (Domain Type: {workspace_kind})\n"
             f"Official Authority for Fallback Confirmation: {authority_label}\n"
-            f"Target Language (MUST reply in this language & native script): {target_language_name}\n"
+            f"Target Language (MUST reply ONLY in this language & native script): {target_language_name}\n"
+            f"{tone_line}\n"
             f"User Question: {question}\n\n"
             f"Verified Knowledge Graph Evidence:\n{graph_context}\n\n"
             "Respond strictly in the JSON format specified."
